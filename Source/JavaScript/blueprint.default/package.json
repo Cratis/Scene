@@ -68,10 +68,10 @@
         "react-aria-components": "1.21.1"
     },
     "devDependencies": {
-        "@cratis/arc": "24.8.1",
-        "@cratis/arc.react": "24.8.1",
-        "@cratis/components": "4.63.1",
-        "@cratis/fundamentals": "7.25.2",
+        "@cratis/arc": "25.18.0",
+        "@cratis/arc.react": "25.18.0",
+        "@cratis/components": "4.63.2",
+        "@cratis/fundamentals": "7.36.1",
         "@cratis/scene.engine": "1.0.0",
         "@cratis/scene.model": "1.0.0",
         "@cratis/scene.primereact": "1.0.0",
@@ -91,9 +91,9 @@
         "storybook": "^10.6.2"
     },
     "peerDependencies": {
-        "@cratis/arc": ">=20.3.1 <25",
-        "@cratis/arc.react": ">=20.3.1 <25",
-        "@cratis/components": "^4.63.1",
+        "@cratis/arc": ">=20.3.1 <26",
+        "@cratis/arc.react": ">=20.3.1 <26",
+        "@cratis/components": "^4.63.2",
         "@cratis/fundamentals": "^7.10.3",
         "react": "^19.0.0",
         "react-dom": "^19.0.0",
