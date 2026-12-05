@@ -3,8 +3,8 @@
 
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ActionDispatcher, CommandOutcome, InteractionContext } from '@cratis/scene.engine';
-import { Behavior, InteractionActionKind, InteractionTriggerKind, NotificationLevel } from '@cratis/scene.model';
+import { ActionDispatcher, CommandOutcome, InteractionContext, InteractionFinding } from '@cratis/scene.engine';
+import { Behavior, InteractionActionKind, InteractionTriggerKind, NotificationLevel, NotifyAction } from '@cratis/scene.model';
 import { InteractionScope, useInteractions } from '../interactions';
 
 const calls: string[] = [];
@@ -44,9 +44,9 @@ const cancelOnClick: Behavior = {
     ],
 };
 
-function Button({ behaviors }: { behaviors?: Behavior[] }) {
+function Button({ behaviors, label = 'Cancel' }: { behaviors?: Behavior[]; label?: string }) {
     const handlers = useInteractions('element', behaviors);
-    return <button type="button" {...handlers}>Cancel</button>;
+    return <button type="button" {...handlers}>{label}</button>;
 }
 
 function renderInScope(behaviors?: Behavior[]) {
@@ -138,4 +138,50 @@ describe('when clicking an element that executes a command', () => {
         await userEvent.click(screen.getByRole('button'));
         calls.should.have.lengthOf(0);
     });
+});
+
+describe('when localizing a notification in nested interaction scopes', () => {
+    const key = 'invoices.registered';
+    const notification: NotifyAction = {
+        kind: InteractionActionKind.Notify,
+        level: NotificationLevel.Info,
+        message: { stringsKey: key },
+        arguments: [{ name: 'number', value: { path: 'selected.number' } }],
+    };
+    const notifyOnClick: Behavior = {
+        name: 'NotifyOnClick',
+        bindings: [{ trigger: { kind: InteractionTriggerKind.Click } as never, actions: [notification] }],
+    };
+
+    beforeEach(() => { calls.length = 0; });
+
+    for (const canLocalize of [true, false]) {
+        it(`should keep the outer scope intact when the child ${canLocalize ? 'localizes' : 'reports an unresolved message'}`, async () => {
+            const findings: InteractionFinding[] = [];
+            const childValues: unknown[] = [];
+            const outer: InteractionContext = { resolve: () => 42, resolveString: (_, values) => `Outer invoice ${values.number}` };
+            const child: InteractionContext = {
+                resolve: () => 43,
+                resolveString: (_, values) => {
+                    childValues.push(values.number);
+                    return canLocalize ? `Child invoice ${values.number}` : undefined;
+                },
+            };
+            render(
+                <InteractionScope dispatcher={dispatcher} context={outer} attachments={[]}>
+                    <InteractionScope dispatcher={dispatcher} context={child} attachments={[]} onFindings={reported => findings.push(...reported)}>
+                        <Button behaviors={[notifyOnClick]} label="Child" />
+                    </InteractionScope>
+                    <Button behaviors={[notifyOnClick]} label="Outer" />
+                </InteractionScope>
+            );
+
+            await userEvent.click(screen.getByRole('button', { name: 'Child' }));
+            await userEvent.click(screen.getByRole('button', { name: 'Outer' }));
+
+            childValues.should.eql([43]);
+            calls.should.eql([`notify:Info:${canLocalize ? 'Child invoice 43' : key}`, 'notify:Info:Outer invoice 42']);
+            findings.map(finding => finding.kind).should.eql(canLocalize ? [] : ['unresolvedMessage']);
+        });
+    }
 });
