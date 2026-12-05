@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { BindingMode, BindingSourceKind, ExecuteCommandAction, InteractionAction, InteractionActionKind, BindingNullBehavior, PropertyValueType, SetStateAction } from '@cratis/scene.model';
+import { BindingMode, BindingSourceKind, ExecuteCommandAction, InteractionAction, InteractionActionKind, BindingNullBehavior, NotificationLevel, NotifyAction, PropertyValueType, SetStateAction } from '@cratis/scene.model';
 import { InteractionContext, InteractionStop, runActions } from '../runActions';
 import { ResponseContract, ResponseValidationContracts, ResponseValueType } from '../ResponseValidationContracts';
 import { validateResponseBindings } from '../validateResponseBindings';
@@ -20,7 +20,7 @@ const binding = { kind: BindingSourceKind.CommandResponse, path: '' };
 const state: SetStateAction = { kind: InteractionActionKind.SetState, target: 'id', value: binding };
 const contracts: ResponseValidationContracts = { commandResponse: () => ({ kind: 'value', type: { kind: 'string' } }), targetType: () => ({ kind: 'string' }) };
 const context: InteractionContext = { resolve: () => undefined, responseContracts: contracts };
-const execute = (command: string, onSuccess: SetStateAction[] = []): ExecuteCommandAction => ({ kind: InteractionActionKind.ExecuteCommand, command, onSuccess });
+const execute = (command: string, onSuccess: InteractionAction[] = []): ExecuteCommandAction => ({ kind: InteractionActionKind.ExecuteCommand, command, onSuccess });
 
 class ResponseDispatcher extends RecordingDispatcher {
     override async executeCommand(command: string) {
@@ -94,7 +94,8 @@ describe('when consuming command responses', () => {
         const dispatcher = new RecordingDispatcher();
         dispatcher.executeCommand = async command => ({ isSuccess: true, response: command === 'inner' ? { id: 'inner-id' } : 'outer-id' });
         const supplied: InteractionContext = { ...context, responseContracts: { ...contracts, commandResponse: command => ({ kind: 'value', type: command === 'inner' ? { kind: 'object', properties: { id: { kind: 'string' } } } : { kind: 'string' } }) } };
-        await runActions([{ ...execute('outer'), onSuccess: [execute('inner', [{ ...state, value: { ...binding, path: 'id' } }]), state] }], dispatcher, supplied);
+        const innerState: SetStateAction = { ...state, value: { ...binding, path: 'id' } };
+        await runActions([execute('outer', [execute('inner', [innerState]), state])], dispatcher, supplied);
         dispatcher.calls.should.deep.equal(['setState:id:inner-id', 'setState:id:outer-id']);
     });
 
@@ -136,4 +137,61 @@ describe('when consuming command responses', () => {
         first.calls.should.deep.equal(['execute:first', 'setState:id:first']);
         second.calls.should.deep.equal(['execute:second', 'setState:id:second']);
     });
+});
+
+describe('when localizing notifications that bind command responses', () => {
+    const notification: NotifyAction = {
+        kind: InteractionActionKind.Notify,
+        level: NotificationLevel.Info,
+        message: { stringsKey: 'invoices.registered' },
+        arguments: [{ name: 'number', value: binding }],
+    };
+    const responseContracts: ResponseValidationContracts = {
+        commandResponse: () => ({ kind: 'value', type: { kind: 'number' } }),
+        targetType: (action, operand) => action.kind === InteractionActionKind.Notify && operand.kind === 'argument' && operand.name === 'number'
+            ? { kind: 'number' }
+            : undefined,
+    };
+
+    it('should use the current success response without leaking it outside the continuation', async () => {
+        const dispatcher = new RecordingDispatcher();
+        dispatcher.executeCommand = async command => ({ isSuccess: true, response: command === 'outer' ? 42 : 43 });
+        const outside: NotifyAction = { ...notification, arguments: [] };
+
+        const run = await runActions([
+            execute('outer', [notification, execute('inner', [notification]), notification]),
+            outside,
+        ], dispatcher, {
+            resolve: () => undefined,
+            responseContracts,
+            resolveString: (_, values) => Object.hasOwn(values, 'number') ? `Invoice ${values.number}` : 'No invoice',
+        });
+
+        dispatcher.calls.should.eql(['notify:Info:Invoice 42', 'notify:Info:Invoice 43', 'notify:Info:Invoice 42', 'notify:Info:No invoice']);
+        run.findings.should.be.empty;
+    });
+
+    const rejectedResponses = [
+        { name: 'a failed inner command', isSuccess: false, response: 43 },
+        { name: 'a mismatched runtime value', isSuccess: true, response: 'not a number' },
+    ];
+    for (const { name, isSuccess, response } of rejectedResponses) {
+        it(`should stop before calling the translator for ${name}`, async () => {
+            const dispatcher = new RecordingDispatcher();
+            dispatcher.executeCommand = async command => command === 'outer' ? { isSuccess: true, response: 42 } : { isSuccess, response };
+            const inner = { ...execute('inner', [notification]), onFailure: [notification] };
+            const calls: string[] = [];
+
+            const run = await runActions([execute('outer', [inner, notification])], dispatcher, {
+                resolve: () => undefined,
+                responseContracts,
+                resolveString: key => { calls.push(key); return 'Translated'; },
+            });
+
+            calls.should.be.empty;
+            dispatcher.calls.should.be.empty;
+            run.stop.should.equal(InteractionStop.Reported);
+            run.findings.map(finding => finding.kind).should.eql(['invalidResponseBinding']);
+        });
+    }
 });

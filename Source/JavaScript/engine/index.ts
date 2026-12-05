@@ -45,6 +45,7 @@ export * from './commandResponseContext';
 export * from './guards';
 export * from './resolveBehaviors';
 export * from './resolveStrings';
+export * from './StringsResolver';
 export * from './navigation';
 export * from './slots';
 export * from './outlets';

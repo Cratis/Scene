@@ -35,3 +35,9 @@ When elements leave the tree, are deleted or are renamed to a new id, their outp
 ## Query rebind
 
 `QueryBindingState` keeps the results of bound queries as their arguments change. Each run starts a new generation, and a result is accepted only for the latest generation of its query, so a slow answer for a previous selection is discarded. Clearing a query removes its result and invalidates any run in flight. In React, `useBoundQuery` reruns a query when its arguments change, aborts the previous run, and clears the result when the arguments become unavailable or the current run fails.
+
+## Localized notifications
+
+TypeScript hosts can set `InteractionContext.resolveString` to format keyed notifications at runtime. Scene passes the key and a `StringMessageValues` map containing only the notification's explicitly named `arguments`, resolved in the active interaction scope. The map includes strings, finite numbers, and booleans (including `''`, `0`, and `false`) and omits missing, null, and unsupported values. A command response argument still needs an available response and a compatible destination declared by the host.
+
+The host decides how to format the message and which locale or fallback to use. Any returned string, including an empty string, is final. If the resolver returns `undefined` or throws, Scene dispatches the bare key, reports one `unresolvedMessage` finding without the bound values, and continues without trying `localize`. Without `resolveString`, keyed notifications still use the one-argument `localize` callback or show the bare key. Literal and bound messages, confirmation prompts, and static `$strings` dictionary lookups are unchanged.

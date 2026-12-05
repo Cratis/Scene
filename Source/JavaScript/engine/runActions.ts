@@ -8,7 +8,6 @@ import {
     ExecuteCommandAction,
     InteractionAction,
     InteractionActionKind,
-    InteractionArgument,
     InteractionMessage,
     NavigateAction,
     NotifyAction,
@@ -24,6 +23,7 @@ import { GuardEvaluationOptions, selectGuardedInteraction } from './guards';
 import { ResponseContract, ResponseValidationContracts } from './ResponseValidationContracts';
 import { validateResponseAction } from './validateResponseBindings';
 import { commandResponseContext, ResponseBindingUnavailable } from './commandResponseContext';
+import type { StringMessageValues, StringsResolver } from './StringsResolver';
 
 /**
  * Why an interaction stopped before running everything it was given.
@@ -75,6 +75,8 @@ export interface InteractionContext {
     subject?: () => unknown;
     /** Looks up a localization key. Returns the key itself when the host has no catalogue for it. */
     localize?: (key: string) => string;
+    /** Formats keyed notifications with their bound values instead of using localize. */
+    resolveString?: StringsResolver;
 }
 
 function describe(action: InteractionAction): string {
@@ -94,12 +96,7 @@ function describe(action: InteractionAction): string {
 }
 
 function argumentsOf(action: InteractionAction, context: InteractionContext): Record<string, unknown> {
-    const args: Record<string, unknown> = {};
-    for (const argument of (action.arguments ?? []) as InteractionArgument[]) {
-        args[argument.name] = context.resolve(argument.value);
-    }
-
-    return args;
+    return Object.fromEntries((action.arguments ?? []).map(argument => [argument.name, context.resolve(argument.value)]));
 }
 
 function messageOf(message: InteractionMessage, context: InteractionContext, findings: InteractionFinding[]): string {
@@ -117,6 +114,47 @@ function messageOf(message: InteractionMessage, context: InteractionContext, fin
 
     findings.push({ kind: 'unresolvedMessage', detail: 'The action carries no message' });
     return '';
+}
+
+function isKeyedMessage(message: InteractionMessage): message is { stringsKey: string } {
+    return typeof message.stringsKey === 'string' && message.text === undefined && message.binding === undefined;
+}
+
+function notificationValues(args: Record<string, unknown>): StringMessageValues {
+    const values: Record<string, StringMessageValues[string]> = Object.create(null);
+    for (const [name, value] of Object.entries(args)) {
+        switch (typeof value) {
+            case 'number':
+                if (Number.isFinite(value)) values[name] = value;
+                break;
+            case 'string':
+            case 'boolean':
+                values[name] = value;
+                break;
+        }
+    }
+    return values;
+}
+
+function notificationMessageOf(
+    message: InteractionMessage,
+    args: Record<string, unknown>,
+    context: InteractionContext,
+    findings: InteractionFinding[]
+): string {
+    if (!context.resolveString || !isKeyedMessage(message)) return messageOf(message, context, findings);
+
+    const key = message.stringsKey;
+    const values = notificationValues(args);
+    try {
+        const text = context.resolveString(key, values);
+        if (typeof text === 'string') return text;
+    } catch {
+        // A translator error may contain bound values. Report only the key.
+    }
+
+    findings.push({ kind: 'unresolvedMessage', detail: `Could not localize notification '${key}'` });
+    return key;
 }
 
 /**
@@ -240,10 +278,12 @@ async function runOne(
             dispatcher.setState((action as SetStateAction).target, context.resolve((action as SetStateAction).value));
             return false;
 
-        case InteractionActionKind.Notify:
+        case InteractionActionKind.Notify: {
+            const notification = action as NotifyAction;
             run.ran.push(describe(action));
-            dispatcher.notify((action as NotifyAction).level, messageOf((action as NotifyAction).message, context, run.findings));
+            dispatcher.notify(notification.level, notificationMessageOf(notification.message, args, context, run.findings));
             return false;
+        }
 
         case InteractionActionKind.Confirm:
             return runConfirmation(action as ConfirmAction, dispatcher, context, run);
