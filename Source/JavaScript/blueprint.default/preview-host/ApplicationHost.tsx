@@ -12,7 +12,8 @@ import {
 import { LayoutConfigProvider, LayoutConfigState, useLayoutConfig } from '../configuration';
 import { ApplicationDocument } from './ApplicationDocument';
 import { previewComponents } from './PreviewTemplate';
-import { CompositionOptions, collectDestinations, composeApplicationScreen, composeDialog, composeSlotScreen, effectiveShellOf } from './composeApplication';
+import { CompositionOptions, collectDestinations, composeDialog, composeSlotScreen, effectiveShellOf } from './composeApplication';
+import { composeHostedScreen } from './composeHostedScreen';
 
 export interface ApplicationHostProps {
     /** The document the application is composed from. */
@@ -132,7 +133,7 @@ export function ApplicationHost({ application, composition = {}, navigationModel
     const navigation = useSceneHistoryNavigation(hostHistory, routes, initialScreen, bindingScope, owners, destinations);
 
     const screen = screens.find(candidate => candidate.name === navigation.primaryScreen) ?? screens.find(candidate => candidate.name === initialScreen) ?? screens[0];
-    const composed = useMemo(() => screen ? composeApplicationScreen(application, screen, hostedComposition) : undefined, [application, hostedComposition, screen]);
+    const composed = useMemo(() => screen ? composeHostedScreen(application, screen, hostedComposition, registry) : undefined, [application, hostedComposition, registry, screen]);
     const slotContext = useMemo(() => ({ screens: slotScreens, registry }), [slotScreens, registry]);
 
     const dialogTemplate = navigation.currentDialog ? application.dialogTemplates?.find(candidate => candidate.name === navigation.currentDialog) : undefined;

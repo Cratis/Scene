@@ -118,8 +118,12 @@ engine's `resolveEffectiveShell` - through `effectiveShellOf(application, screen
 - With a [root template](root-template.md) on the profile, that template is the shell of **every** screen, so a screen cannot end up
   in a different shell by naming another layout. The one exception is the chrome-less `FullPage` layout, which a screen may still name
   to opt out of the chrome (a sign-in page).
-- A root that is a layout draws that layout's component; a root that is a screen template with the root role is drawn by the
-  template component with its own arrangement and content, and the screen goes in its primary slot.
+- A root layout normally draws its layout component. In `ApplicationHost`, an application's own root layout with no matching
+  component can draw its declared slots using an explicit flow arrangement. A screen with no named template goes in the primary
+  slot, which the flow must place. Known shells and registered components take precedence; layouts without an explicit flow
+  arrangement keep their existing component lookup.
+- When the root is a screen template with the root role, the template component draws its arrangement and content, and the
+  screen goes in its primary slot.
 - Without a root the screen's own layout is the shell, exactly as before; a layout name no package provides stays an unresolved
   component in the tree on purpose, rather than being silently replaced.
 - The templates a chain is placed into, and the slot the screen lands in, are the resolved shell's slots and primary slot.
