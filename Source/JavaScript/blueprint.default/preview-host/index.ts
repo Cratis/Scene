@@ -10,6 +10,7 @@ export * from './FlowArrangementView';
 export * from './useSizeClass';
 export * from './PreviewTemplate';
 export * from './composeApplication';
+export * from './composeHostedScreen';
 export * from './resolvePreviewPlan';
 export * from './diagnosePreview';
 export * from './previewSampleData';

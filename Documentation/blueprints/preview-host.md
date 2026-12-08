@@ -121,7 +121,8 @@ engine's `resolveEffectiveShell` - through `effectiveShellOf(application, screen
 - A root layout normally draws its layout component. In `ApplicationHost`, an application's own root layout with no matching
   component can draw its declared slots using an explicit flow arrangement. A screen with no named template goes in the primary
   slot, which the flow must place. Known shells and registered components take precedence; layouts without an explicit flow
-  arrangement keep their existing component lookup.
+  arrangement keep their existing component lookup. The screen editor's shell frame composes through the same decision
+  (`composeHostedScreen`, with the editor's component registry), so it shows what the application host shows.
 - When the root is a screen template with the root role, the template component draws its arrangement and content, and the
   screen goes in its primary slot.
 - Without a root the screen's own layout is the shell, exactly as before; a layout name no package provides stays an unresolved
