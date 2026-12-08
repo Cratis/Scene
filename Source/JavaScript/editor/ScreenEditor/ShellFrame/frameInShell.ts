@@ -3,7 +3,7 @@
 
 import { PackageKind, type SceneDocument, type SceneElement } from '@cratis/scene.model';
 import type { EffectiveShell, TemplateLibrary, TemplateSource } from '@cratis/scene.engine';
-import { LayoutName, composeApplicationScreen, defaultApplicationChrome, effectiveShellOf, externalComponent, type ApplicationDocument, type CompositionOptions } from '@cratis/scene.blueprint.default';
+import { LayoutName, composeHostedScreen, defaultApplicationChrome, effectiveShellOf, externalComponent, type ApplicationDocument, type CompositionOptions } from '@cratis/scene.blueprint.default';
 import { ComponentName } from '@cratis/scene.blueprint.default';
 import type { ScreenEditorRuntime } from '../Runtime/screenEditorRuntime';
 import { screenName } from '../Document/studioScreen';
@@ -63,10 +63,11 @@ export function effectiveShellFor(runtime: ScreenEditorRuntime, document: SceneD
 }
 
 // The application's shell composed around a place for the edited screen. The shell is read-only context - the screen is all that is edited -
-// and it is composed by Scene's own composeApplicationScreen, so the screen is in the same frame in the editor, the preview host and Stage.
+// and it is composed by the same composeHostedScreen the application host draws through, so the screen is in the same frame in the editor, the
+// preview host and Stage - an application's own root layout included, drawn through its flow arrangement.
 export function composeShellFrame(runtime: ScreenEditorRuntime, document: SceneDocument): ShellFrame {
     const place = externalComponent(shellContentId, 'text', { text: '' });
     const { application, options } = applicationOf(runtime, document, place);
     const screen = application.screens[0];
-    return { element: composeApplicationScreen(application, screen, options).element, shell: effectiveShellOf(application, screen, options) };
+    return { element: composeHostedScreen(application, screen, options, runtime.registry).element, shell: effectiveShellOf(application, screen, options) };
 }
