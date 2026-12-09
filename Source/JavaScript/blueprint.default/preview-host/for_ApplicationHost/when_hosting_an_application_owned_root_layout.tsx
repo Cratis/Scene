@@ -6,12 +6,13 @@ import { ApplicationStructureIndex } from '@cratis/scene.engine';
 import { Layout, SlotRole, TemplateReferenceSource } from '@cratis/scene.model';
 import { componentRegistryKey, type ComponentRegistry, type RegisteredComponentProps } from '@cratis/scene.react';
 import { afterEach } from 'vitest';
+import { ColorScheme } from '../../configuration';
 import { column, row, slotLeaf } from '../../layouts';
 import { ApplicationHost } from '../ApplicationHost';
 import { type CompositionOptions } from '../composeApplication';
 import { navigation, ordersApplication, registry, structure, withPrime } from '../for_ScenePreviewHost/given';
 
-function hostWorkbench(name: string, components: ComponentRegistry = registry, composition?: CompositionOptions, placesMain = true) {
+function hostWorkbench(name: string, components: ComponentRegistry = registry, composition?: CompositionOptions, placesMain = true, colorScheme?: ColorScheme) {
     const workbench: Layout = {
         name,
         slots: [{ name: 'header' }, { name: 'nav', role: SlotRole.Pane }, { name: 'main', role: SlotRole.Page, routed: true, primary: true }, { name: 'content' }],
@@ -28,6 +29,7 @@ function hostWorkbench(name: string, components: ComponentRegistry = registry, c
         registry={components}
         composition={composition}
         initialScreen='sales.orders'
+        layoutConfig={colorScheme === undefined ? undefined : { colorScheme }}
     />));
 }
 
@@ -58,5 +60,14 @@ describe('when hosting an application-owned root layout', () => {
         const { getByRole } = hostWorkbench(name, { ...registry, [key]: CustomWorkbench }, { catalog: { 'Example.Shells': ['Workbench'] } });
 
         (within(getByRole('region', { name: 'Custom workbench' })).queryByRole('heading', { name: 'Orders' }) !== null).should.equal(true);
+    });
+
+    it.each([
+        [ColorScheme.Dark, 'dark'],
+        [ColorScheme.Light, 'light'],
+    ])('should paint the page canvas around the own root template in the %s scheme', (scheme, attribute) => {
+        const { getByRole } = hostWorkbench('Workbench', registry, undefined, true, scheme);
+
+        (getByRole('heading', { name: 'Orders' }).closest('.scene-root-canvas')?.getAttribute('data-scene-color-scheme') ?? 'no canvas').should.equal(attribute);
     });
 });

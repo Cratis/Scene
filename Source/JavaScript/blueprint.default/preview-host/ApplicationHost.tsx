@@ -3,7 +3,7 @@
 
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { DialogTemplate, SceneElement, type EffectiveConfiguration } from '@cratis/scene.model';
-import { BindingResolver, BindingScope } from '@cratis/scene.engine';
+import { BindingResolver, BindingScope, ShellOrigin, ShellSource } from '@cratis/scene.engine';
 import {
     ComponentRegistry, NavigationActivationPolicy, NavigationActivationProvider, SceneElementView, SceneHistory, SceneNavigationContextValue, SceneNavigationModel, SceneNavigationModelProvider,
     SceneNavigationProvider, SceneSlotContext, SliceDialogView, collectSlotOwners, createMemorySceneHistory, shellSlotOwner, navigationDestinations,
@@ -142,13 +142,19 @@ export function ApplicationHost({ application, composition = {}, navigationModel
 
     const dialogContent = dialogTemplate ? composeDialog(application, dialogTemplate, composition) : undefined;
 
+    const ownRoot = screen ? effectiveShellOf(application, screen, hostedComposition) : undefined;
+    const paintsCanvas = ownRoot?.origin === ShellOrigin.Root && ownRoot.source === ShellSource.Own;
+    const primary = (
+        <div data-scene-slot='primary' data-scene-url={navigation.currentUrl} data-scene-screen={navigation.primaryScreen}>
+            {composed && <Drawn>{renderScreen
+                ? () => renderScreen(composed.element, composed.configuration, navigation)
+                : () => <SceneElementView element={composed.element} registry={registry} resolveBinding={resolveBinding} queryResults={queryResults} configuration={composed.configuration} />}</Drawn>}
+        </div>
+    );
+
     const body = (
         <>
-            <div data-scene-slot='primary' data-scene-url={navigation.currentUrl} data-scene-screen={navigation.primaryScreen}>
-                {composed && <Drawn>{renderScreen
-                    ? () => renderScreen(composed.element, composed.configuration, navigation)
-                    : () => <SceneElementView element={composed.element} registry={registry} resolveBinding={resolveBinding} queryResults={queryResults} configuration={composed.configuration} />}</Drawn>}
-            </div>
+            {paintsCanvas ? <RootCanvas>{primary}</RootCanvas> : primary}
             {dialogTemplate && dialogContent && (renderDialogTemplate
                 ? <Drawn>{() => renderDialogTemplate(dialogTemplate, dialogContent, navigation)}</Drawn>
                 : (
@@ -190,6 +196,12 @@ function FollowLayoutConfig({ config }: { config?: ApplicationHostProps['layoutC
     useEffect(() => { if (menuTheme !== undefined) setMenuTheme(menuTheme); }, [menuTheme]);
     useEffect(() => { if (colorScheme !== undefined) setColorScheme(colorScheme); }, [colorScheme]);
     return null;
+}
+
+/** The page around an own root template: the design system's `Shell` ground in the colour scheme the shell is configured with (the stylesheet falls back to a dark ground when the scheme is dark and the design system has no `Shell`). */
+function RootCanvas({ children }: { children: ReactNode }) {
+    const { config } = useLayoutConfig();
+    return <div className='scene-root-canvas' data-scene-color-scheme={config.colorScheme}>{children}</div>;
 }
 
 /** Calls what a host draws as part of this component, so a hook it uses runs under the providers the host put in scope. */

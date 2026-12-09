@@ -1330,6 +1330,21 @@
     --p-tag-danger-background: #f87171;
 }
 
+/* The page around an own root template: the design system's Shell default variant (background, text, font), as .layout-wrapper paints it. With no Shell in the design system
+   the dark scheme still gets a dark ground rather than the light fallback. */
+.scene-root-canvas {
+    box-sizing: border-box;
+    min-height: 100vh;
+    background: var(--ds-shell-default-background, #f4f5f7);
+    color: var(--ds-text-default-text, #1f2430);
+    font-family: var(--ds-shell-default-font, inherit);
+}
+
+.scene-root-canvas[data-scene-color-scheme='dark'] {
+    background: var(--ds-shell-default-background, #0f1115);
+    color: var(--ds-text-default-text, #e5e7eb);
+}
+
 /* The minimum vocabulary's button is a bare <button>; the shell must still give it a comfortable target (WCAG 2.2 2.5.8, 24 by 24 CSS pixels at least). */
 .layout-content button[data-scene-id],
 .layout-full-page-content button[data-scene-id] { min-block-size: 2rem; min-inline-size: 2rem; padding-inline: 0.75rem; }
