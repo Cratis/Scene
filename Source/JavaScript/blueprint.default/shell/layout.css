@@ -1330,6 +1330,41 @@
     --p-tag-danger-background: #f87171;
 }
 
+/* The dark scheme's palette. The light fallbacks above are a safety net for a shell with no design system; under the dark scheme that same
+   shell (no --ds-* tokens) must not leave dark text on a dark ground, so the fallbacks switch with the scheme. A --ds-* token a design
+   system provides still wins. */
+.layout-wrapper[data-scene-color-scheme='dark'],
+.layout-full-page[data-scene-color-scheme='dark'],
+.layout-overlay-theme[data-scene-color-scheme='dark'],
+.shell-bar[data-scene-color-scheme='dark'],
+[data-scene-color-scheme='dark'] .layout-wrapper,
+[data-scene-color-scheme='dark'] .layout-full-page,
+[data-scene-color-scheme='dark'] .layout-overlay-theme,
+[data-scene-color-scheme='dark'] .shell-bar {
+    --layout-background: var(--ds-shell-default-background, #0f1115);
+    --layout-card: var(--ds-card-default-background, #1f2937);
+    --layout-border: var(--ds-card-default-border, #374151);
+    --layout-hover: var(--ds-menu-default-background-hover, #2b3544);
+    --layout-overlay: var(--ds-popover-default-background, #1f2937);
+    --layout-text: var(--ds-text-default-text, #e5e7eb);
+    --layout-text-muted: var(--ds-text-muted-text, #9ca3af);
+    --layout-highlight: var(--ds-menu-default-background-selected, #312e81);
+    --layout-highlight-text: var(--ds-menu-default-text-selected, #c7d2fe);
+    --layout-ground: #0b0d11;
+}
+
+.foundation[data-scene-color-scheme='dark'],
+[data-scene-color-scheme='dark'] .foundation {
+    --foundation-text: var(--ds-text-default-text, #e5e7eb);
+    --foundation-muted: var(--ds-text-muted-text, #9ca3af);
+    --foundation-surface: var(--ds-card-default-background, #1f2937);
+    --foundation-background: var(--ds-shell-default-background, #0f1115);
+    --foundation-border: var(--ds-card-default-border, #374151);
+    --foundation-hover: var(--ds-menu-default-background-hover, #2b3544);
+    --foundation-highlight: var(--ds-menu-default-background-selected, #312e81);
+    --foundation-highlight-text: var(--ds-menu-default-text-selected, #c7d2fe);
+}
+
 /* The page around an own root template: the design system's Shell default variant (background, text, font), as .layout-wrapper paints it. With no Shell in the design system
    the dark scheme still gets a dark ground rather than the light fallback. */
 .scene-root-canvas {
