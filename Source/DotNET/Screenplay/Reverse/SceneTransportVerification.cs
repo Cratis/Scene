@@ -20,12 +20,12 @@ static class SceneTransportVerification
     static readonly ScreenplayPrinter _printer = new();
     static readonly ScreenplayCompiler _compiler = new();
 
-    public static bool Compiles(IReadOnlyList<ScreenSyntax> screens, IReadOnlyList<FormSyntax> forms, SceneDeclarationSet declarations, SceneTransportGaps gaps) =>
-        Reopen(screens, forms, declarations, gaps) is not null;
+    public static bool Compiles(IReadOnlyList<ScreenSyntax> screens, IReadOnlyList<FormSyntax> forms, SceneDeclarationSet declarations, SceneTransportGaps gaps, IReadOnlyCollection<string>? foreignScreens) =>
+        Reopen(screens, forms, declarations, gaps, foreignScreens) is not null;
 
-    public static void RoundTrip(string role, JsonObject source, IReadOnlyList<ScreenSyntax> screens, IReadOnlyList<FormSyntax> forms, SceneDeclarationSet declarations, SceneTransportGaps gaps, bool verbatim = false)
+    public static void RoundTrip(string role, JsonObject source, IReadOnlyList<ScreenSyntax> screens, IReadOnlyList<FormSyntax> forms, SceneDeclarationSet declarations, SceneTransportGaps gaps, bool verbatim, IReadOnlyCollection<string>? foreignScreens)
     {
-        if (Reopen(screens, forms, declarations, gaps) is not { } reopened)
+        if (Reopen(screens, forms, declarations, gaps, foreignScreens) is not { } reopened)
         {
             return;
         }
@@ -104,13 +104,17 @@ static class SceneTransportVerification
             SourceLocation.Start));
     }
 
-    static (IEnumerable<ScreenSyntax> Screens, IEnumerable<FormSyntax> Forms, SceneDeclarationSet Declarations)? Reopen(IReadOnlyList<ScreenSyntax> screens, IReadOnlyList<FormSyntax> forms, SceneDeclarationSet declarations, SceneTransportGaps gaps)
+    static (IEnumerable<ScreenSyntax> Screens, IEnumerable<FormSyntax> Forms, SceneDeclarationSet Declarations)? Reopen(IReadOnlyList<ScreenSyntax> screens, IReadOnlyList<FormSyntax> forms, SceneDeclarationSet declarations, SceneTransportGaps gaps, IReadOnlyCollection<string>? foreignScreens)
     {
         // A picker chooses from a query the application declares, so the skeleton declares the ones the forms choose from.
         var pickerQueries = forms.SelectMany(form => form.Fields).Select(field => field.Choices?.Query).OfType<string>().Select(query => query.Split('.')[^1]).Distinct(StringComparer.Ordinal)
             .Select(query => new QuerySyntax(query, new TypeRefSyntax($"{query}Row", true, false, SourceLocation.Start), null, [], null, SourceLocation.Start)).ToArray();
         var slice = new SliceSyntax(Cratis.Screenplay.Syntax.SliceType.StateView, "Screens", [], [], pickerQueries, [], [], [], screens, [], [], SourceLocation.Start);
-        var feature = new FeatureSyntax("Screens", [], [slice], SourceLocation.Start);
+
+        // Declare foreign screens in a separate slice for resolution, without reopening them as part of the document.
+        var stubs = (foreignScreens ?? []).Except(screens.Select(screen => screen.Name), StringComparer.Ordinal).Where(SceneJson.IsIdentifier)
+            .Select(name => new ScreenSyntax(name, null, [], SourceLocation.Start)).ToArray();
+        var feature = new FeatureSyntax("Screens", [], stubs.Length == 0 ? [slice] : [slice, slice with { Name = "ForeignScreens", Screens = stubs, Queries = [] }], SourceLocation.Start);
 
         // How the document's features refine outlets is proven where it is written: on features of that name, beside the one the screens are in.
         var levels = declarations.FeatureOutlets.Select(level => new FeatureSyntax(level.Feature, [], [], SourceLocation.Start) { Outlets = level.Outlets });
@@ -140,6 +144,7 @@ static class SceneTransportVerification
         }
 
         var reopened = compiled.Modules.Single(candidate => string.Equals(candidate.Name, ModuleName, StringComparison.Ordinal));
-        return (reopened.Features.Single(candidate => candidate.Slices.Any()).Slices.Single().Screens, reopened.Forms ?? [], SceneDeclarationSet.Of(compiled, reopened));
+        var reopenedScreens = reopened.Features.Single(candidate => candidate.Slices.Any()).Slices.Single(candidate => candidate.Name == slice.Name).Screens;
+        return (reopenedScreens, reopened.Forms ?? [], SceneDeclarationSet.Of(compiled, reopened));
     }
 }

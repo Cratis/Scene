@@ -25,12 +25,12 @@ public static class SceneModuleExports
     /// </summary>
     public static IReadOnlyDictionary<(Guid SliceId, string ActorId), SceneDocumentScreenplayExport> ForApplication(bool forStage, IEnumerable<SceneModuleDocument> documents)
     {
-        // A document stored before Scene 5 is read in the slot shape (StudioIssues#1328), so it is compared and exported as Screenplay 6.
-        var all = documents.Select(document => document with { Document = SceneDocumentUpgrade.Upgrade(document.Document) }).ToArray();
+        var all = Upgrade(documents);
+        var screenNames = ScreenNames(all);
         var exports = new Dictionary<(Guid, string), SceneDocumentScreenplayExport>();
         foreach (var module in all.GroupBy(document => document.Module))
         {
-            foreach (var (key, export) in For(module))
+            foreach (var (key, export) in For(module, screenNames))
             {
                 exports[key] = export;
             }
@@ -77,13 +77,22 @@ public static class SceneModuleExports
 
     public static IReadOnlyDictionary<(Guid SliceId, string ActorId), SceneDocumentScreenplayExport> For(IEnumerable<SceneModuleDocument> documents)
     {
+        var all = Upgrade(documents);
+        return For(all, ScreenNames(all));
+    }
+
+    public static IEnumerable<FormSyntax> Forms(IEnumerable<SceneDocumentScreenplayExport> exports) =>
+        exports.SelectMany(export => export.Forms).GroupBy(form => form.Name, StringComparer.Ordinal).Select(group => group.First());
+
+    static Dictionary<(Guid SliceId, string ActorId), SceneDocumentScreenplayExport> For(IEnumerable<SceneModuleDocument> documents, IReadOnlyCollection<string> screenNames)
+    {
         var exports = new Dictionary<(Guid, string), SceneDocumentScreenplayExport>();
         var byCommand = new Dictionary<string, string>(StringComparer.Ordinal);
         var byName = new Dictionary<string, string>(StringComparer.Ordinal);
 
         foreach (var document in documents)
         {
-            var export = SceneDocumentScreenplayBridge.Export(document.Role, document.ActorId, document.Document);
+            var export = SceneDocumentScreenplayBridge.Export(document.Role, document.ActorId, document.Document, screenNames);
             var forms = export.Forms.Where(form => !SceneDocumentCarrier.IsCarrier(form)).Select(form => (Form: form, Shape: Shape(form))).ToArray();
             var conflict = forms.FirstOrDefault(entry =>
                 (byCommand.TryGetValue(entry.Form.For, out var command) && command != entry.Shape) ||
@@ -112,8 +121,26 @@ public static class SceneModuleExports
         return exports;
     }
 
-    public static IEnumerable<FormSyntax> Forms(IEnumerable<SceneDocumentScreenplayExport> exports) =>
-        exports.SelectMany(export => export.Forms).GroupBy(form => form.Name, StringComparer.Ordinal).Select(group => group.First());
+    static SceneModuleDocument[] Upgrade(IEnumerable<SceneModuleDocument> documents)
+    {
+        // A document stored before Scene 5 is read in the slot shape (StudioIssues#1328), so it is compared and exported as Screenplay 6.
+        return [.. documents.Select(document => document with { Document = SceneDocumentUpgrade.Upgrade(document.Document) })];
+    }
+
+    static string[] ScreenNames(IEnumerable<SceneModuleDocument> documents) =>
+        [.. documents.SelectMany(ScreenNames).Distinct(StringComparer.Ordinal)];
+
+    static IEnumerable<string> ScreenNames(SceneModuleDocument document)
+    {
+        if (SceneJson.Parse(document.Document) is not { } root)
+        {
+            return [];
+        }
+
+        var screens = SceneJson.Array(root, "screens").OfType<JsonObject>().Select(screen => SceneJson.String(screen, "name")).OfType<string>().ToArray();
+        var names = SceneNative.VerbatimNamesOf(root, screens) ?? new SceneScreenNames(ScreenplayIdentifier.From(document.Role), screens);
+        return screens.Where(SceneJson.IsIdentifier).Select(names.ToScreenplay);
+    }
 
     static string Shape(FormSyntax form) =>
         SceneDocumentCanonicalForm.Of(SceneForms.ToJson(form, new SceneScreenNames(string.Empty, [])));

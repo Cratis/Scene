@@ -89,7 +89,18 @@ public static class SceneDocumentScreenplayBridge
     public static SceneDocumentScreenplayExport Export(string screenName, string document) =>
         Export(screenName, string.Empty, document);
 
-    public static SceneDocumentScreenplayExport Export(string screenName, string actorId, string document)
+    public static SceneDocumentScreenplayExport Export(string screenName, string actorId, string document) =>
+        Export(screenName, actorId, document, null);
+
+    /// <summary>
+    /// Exports a Scene document with references to screens declared elsewhere in the application.
+    /// </summary>
+    /// <param name="screenName">The role name used to name this document's screens.</param>
+    /// <param name="actorId">The actor identifier used if the document needs to be preserved.</param>
+    /// <param name="document">The Scene document text.</param>
+    /// <param name="foreignScreens">The Screenplay names of other screens, used only during verification and not emitted.</param>
+    /// <returns>The Screenplay export of the document.</returns>
+    public static SceneDocumentScreenplayExport Export(string screenName, string actorId, string document, IReadOnlyCollection<string>? foreignScreens)
     {
         var role = ScreenplayIdentifier.From(screenName);
         var gaps = new SceneTransportGaps();
@@ -113,7 +124,7 @@ public static class SceneDocumentScreenplayBridge
 
         if (!gaps.Any)
         {
-            SceneTransportVerification.RoundTrip(role, SceneNative.Stripped(root), screens, forms, declarations, gaps, SceneNative.VerbatimNamesOf(root, SceneJson.Array(root, "screens").Select(screen => SceneJson.String(screen, "name") ?? string.Empty)) is not null);
+            SceneTransportVerification.RoundTrip(role, SceneNative.Stripped(root), screens, forms, declarations, gaps, SceneNative.VerbatimNamesOf(root, SceneJson.Array(root, "screens").Select(screen => SceneJson.String(screen, "name") ?? string.Empty)) is not null, foreignScreens);
         }
 
         if (!gaps.Any)
@@ -123,13 +134,13 @@ public static class SceneDocumentScreenplayBridge
         }
 
         // The typed part still reaches the stage when it compiles - with the document's declarations if they compile too.
-        if (SceneTransportVerification.Compiles(screens, forms, declarations, new SceneTransportGaps()))
+        if (SceneTransportVerification.Compiles(screens, forms, declarations, new SceneTransportGaps(), foreignScreens))
         {
             var (nativeScreens, nativeForms, nativeDeclarations) = SceneScreens.ToSyntax(role, root, new SceneTransportGaps());
             return Carried(nativeScreens, nativeForms, actorId, document, gaps) with { Declarations = nativeDeclarations };
         }
 
-        if (SceneTransportVerification.Compiles(screens, forms, SceneDeclarationSet.Empty, new SceneTransportGaps()))
+        if (SceneTransportVerification.Compiles(screens, forms, SceneDeclarationSet.Empty, new SceneTransportGaps(), foreignScreens))
         {
             var (nativeScreens, nativeForms, _) = SceneScreens.ToSyntax(role, root, new SceneTransportGaps());
             return Carried(nativeScreens, nativeForms, actorId, document, gaps);
