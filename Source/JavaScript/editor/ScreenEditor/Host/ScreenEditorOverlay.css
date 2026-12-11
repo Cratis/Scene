@@ -5,7 +5,8 @@
     height: 100%;
     border: 1.5px solid var(--cratis-surface-border);
     border-radius: 8px;
-    background: var(--cratis-surface-card);
+    /* A host that sets the editor on a ground of its own sets these to transparent, so nothing of the editor's draws over it. */
+    background: var(--studio-screen-editor-window-background, var(--cratis-surface-card));
     box-shadow: 0 4px 24px rgba(0, 0, 0, 0.25);
     overflow: hidden;
     box-sizing: border-box;
@@ -15,7 +16,7 @@
     flex: 1 1 auto;
     min-height: 0;
     overflow: auto;
-    background: var(--cratis-surface-ground);
+    background: var(--studio-screen-editor-canvas-background, var(--cratis-surface-ground));
 }
 
 .studio-screen-editor-window__notice-actions {

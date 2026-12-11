@@ -13,6 +13,7 @@ export * from './Host/ScreenEditorPrimeReactProvider';
 export * from './Host/screenEditorPrimeReactDefaults';
 export * from './Host/ScreenEditorWorkspace';
 export * from './Host/ScreenEditorWindow';
+export type { ShellState } from './ShellFrame/useShellFrame';
 export * from './Host/ScreenEditorController';
 export * from './Host/ScreenEditorHost';
 export * from './Host/ScreenEditorFileUpload';

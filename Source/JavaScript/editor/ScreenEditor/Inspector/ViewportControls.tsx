@@ -15,6 +15,12 @@ import './ViewportControls.css';
 
 export interface ViewportControlsProps {
 
+    // Whether the desktop and mobile presets are drawn. A host that offers its own device choice leaves them out.
+    showPresets?: boolean;
+
+    // Whether the window's size is said in words. A host that has no room for it leaves it out.
+    showSize?: boolean;
+
     // The window's actual size.
     windowSize: ViewportSize;
 
@@ -37,7 +43,7 @@ export interface ViewportControlsProps {
 
 // The desktop and mobile presets for the window chrome, with the size class Scene evaluates for the current size.
 // A preset only resizes the window; continuous resizing goes through exactly the same evaluation.
-export const ViewportControls = ({ windowSize, available, strings, shell, opensAs, template, onResize }: ViewportControlsProps) => {
+export const ViewportControls = ({ windowSize, available, strings, shell, opensAs, template, onResize, showPresets = true, showSize = true }: ViewportControlsProps) => {
     const active = detectViewportPreset(windowSize, available);
     const viewport = toViewport(windowSize);
     const sizeClass = resolveViewportSizeClass(windowSize);
@@ -56,8 +62,8 @@ export const ViewportControls = ({ windowSize, available, strings, shell, opensA
 
     return (
         <div className='studio-editor-viewport-controls' role='group' aria-label={strings.sizeClass(sizeClass.width, sizeClass.height)}>
-            {preset(ViewportPreset.Desktop, <FaDesktop aria-hidden='true' />, strings.desktopPreview)}
-            {preset(ViewportPreset.Mobile, <FaMobileAlt aria-hidden='true' />, strings.mobilePreview)}
+            {showPresets && preset(ViewportPreset.Desktop, <FaDesktop aria-hidden='true' />, strings.desktopPreview)}
+            {showPresets && preset(ViewportPreset.Mobile, <FaMobileAlt aria-hidden='true' />, strings.mobilePreview)}
             {template && (
                 <IconButton
                     icon={<FaThLarge aria-hidden='true' />}
@@ -82,9 +88,11 @@ export const ViewportControls = ({ windowSize, available, strings, shell, opensA
                     onClick={shell.toggle}
                 />
             )}
-            <span className='studio-editor-viewport-controls__size' role='status'>
-                {strings.viewportSize(viewport.width, viewport.height)} · {strings.sizeClass(sizeClass.width, sizeClass.height)}
-            </span>
+            {showSize && (
+                <span className='studio-editor-viewport-controls__size' role='status'>
+                    {strings.viewportSize(viewport.width, viewport.height)} · {strings.sizeClass(sizeClass.width, sizeClass.height)}
+                </span>
+            )}
         </div>
     );
 };
