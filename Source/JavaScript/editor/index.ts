@@ -85,6 +85,7 @@ export * from './ScreenEditor/Host/screenEditorPrimeReactDefaults';
 export * from './ScreenEditor/Host/ScreenEditorControlProviders';
 export * from './ScreenEditor/Host/ScreenEditorPrimeReactProvider';
 export * from './ScreenEditor/Host/ScreenEditorWindow';
+export type { ShellState } from './ScreenEditor/ShellFrame/useShellFrame';
 export * from './ScreenEditor/Host/ScreenEditorWorkspace';
 export * from './ScreenEditor/Host/nextElementId';
 export * from './ScreenEditor/Host/openSubject';
