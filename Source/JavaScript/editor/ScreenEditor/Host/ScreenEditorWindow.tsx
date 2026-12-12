@@ -104,6 +104,15 @@ export const ScreenEditorToolbar = ({ controller, strings, window: state, shell,
     );
 };
 
+// Where the window draws the toolbar: `window` in the strip across the top of the editor window (the default), or `frame` in the header of the UI frame - the framed screen's own top, inside
+// the device frame, so the controls sit on the thing being edited. `renderControls` and `toolbar={false}` still decide first.
+export type ScreenEditorToolbarPlacement = 'window' | 'frame';
+
+// The header of the UI frame: the toolbar's controls as the first strip of the framed screen.
+export const FrameHeader = ({ controls }: { controls: ReactNode }) => (
+    <div className='studio-screen-editor-window__frame-header' role='toolbar'>{controls}</div>
+);
+
 export interface ScreenEditorWindowProps {
     controller: ScreenEditorController;
     environment: ScreenEditorEnvironment;
@@ -142,6 +151,9 @@ export interface ScreenEditorWindowProps {
     // Whether the window has the toolbar at all. Switched off, the window draws the screen and no title bar, and the host draws a `ScreenEditorToolbar` where it likes. On by default.
     toolbar?: boolean;
 
+    // Where the toolbar the window draws is placed; see `ScreenEditorToolbarPlacement`.
+    toolbarPlacement?: ScreenEditorToolbarPlacement;
+
     // The shell the toolbar and the window share, when the host draws the toolbar apart from the window (`useScreenEditorShell`). The window makes its own when it is not given.
     shell?: ShellState;
 
@@ -161,7 +173,7 @@ const WindowWithOwnShell = (props: ScreenEditorWindowProps) => {
     return <WindowBody {...props} shell={shell} />;
 };
 
-const WindowBody = ({ controller, environment, strings, window: state, title, deviceFrame = false, saveFailure, onKeepEditing, onDiscard, onPreview, readOnly = false, toolbarActions, renderControls, toolbar = true, shell, showSaveState, showViewportPresets, showViewportSize }: ScreenEditorWindowProps & { shell: ShellState }) => {
+const WindowBody = ({ controller, environment, strings, window: state, title, deviceFrame = false, saveFailure, onKeepEditing, onDiscard, onPreview, readOnly = false, toolbarActions, renderControls, toolbar = true, toolbarPlacement = 'window', shell, showSaveState, showViewportPresets, showViewportSize }: ScreenEditorWindowProps & { shell: ShellState }) => {
     const controls = toolbar
         ? <ScreenEditorToolbar controller={controller} strings={strings} window={state} shell={shell} readOnly={readOnly} onPreview={onPreview} toolbarActions={toolbarActions} showSaveState={showSaveState} showViewportPresets={showViewportPresets} showViewportSize={showViewportSize} />
         : undefined;
@@ -169,10 +181,11 @@ const WindowBody = ({ controller, environment, strings, window: state, title, de
     return (
         <div className='studio-screen-editor-window' role='group' aria-label={strings.windowLabel}>
             {/* The controls are the title bar's content; a centred title would draw over them. */}
-            {controls && (renderControls ? renderControls(controls) : <WindowTitleBar controls={controls} title={title} />)}
+            {controls && (renderControls ? renderControls(controls) : toolbarPlacement === 'frame' ? undefined : <WindowTitleBar controls={controls} title={title} />)}
             {saveFailure && <SaveRefusedNotice strings={strings} message={saveFailure} onKeepEditing={onKeepEditing} onDiscard={onDiscard} />}
             <div className='studio-screen-editor-window__canvas' data-studio-viewport=''>
                 <div className={deviceFrame ? 'studio-screen-editor-window__viewport studio-screen-editor-window__device' : 'studio-screen-editor-window__viewport'} style={deviceFrame ? { width: state.size.width, minHeight: state.size.height - (controls ? titleBarHeight : 0) } : undefined}>
+                    {controls && !renderControls && toolbarPlacement === 'frame' && <FrameHeader controls={controls} />}
                     {shell.peeking && (
                         <div className='studio-screen-editor-window__peek' role='status'>
                             <span>{strings.shellPeeking(shell.peekingName)}</span>

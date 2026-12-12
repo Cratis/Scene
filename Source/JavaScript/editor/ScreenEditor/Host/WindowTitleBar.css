@@ -10,6 +10,20 @@
     background: var(--cratis-surface-section);
 }
 
+/* The same strip, as the header of the UI frame: the first row of the framed screen, set apart from the screen under it by a line. */
+.studio-screen-editor-window__frame-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    height: 40px;
+    flex-shrink: 0;
+    padding-inline: 12px;
+    box-sizing: border-box;
+    border-bottom: 1.5px solid var(--cratis-surface-border);
+    background: var(--cratis-surface-section);
+}
+
 .studio-window-title-bar__controls {
     display: flex;
     align-items: center;
