@@ -207,9 +207,9 @@ public static class ScreenDirectiveConverter
     /// <summary>
     /// A screen's toolbar is the outlet of actions it places (Scene 5's core:outletItems): its name names the outlet, `toolbar` when it
     /// names none, and every item and button is an outlet button. A button keeps its hook - the qualified slice, where it opens, what it
-    /// acts on, when it is enabled. A navigate or dialog item opens its destination; an action item names its command. An outlet button
-    /// takes a command's inputs from the slice, so the parameters an action item passes are reported as omitted. A `placement` (or
-    /// `emphasis`) presentation of primary, secondary or quiet is the button's emphasis, and a `mode` presentation of icon, title or
+    /// acts on, when it is enabled. A navigate or dialog item opens its destination; an action item names its command. Choices and
+    /// command parameter bindings are carried on the outlet button. A `placement` (or `emphasis`) presentation of primary, secondary
+    /// or quiet is the button's emphasis, and a `mode` presentation of icon, title or
     /// iconAndTitle is what the button shows (its title stays the accessible name); an outlet button has nowhere to carry any other
     /// presentation value, so those are reported as omitted too.
     /// </summary>
@@ -232,29 +232,29 @@ public static class ScreenDirectiveConverter
 
     static SceneOutlets.OutletButton ConvertToolbarItem(ScreenplaySyntax.ToolbarItemSyntax item, string id, BehaviorScope scope)
     {
-        ReportToolbarParameters(item, id, scope.Diagnostics);
         var (emphasis, display) = ToolbarPresentation(item, id, scope.Diagnostics);
+        var action = item.Kind == ScreenplaySyntax.ToolbarItemKind.Action;
         return new SceneOutlets.OutletButton
         {
             Id = item.Name,
             Title = item.Label ?? item.Name,
             Icon = item.Icon,
-            Command = item.Kind == ScreenplaySyntax.ToolbarItemKind.Action ? item.Target : null,
+            Command = action ? item.Target : null,
             NavigateTo = ToolbarDestination(item),
             Subject = OutletConverter.SubjectOf(item.Subject),
             EnabledWhen = item.EnabledWhen is null ? null : OutletConverter.ConditionText(item.EnabledWhen),
             Confirm = item.Confirm,
             Emphasis = emphasis,
-            Display = display
+            Display = display,
+            Choices = action ? OutletConverter.ChoicesOf(item.Choices) : null,
+            Parameters = action ? ToolbarParameters(item.Parameters) : null
         };
     }
 
-    static void ReportToolbarParameters(ScreenplaySyntax.ToolbarItemSyntax item, string id, ConversionDiagnostics? diagnostics)
+    static SceneOutlets.ActionInputParameter[]? ToolbarParameters(IEnumerable<ScreenplaySyntax.ScreenNavigationParameterSyntax> parameters)
     {
-        if (diagnostics is not null && item.Kind == ScreenplaySyntax.ToolbarItemKind.Action && item.Parameters.Any())
-        {
-            diagnostics.Report(new("STAGE-SCENE-TOOLBAR-001", DiagnosticSeverity.Warning, "toolbar action parameters", $"{id}.{item.Name}", item.Location, $"The parameters of the toolbar action '{item.Name}' were omitted: an outlet button takes its command's inputs from the slice."));
-        }
+        var bindings = parameters.Select(parameter => new SceneOutlets.ActionInputParameter(parameter.Name, ScreenplayRichSyntax.Binding(parameter.Binding))).ToArray();
+        return bindings.Length == 0 ? null : bindings;
     }
 
     static (SceneToolbar.ToolbarEmphasis? Emphasis, SceneOutlets.OutletButtonDisplay? Display) ToolbarPresentation(ScreenplaySyntax.ToolbarItemSyntax item, string id, ConversionDiagnostics? diagnostics)

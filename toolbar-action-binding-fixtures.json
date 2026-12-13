@@ -1,0 +1,32 @@
+[
+  {
+    "kind": "button",
+    "title": "assign",
+    "command": "AssignReviewer",
+    "subject": "item",
+    "choices": [
+      {
+        "property": "reviewerId",
+        "query": "Reviewers",
+        "show": "name"
+      }
+    ],
+    "parameters": [
+      {
+        "name": "orderId",
+        "binding": {
+          "path": "item.rowId",
+          "kind": "dataContext"
+        }
+      }
+    ],
+    "id": "assign"
+  },
+  {
+    "kind": "button",
+    "title": "plain",
+    "command": "AssignReviewer",
+    "subject": "screen",
+    "id": "plain"
+  }
+]
