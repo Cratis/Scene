@@ -2,6 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DestinationReference } from '../common/DestinationReference';
+import { ActionInputChoice } from './ActionInputChoice';
+import { ActionInputParameter } from './ActionInputParameter';
 import { OutletBuiltInAction } from './OutletBuiltInAction';
 import { OutletItemBase } from './OutletItemBase';
 import { OutletSubject } from './OutletSubject';
@@ -53,9 +55,16 @@ export interface OutletAction extends OutletItemBase {
 
     /** The policy a user must satisfy to see the action. */
     authorize?: string;
+
+    /** Choices that supply command inputs, in authored order. */
+    choices?: ActionInputChoice[];
+
+    /** Bindings that supply command inputs from the action's context. */
+    parameters?: ActionInputParameter[];
 }
 
 /** The own property names of {@link OutletAction}, checked against the shared shape manifest. */
 export const OutletActionPropertyNames: (keyof OutletAction)[] = [
     'title', 'icon', 'slice', 'command', 'navigateTo', 'builtIn', 'opens', 'opensIn', 'subject', 'enabledWhen', 'confirm', 'authorize',
+    'choices', 'parameters',
 ];

@@ -37,6 +37,8 @@ IEnumerable<ConversionFinding> findings = ApplicationFindings.ForApplication(app
 A conversion reports rather than throws. What Scene cannot say arrives as `SceneApplication.ConversionDiagnostics`, and what a
 runtime cannot execute as `SceneApplication.RuntimeIssues`. A host decides what a diagnostic means for it.
 
+Toolbar actions retain their explicit `parameter` bindings and `choose` declarations as optional members of the [outlet action](../blueprints/outlets.md#kinds-and-their-items). Screenplay still validates those declarations; the bridge transports them without filling in unbound command inputs.
+
 ### What stays in the host
 
 The conversion is pure. What is not pure stays with the host that has the context for it:
@@ -52,8 +54,8 @@ The package takes the pieces a host needs as parameters. Where Studio used an ac
 
 ## Reverse: Scene into Screenplay
 
-A Scene document - the JSON an editor holds - is printed as Screenplay and read back by `SceneDocumentApplication`. A host that
-has a board assembles the application itself from the pieces of the bridge (`SceneDocumentScreenplayBridge`, `SceneModuleExports`,
+A Scene document - the JSON an editor holds - is printed as Screenplay and read back by `SceneDocumentApplication`. Outlet action choices in editor documents use the existing preservation carrier on export.
+A host that has a board assembles the application itself from the pieces of the bridge (`SceneDocumentScreenplayBridge`, `SceneModuleExports`,
 `SceneDocumentScreenplayText`); a host that holds only documents uses the two functions that do it all:
 
 ```csharp

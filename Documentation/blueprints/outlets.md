@@ -27,6 +27,13 @@ A button and a menu entry also carry `subject` (`item` or `screen`), `enabledWhe
 (`automatic`, `none`, `dialog`, `drawer`, `slot`) and `opensIn`. Only an outlet of actions has a `subject`. Where an
 action's slice opens and whether the action is enabled are worked out by [placement and enablement](placement.md).
 
+An outlet action can also carry two optional lists of command inputs:
+
+- `parameters` holds a `name` and a Scene `binding` for each input supplied by the action's context. For example, a binding can read the selected row's order ID even if the row and command use different property names.
+- `choices` holds a `property`, a list `query`, and a `show` field for each input the user chooses. The `show` field labels the rows; it is not the key submitted to the command.
+
+The Screenplay bridge copies `parameter` and `choose` from toolbar items and `choose` from toolbar buttons. It omits either list when empty. These properties describe how to supply inputs; they do not add a form or change where the action opens.
+
 An item names its type in `kind`, and TypeScript may write `kind` after the other properties. In C#, read outlet items
 with `SceneJson.Options`, or pass a host's own `JsonSerializerOptions` through `SceneJson.Configure` before using them.
 Both turn on `AllowOutOfOrderMetadataProperties`; without it `System.Text.Json` cannot read an item whose `kind` is not

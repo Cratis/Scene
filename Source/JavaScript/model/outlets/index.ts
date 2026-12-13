@@ -11,6 +11,8 @@ export * from './OutletBuiltInAction';
 export * from './QueryParameterReference';
 export * from './QueryFieldReference';
 export * from './OutletItemBase';
+export * from './ActionInputChoice';
+export * from './ActionInputParameter';
 export * from './OutletAction';
 export * from './OutletButtonDisplay';
 export * from './OutletButton';

@@ -368,6 +368,12 @@ static class SceneOutletItems
 
         SceneValues.Optional(json, "subject", button.Subject?.ToString().ToLowerInvariant());
         SceneValues.Optional(json, "enabledWhen", button.EnabledWhen is null ? null : SceneEnabledWhen.Describe(button.EnabledWhen));
+        var choices = button.Choices.Select(choice => new JsonObject { ["property"] = choice.Property, ["query"] = choice.Query, ["show"] = choice.Show }).ToArray();
+        if (choices.Length > 0)
+        {
+            json["choices"] = new JsonArray(choices);
+        }
+
         return json;
     }
 

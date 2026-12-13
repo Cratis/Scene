@@ -190,7 +190,8 @@ public static class OutletConverter
             Subject = SubjectOf(button.Subject),
             EnabledWhen = button.EnabledWhen is null ? null : ConditionText(button.EnabledWhen),
             Confirm = button.Confirm,
-            Authorize = button.Authorize is { } authorize ? PolicyText(authorize.Requirement) : null
+            Authorize = button.Authorize is { } authorize ? PolicyText(authorize.Requirement) : null,
+            Choices = ChoicesOf(button.Choices)
         };
         return Positioned(converted, button.Position);
     }
@@ -301,6 +302,12 @@ public static class OutletConverter
         "refresh" => SceneOutlets.OutletBuiltInAction.Refresh,
         _ => null
     };
+
+    internal static SceneOutlets.ActionInputChoice[]? ChoicesOf(IEnumerable<ScreenplaySyntax.PropertyChoiceSyntax> choices)
+    {
+        var converted = choices.Select(choice => new SceneOutlets.ActionInputChoice(choice.Property, choice.Query, choice.Show)).ToArray();
+        return converted.Length == 0 ? null : converted;
+    }
 
     static TItem Positioned<TItem>(TItem item, ScreenplaySyntax.OutletPositionSyntax? position)
         where TItem : SceneOutlets.OutletItem

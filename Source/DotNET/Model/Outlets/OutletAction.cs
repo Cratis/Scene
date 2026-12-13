@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text.Json.Serialization;
 using Cratis.Scene.Model.Common;
 
 namespace Cratis.Scene.Model.Outlets;
@@ -49,4 +50,12 @@ public abstract record OutletAction : OutletItem
 
     /// <summary>Gets the policy a user must satisfy to see the action.</summary>
     public string? Authorize { get; init; }
+
+    /// <summary>Gets the choices that supply command inputs, in authored order.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ActionInputChoice>? Choices { get; init; }
+
+    /// <summary>Gets the bindings that supply command inputs from the action's context.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<ActionInputParameter>? Parameters { get; init; }
 }
