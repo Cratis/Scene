@@ -11,7 +11,7 @@ import {
 } from '@cratis/scene.react';
 import { LayoutConfigProvider, LayoutConfigState, useLayoutConfig } from '../configuration';
 import { ApplicationDocument } from './ApplicationDocument';
-import { previewComponents } from './PreviewTemplate';
+import { previewRegistry } from './PreviewTemplate';
 import { CompositionOptions, collectDestinations, composeDialog, composeSlotScreen, effectiveShellOf } from './composeApplication';
 import { composeHostedScreen } from './composeHostedScreen';
 
@@ -104,7 +104,7 @@ export interface ApplicationHostProps {
  */
 export function ApplicationHost({ application, composition = {}, navigationModel, registry: hostRegistry, initialScreen, history, navigationPolicy, resolveBinding, queryResults, renderScreen, renderDialog, renderDialogTemplate, scope, layoutConfigStorage = null, layoutConfig, viewportWidth, children }: ApplicationHostProps) {
     const [memoryHistory] = useState(() => createMemorySceneHistory());
-    const registry = useMemo(() => ({ ...previewComponents, ...hostRegistry }), [hostRegistry]);
+    const registry = useMemo(() => previewRegistry(hostRegistry), [hostRegistry]);
     const hostHistory = history ?? memoryHistory;
     const screens = application.screens;
 

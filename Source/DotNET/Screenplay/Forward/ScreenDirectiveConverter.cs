@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Screenplay.Diagnostics;
+using Cratis.Screenplay.Ui;
 using SceneCommon = Cratis.Scene.Model.Common;
 using SceneElements = Cratis.Scene.Model.Elements;
 using SceneInteractions = Cratis.Scene.Model.Interactions;
@@ -422,11 +423,23 @@ public static class ScreenDirectiveConverter
             ["navigateOnRowClickByParameter"] = table.RowClick?.By,
         };
 
+        var toneField = scope.ScreenUi is { } screenUi ? TableToneField(screenUi.Layout.Regions, table.Target) : null;
+        if (toneField is not null)
+        {
+            properties["toneField"] = toneField;
+        }
+
+        var statusFields = toneField is null ? [] : StatusFields(scope.ScreenUi!, table.Target);
         var columns = table.Columns
             .Select((column, index) =>
             {
                 var columnProperties = new Dictionary<string, object?> { ["property"] = column.Property, ["label"] = column.Label };
                 AddColumnOptions(columnProperties, table, column.Property, scope);
+                if (statusFields.FirstOrDefault(field => field.Property == column.Property) is { } status)
+                {
+                    columnProperties["kind"] = status.Kind;
+                    columnProperties["tones"] = status.Tones;
+                }
 
                 return (SceneElements.SceneElement)SceneElementFactory.Component($"{id}.{index}-column", "core:column", columnProperties);
             })
@@ -437,6 +450,15 @@ public static class ScreenDirectiveConverter
             Behaviors = scope.Resolve(table.Behaviors, table.UsedBehaviors, id)
         };
     }
+
+    static string? TableToneField(IEnumerable<UiRegion> regions, string target) => regions
+        .Select(region => region.Kind == "list" && region.Shows == target ? region.ToneField : TableToneField(region.Regions, target))
+        .FirstOrDefault(toneField => toneField is not null);
+
+    static UiField[] StatusFields(UiScreen screen, string target) => [.. screen.Data
+        .Where(source => source.ReadModel == target)
+        .SelectMany(source => source.Fields)
+        .Where(field => field.Kind == "status")];
 
     static void AddColumnOptions(Dictionary<string, object?> properties, ScreenplaySyntax.ScreenTableSyntax table, string property, BehaviorScope scope)
     {

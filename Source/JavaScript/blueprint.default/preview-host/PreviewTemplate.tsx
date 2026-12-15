@@ -4,8 +4,9 @@
 import type { ReactNode } from 'react';
 import type { FlowArrangement } from '@cratis/scene.model';
 import { evaluateFlowArrangement } from '@cratis/scene.engine';
-import type { ComponentRegistry, RegisteredComponentProps } from '@cratis/scene.react';
+import { CoreTable, type ComponentRegistry, type RegisteredComponentProps } from '@cratis/scene.react';
 import { FlowArrangementView } from './FlowArrangementView';
+import { ScreenplayTable } from './ScreenplayTable';
 import { useSizeClass } from './useSizeClass';
 
 /** The name the template wrapper is registered under. */
@@ -43,3 +44,9 @@ export function PreviewTemplate({ element, slots }: RegisteredComponentProps) {
 export const previewComponents: ComponentRegistry = {
     [previewTemplateComponent]: PreviewTemplate,
 };
+
+/** Keep host overrides while giving default Screenplay tables the blueprint's list presentation. */
+export function previewRegistry(host: ComponentRegistry): ComponentRegistry {
+    const table = host['core:table'];
+    return { ...previewComponents, ...host, 'core:table': table === undefined || table === CoreTable ? ScreenplayTable : table };
+}

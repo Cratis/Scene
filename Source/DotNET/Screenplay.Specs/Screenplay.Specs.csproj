@@ -10,6 +10,7 @@
         <TargetFrameworks>$(SpecTargetFramework)</TargetFrameworks>
     </PropertyGroup>
     <ItemGroup>
+        <EmbeddedResource Include="Samples/query-tones.play" LogicalName="query-tones.play" />
         <ProjectReference Include="../Screenplay/Screenplay.csproj" />
     </ItemGroup>
 </Project>
