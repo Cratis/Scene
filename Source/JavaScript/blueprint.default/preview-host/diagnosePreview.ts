@@ -3,7 +3,7 @@
 
 import { ApplicationStructure, DestinationKind, DestinationReference, NavigationModel, OutletItem, Screen, SampleDataPack, Toolbar, ToolbarButton } from '@cratis/scene.model';
 import {
-    ApplicationStructureIndex, collectComponents, diagnoseNavigationOutlets, resolveScreenTemplates,
+    ApplicationStructureIndex, collectComponents, diagnoseNavigationOutlets, resolveScreenTemplates, type EffectiveShell,
     outletActionAsToolbarButton, outletActionsOf, validateSampleDataSelection, validateToolbarButtons,
 } from '@cratis/scene.engine';
 import { ApplicationDocument } from './ApplicationDocument';
@@ -13,6 +13,8 @@ import { PreviewTarget } from './PreviewTarget';
 import { PreviewProblem, PreviewProblemCode, PreviewProblemSeverity } from './PreviewProblem';
 import { screensForSlice, screensOwnedBy } from './sliceScreens';
 import { onNeutralSurface } from './sliceSurface';
+import { isOwnApplicationLayout, shellChromePlacement } from './defaultApplicationChrome';
+import { SlotName } from '../layouts';
 import { previewProfile } from './previewProfile';
 
 /** What {@link diagnosePreview} reads. */
@@ -101,6 +103,11 @@ export function diagnosePreview(input: PreviewDiagnosisInput): PreviewDiagnosis 
         }
     }
 
+    const shellScreen = screen ?? (plan?.kind === 'application' ? screens.find(candidate => candidate.name === initial?.screen) ?? screens[0] : undefined);
+    if (shellScreen && plan?.slice === undefined) {
+        problems.push(...diagnoseShellNavigation(effectiveShellOf(document, shellScreen, options), input.navigation));
+    }
+
     if (input.navigation) {
         for (const diagnostic of diagnoseNavigationOutlets(index, input.navigation)) {
             problems.push(make(PreviewProblemCode.NavigationInvalid, PreviewProblemSeverity.Warning, diagnostic.message, diagnostic.entry));
@@ -125,6 +132,14 @@ export function diagnosePreview(input: PreviewDiagnosisInput): PreviewDiagnosis 
     }
 
     return { plan, screen, problems };
+}
+
+function diagnoseShellNavigation(shell: EffectiveShell, navigation?: NavigationModel): PreviewProblem[] {
+    if (!isOwnApplicationLayout(shell)) return [];
+    const placement = shellChromePlacement(shell, navigation?.application.outlets);
+    if (placement.navigationOutlets.length || placement.slots.includes(SlotName.Topbar) || placement.slots.includes(SlotName.Sidebar)) return [];
+    return [make(PreviewProblemCode.NavigationInvalid, PreviewProblemSeverity.Warning,
+        `The application layout '${shell.name}' does not place a navigation outlet in a layout slot.`, shell.name)];
 }
 
 function diagnoseScreen(document: ApplicationDocument, screen: Screen, options: CompositionOptions): PreviewProblem[] {

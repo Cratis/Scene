@@ -127,7 +127,12 @@ export function ApplicationHost({ application, composition = {}, navigationModel
         }))];
     }, [application, composition, destinations, screenOwners, screens]);
     const owners = useMemo(() => ({ ...screenOwners, ...Object.fromEntries(shellSlots.map(name => [name, shellSlotOwner])) }), [screenOwners, shellSlots]);
-    const hostedComposition = useMemo<CompositionOptions>(() => shellSlots.length === 0 ? composition : { ...composition, hostedSlots: [...(composition.hostedSlots ?? []), ...shellSlots] }, [composition, shellSlots]);
+    const navigationOutlets = navigationModel.navigation.application.outlets;
+    const hostedComposition = useMemo<CompositionOptions>(() => ({
+        navigationOutlets,
+        ...composition,
+        hostedSlots: shellSlots.length === 0 ? composition.hostedSlots : [...(composition.hostedSlots ?? []), ...shellSlots],
+    }), [composition, navigationOutlets, shellSlots]);
     const routes = useMemo(() => sceneRoutesFrom(screens.map(candidate => candidate.name), destinations), [destinations, screens]);
     const bindingScope = useMemo<BindingScope>(() => ({ queryResults }), [queryResults]);
     const navigation = useSceneHistoryNavigation(hostHistory, routes, initialScreen, bindingScope, owners, destinations);
