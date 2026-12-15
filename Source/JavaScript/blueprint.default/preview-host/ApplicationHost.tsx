@@ -2,12 +2,12 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode, useEffect, useMemo, useState } from 'react';
-import { DialogTemplate, SceneElement, type EffectiveConfiguration } from '@cratis/scene.model';
-import { BindingResolver, BindingScope, ShellOrigin, ShellSource } from '@cratis/scene.engine';
+import { BindingSourceKind, DialogTemplate, SceneElement, type EffectiveConfiguration, type Screen } from '@cratis/scene.model';
+import { BindingResolver, BindingScope, ShellOrigin, ShellSource, resolveBindingExpression } from '@cratis/scene.engine';
 import {
     ComponentRegistry, NavigationActivationPolicy, NavigationActivationProvider, SceneElementView, SceneHistory, SceneNavigationContextValue, SceneNavigationModel, SceneNavigationModelProvider,
-    SceneNavigationProvider, SceneSlotContext, SliceDialogView, collectSlotOwners, createMemorySceneHistory, shellSlotOwner, navigationDestinations,
-    sceneRoutesFrom, sliceDialogParameters, useSceneHistoryNavigation,
+    SceneNavigationProvider, SceneSlotContext, ScreenTitleContext, SliceDialogView, collectSlotOwners, createMemorySceneHistory, shellSlotOwner, navigationDestinations,
+    sceneRoutesFrom, sliceDialogParameters, useRenderBindingScope, useSceneHistoryNavigation,
 } from '@cratis/scene.react';
 import { LayoutConfigProvider, LayoutConfigState, useLayoutConfig } from '../configuration';
 import { ApplicationDocument } from './ApplicationDocument';
@@ -145,11 +145,13 @@ export function ApplicationHost({ application, composition = {}, navigationModel
     const ownRoot = screen ? effectiveShellOf(application, screen, hostedComposition) : undefined;
     const paintsCanvas = ownRoot?.origin === ShellOrigin.Root && ownRoot.source === ShellSource.Own;
     const primary = (
-        <div data-scene-slot='primary' data-scene-url={navigation.currentUrl} data-scene-screen={navigation.primaryScreen}>
-            {composed && <Drawn>{renderScreen
-                ? () => renderScreen(composed.element, composed.configuration, navigation)
-                : () => <SceneElementView element={composed.element} registry={registry} resolveBinding={resolveBinding} queryResults={queryResults} configuration={composed.configuration} />}</Drawn>}
-        </div>
+        <ScreenTitleScope binding={screen?.titleFrom} queryResults={queryResults}>
+            <div data-scene-slot='primary' data-scene-url={navigation.currentUrl} data-scene-screen={navigation.primaryScreen}>
+                {composed && <Drawn>{renderScreen
+                    ? () => renderScreen(composed.element, composed.configuration, navigation)
+                    : () => <SceneElementView element={composed.element} registry={registry} resolveBinding={resolveBinding} queryResults={queryResults} configuration={composed.configuration} />}</Drawn>}
+            </div>
+        </ScreenTitleScope>
     );
 
     const body = (
@@ -196,6 +198,22 @@ function FollowLayoutConfig({ config }: { config?: ApplicationHostProps['layoutC
     useEffect(() => { if (menuTheme !== undefined) setMenuTheme(menuTheme); }, [menuTheme]);
     useEffect(() => { if (colorScheme !== undefined) setColorScheme(colorScheme); }, [colorScheme]);
     return null;
+}
+
+function ScreenTitleScope({ binding, queryResults, children }: { binding: Screen['titleFrom']; queryResults?: Record<string, unknown>; children: ReactNode }) {
+    const scope = useRenderBindingScope();
+    const results = binding && queryResults && Object.hasOwn(queryResults, binding.data) ? queryResults : scope.queryResults;
+    return <ScreenTitleContext.Provider value={loadedScreenTitle(binding, results)}>{children}</ScreenTitleContext.Provider>;
+}
+
+function loadedScreenTitle(binding: Screen['titleFrom'], queryResults: Record<string, unknown> | undefined): string | undefined {
+    if (!binding || !queryResults || !Object.hasOwn(queryResults, binding.data)) return undefined;
+    const result = queryResults[binding.data];
+    // Preview sample data stores even a single item's query result as rows.
+    const item = Array.isArray(result) ? result[0] : result;
+    const value = resolveBindingExpression({ kind: BindingSourceKind.DataContext, path: binding.property }, { dataContext: item });
+    if (typeof value === 'string') return value.trim() === '' ? undefined : value;
+    return typeof value === 'number' || typeof value === 'boolean' ? String(value) : undefined;
 }
 
 /** The page around an own root template: the design system's `Shell` ground in the colour scheme the shell is configured with (the stylesheet falls back to a dark ground when the scheme is dark and the design system has no `Shell`). */

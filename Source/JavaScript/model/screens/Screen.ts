@@ -22,6 +22,9 @@ export interface Screen {
      */
     name: string;
 
+    /** The `screenplay-ui/1` heading and breadcrumb binding, using a query this screen already loaded. */
+    titleFrom?: { data: string; property: string };
+
     /**
      * The resolved name of the application {@link Layout} this screen ultimately renders inside.
      */
@@ -85,4 +88,4 @@ export interface Screen {
     fits?: ScreenFit[];
 }
 
-export const ScreenPropertyNames: (keyof Screen)[] = ['name', 'layout', 'slotContent', 'forms', 'contributions', 'outletContributions', 'screenTemplate', 'behaviors', 'path', 'owner', 'fits'];
+export const ScreenPropertyNames: (keyof Screen)[] = ['name', 'titleFrom', 'layout', 'slotContent', 'forms', 'contributions', 'outletContributions', 'screenTemplate', 'behaviors', 'path', 'owner', 'fits'];

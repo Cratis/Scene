@@ -13,7 +13,7 @@ describe('when rendering an edit form action', () => {
         componentName: 'core:action',
         properties: { command: 'EditBook', label: 'Edit', actionSubject: 'item', form: 'EditBookForm', populateSource, title: { path: 'title' } },
         slots: {},
-    } as ExternalComponent;
+    } as unknown as ExternalComponent;
     const editAction = vi.fn((_props: RegisteredComponentProps) => null);
 
     beforeEach(() => {
