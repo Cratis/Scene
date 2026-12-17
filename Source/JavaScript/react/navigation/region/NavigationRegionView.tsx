@@ -19,7 +19,7 @@ import { defaultScreenFor, navigationItemDestination } from './navigationItemDes
 
 export interface NavigationRegionViewProps {
     /** Which region to show. */
-    region: NavigationRegionKind;
+    region: string;
 
     /**
      * The module to show the region of. When absent the region follows the module of the screen on the page, so
@@ -76,7 +76,7 @@ function containsActive(item: EffectiveNavItem, isActive: (item: EffectiveNavIte
 }
 
 /**
- * Renders the effective navigation of one region - a topbar or a sidebar - for the application or a module.
+ * Renders the effective navigation of one named outlet for the application or a module.
  *
  * - **Items** come from `effectiveNavigation`, so inherit/extend/override is already applied; nothing here re-implements
  *   it. A topbar is flat; a sidebar nests, collapses, and expands the parents of the active item.
@@ -106,7 +106,7 @@ export function NavigationRegionView({ region, module, application = false, mode
     const index = useMemo(() => model.structure instanceof ApplicationStructureIndex ? model.structure : new ApplicationStructureIndex(model.structure), [model.structure]);
     const screenFor = model.screenFor ?? defaultScreenFor;
 
-    const sidebar = region === NavigationRegionKind.Sidebar;
+    const sidebar = region !== NavigationRegionKind.Topbar;
     const placement = useMemo(() => ({ primaryScreen: navigation?.primaryScreen, slots: navigation?.slots ?? {} }), [navigation?.slots, navigation?.primaryScreen]);
     const scope = application ? undefined : module ?? (model.moduleOf ? model.moduleOf(placement.primaryScreen) : currentModuleOf(index, placement.primaryScreen));
     const resolved: EffectiveNavigationRegion = useMemo(() => effectiveNavigation(index, model.navigation, scope, region), [index, model.navigation, scope, region]);
@@ -262,11 +262,12 @@ export function NavigationRegionView({ region, module, application = false, mode
         </li>;
     });
 
-    return <nav ref={root} className={names.root} aria-label={label ?? (sidebar ? 'Sidebar' : 'Topbar')} data-scene-nav-region={region}
+    const regionLabel = label ?? (region === NavigationRegionKind.Sidebar ? 'Sidebar' : sidebar ? region : 'Topbar');
+    return <nav ref={root} className={names.root} aria-label={regionLabel} data-scene-nav-region={region}
         data-scene-nav-sources={resolved.sources.kind} data-scene-nav-sources-label={resolved.sources.label} data-scene-nav-module={scope}
         data-scene-nav-mode={resolved.mode} onKeyDown={onKeyDown}>
         <ul className={names.list}>{renderItems(visible, [], 0)}</ul>
-        {buttons.length > 0 && <div className={names.buttons} role='group' aria-label={`${label ?? (sidebar ? 'Sidebar' : 'Topbar')} actions`} data-scene-nav-buttons={region}>
+        {buttons.length > 0 && <div className={names.buttons} role='group' aria-label={`${regionLabel} actions`} data-scene-nav-buttons={region}>
             {/* A compact topbar and a slim rail hide the label and show only the icon, so the button carries its title as the tooltip and as an explicit aria-label. */}
             {buttons.map(button => <button key={button.id} type='button' className={`${names.button} scene-toolbar-button scene-toolbar-button-${button.emphasis}`} data-scene-nav-button={button.id}
                 data-scene-emphasis={button.emphasis} data-scene-slice={button.slice} data-scene-authorize={button.authorize} data-origin={button.origin} data-read-only={button.readOnly}

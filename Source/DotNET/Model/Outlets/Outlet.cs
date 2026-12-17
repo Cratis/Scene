@@ -13,5 +13,5 @@ namespace Cratis.Scene.Model.Outlets;
 /// <param name="Kind">What the outlet lists.</param>
 /// <param name="Defaults">The default items, in order.</param>
 /// <param name="Subject">What the outlet's actions act on; only an outlet of actions has one.</param>
-/// <param name="Slot">The slot the outlet owns; an outlet of tabs shows the chosen tab's screen there.</param>
+/// <param name="Slot">The slot where navigation or actions are drawn, or where a tabs outlet shows the chosen tab's screen.</param>
 public record Outlet(string Name, OutletKind Kind, IReadOnlyList<OutletItem> Defaults, OutletSubject? Subject = null, string? Slot = null);

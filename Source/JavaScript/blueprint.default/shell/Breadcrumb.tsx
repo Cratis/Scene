@@ -1,8 +1,9 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useContext } from 'react';
 import { Breadcrumb as AriaBreadcrumb, Breadcrumbs } from 'react-aria-components';
-import { RegisteredComponentProps, useOptionalSceneNavigation, useSceneNavigationModel } from '@cratis/scene.react';
+import { RegisteredComponentProps, ScreenTitleContext, useOptionalSceneNavigation, useSceneNavigationModel } from '@cratis/scene.react';
 import { locationTrail } from './locationTrail';
 import { readBoolean, readOptionalString, readRecords, recordString } from './elementProperties';
 import { ShellIcon } from './ShellIcon';
@@ -17,11 +18,13 @@ export function Breadcrumb({ element }: RegisteredComponentProps) {
     const home = readOptionalString(element, 'homeTargetScreen');
     const navigation = useOptionalSceneNavigation();
     const model = useSceneNavigationModel();
+    const screenTitle = useContext(ScreenTitleContext);
     const authored = readRecords(element, 'items');
     const derive = authored.length === 0 && readBoolean(element, 'followLocation', true) && navigation !== undefined && model !== undefined;
     const trail = derive
         ? locationTrail(model, navigation.primaryScreen).map(crumb => ({ label: crumb.label, screen: crumb.targetScreen }))
         : authored.map(item => ({ label: recordString(item, 'label'), screen: recordString(item, 'targetScreen') || undefined }));
+    if (derive && screenTitle !== undefined) trail.splice(Math.max(0, trail.length - 1), 1, { label: screenTitle, screen: undefined });
 
     return (
         <nav aria-label='Breadcrumb' data-scene-id={element.id}>

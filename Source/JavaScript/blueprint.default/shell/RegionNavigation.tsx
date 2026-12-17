@@ -28,6 +28,7 @@ export function useHasRegionNavigation(): boolean {
  * its region - inherit/extend/override already applied - as the shell's menu, with the active item, the hierarchy and
  * the keyboard behaviour of `NavigationRegionView`.
  */
-export function RegionNavigation({ region, label }: { region: NavigationRegionKind; label?: string }) {
-    return <NavigationRegionView region={region} label={label} classNames={{ ...classNames, root: `layout-region layout-region-${region}` }} />;
+export function RegionNavigation({ region, label }: { region: string; label?: string }) {
+    const style = region === NavigationRegionKind.Topbar ? NavigationRegionKind.Topbar : NavigationRegionKind.Sidebar;
+    return <NavigationRegionView region={region} label={label} classNames={{ ...classNames, root: `layout-region layout-region-${style}` }} />;
 }
