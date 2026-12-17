@@ -93,6 +93,11 @@ A renderer implements one method per element kind the model ships:
 resolving a profile's packages, aggregating contributions and arranging layout are separate engine functions
 layered on top of it.
 
+The React renderer keys each element by its `id`. Siblings must have distinct keys, but a screen composed from a
+template can contain two siblings with the same id, so the renderer keeps `id` as the key when it is unique among
+its siblings and gives the second and later duplicates `id#2`, `id#3`, and so on. Both elements render, in order,
+and the keys are stable across re-renders as long as the sibling order is.
+
 ## The invariants
 
 These are checked, not aspirational.
