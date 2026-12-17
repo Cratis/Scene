@@ -14,7 +14,7 @@ const packageJson = JSON.parse(readFileSync('package.json', 'utf8')) as {
 describe('when declaring native command form peers', () => {
     it('requires the published footer and native custom-error execution contracts', () => {
         expect(packageJson.name).toBe('@cratis/scene.components');
-        expect(packageJson.peerDependencies['@cratis/components']).toBe('^4.63.2');
+        expect(packageJson.peerDependencies['@cratis/components']).toBe('^4.85.5');
         expect(packageJson.peerDependencies['@cratis/arc']).toBe('>=22.19.1 <26');
         expect(packageJson.peerDependencies['@cratis/arc.react']).toBe('>=22.19.1 <26');
     });
