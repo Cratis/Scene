@@ -4,6 +4,9 @@
 import type { ReactNode } from 'react';
 import type { ScreenEditorController } from '../Host/ScreenEditorController';
 import type { ScreenEditorEnvironment } from '../Host/ScreenEditorHost';
+import { EditingScopeKind } from '@cratis/scene.model';
+import { templateKindOf } from '../Document/studioScreen';
+import { DialogTemplateProperties } from './DialogTemplateProperties';
 import { TemplateAuthoringSection } from './TemplateAuthoringSection';
 import { DialogTemplateAuthoringSection } from './DialogTemplateAuthoringSection';
 import { LocationSection } from './LocationSection';
@@ -24,6 +27,13 @@ export interface ScreenPropertiesProps {
 // Nothing selected: the screen itself is the implicit subject, so its own settings (template, dialog templates, forms) show here instead of being
 // layered onto every component's own properties.
 export const ScreenProperties = ({ controller, environment, strings, authoringTemplate, hostProperties }: ScreenPropertiesProps) => {
+    if (authoringTemplate && templateKindOf(controller.document, authoringTemplate) === EditingScopeKind.DialogTemplate) {
+        return (
+            <div className='studio-editor-properties'>
+                <DialogTemplateProperties controller={controller} strings={strings} disabled={false} template={authoringTemplate} />
+            </div>
+        );
+    }
     if (authoringTemplate) {
         return (
             <div className='studio-editor-properties'>
