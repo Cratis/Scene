@@ -3,6 +3,7 @@
 
 export * from './Screen';
 export * from './ScreenFit';
+export * from './ScreenTitleBinding';
 export * from './ScreenTemplate';
 export * from './DialogTemplate';
 export * from './TemplateAttribution';
