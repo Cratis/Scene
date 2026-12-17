@@ -33,7 +33,7 @@ public class when_resolving_the_targets_corpus : Specification
     {
         foreach (var fixture in _cases)
         {
-            var actual = NavigationOutletDiagnostics.Diagnose(new ApplicationStructureIndex(fixture.Structure), fixture.Navigation, fixture.Slots);
+            var actual = NavigationDiagnostics.Diagnose(new([], Screens: fixture.Screens, Structure: fixture.Structure, Navigation: fixture.Navigation, Slots: fixture.Slots));
             (fixture.Name, string.Join('\n', NavigationFixtures.DescribeDiagnostics(actual)))
                 .ShouldEqual((fixture.Name, string.Join('\n', NavigationFixtures.DescribeExpected(fixture.ExpectedDiagnostics))));
         }

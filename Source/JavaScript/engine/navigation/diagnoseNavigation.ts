@@ -42,7 +42,7 @@ export function diagnoseNavigation(graph: NavigationGraph, routeKey: NavigationR
     }
 
     if (graph.structure && graph.navigation) {
-        diagnostics.push(...diagnoseNavigationOutlets(graph.structure, graph.navigation, { slots: graph.slots }));
+        diagnostics.push(...diagnoseNavigationOutlets(graph.structure, graph.navigation, { slots: graph.slots, screens: graph.screens }));
     }
 
     return diagnostics;

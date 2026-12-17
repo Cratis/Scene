@@ -58,6 +58,12 @@ crash panel; the rest are the host's to write:
 `LevelTemplateSurfaceStrings`. Where one string object is built from another's (the template browser reuses the gallery's
 update notice and preview words) the host says so in one place.
 
+To preview the model's text in another language, pass `ApplicationPreview` both `locale` (for example, `nb-NO`) and
+`stringCatalogs` (`defaultLocale` and `locales`, a map from locale to a merged `.strings` dictionary of dotted keys).
+For each key, the preview looks in the selected culture, then its parents (for `nb-NO`, `nb`), then the default locale.
+If no catalog has the key, the preview shows the original `$strings.<key>` reference. Omitting either prop leaves the
+rendered text unchanged. Neither prop changes the editor interface's `strings` or the sample data locale.
+
 ## What the host ships
 
 - **Blueprint assets.** `BlueprintGalleryAssets` turns a file inside a blueprint package into something usable: `thumbnailUrl`

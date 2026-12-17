@@ -3,7 +3,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ApplicationLogo, ApplicationStructure, NavigationModel, OutletItem, OutletMode } from '@cratis/scene.model';
+import { ApplicationLogo, ApplicationStructure, NavigationModel, OutletItem, OutletMode, Screen } from '@cratis/scene.model';
 import {
     ApplicationStructureIndex, EffectiveNavButton, EffectiveNavItem, NavigationDiagnostic, NavigationEdit, NavigationEditPlan,
     addNavigationItem, duplicateNavigationItem, effectiveNavigation, moveNavigationItem, removeNavigationItem, renameNavigationItem,
@@ -28,6 +28,7 @@ export interface FixtureCase {
     structure?: ApplicationStructure;
     navigation: NavigationModel;
     slots?: string[];
+    screens?: Screen[];
     views: View[];
     expectedDiagnostics: NavigationDiagnostic[];
 }
@@ -67,10 +68,13 @@ export function loadCorpus(file: string): Corpus {
 }
 
 function lines(items: EffectiveNavItem[], depth: number): string[] {
-    return items.flatMap(item => [
-        `${'  '.repeat(depth)}${item.id}|${item.origin}|${item.readOnly ? 'locked' : 'editable'}|${item.target?.resolvedFeature ?? '-'}|${item.slot}|${item.icon ?? '-'}|${item.reason}`,
-        ...lines(item.children ?? [], depth + 1),
-    ]);
+    return items.flatMap(item => {
+        const screen = item.target?.screen === undefined ? '' : `|screen=${item.target.screen}`;
+        return [
+            `${'  '.repeat(depth)}${item.id}|${item.origin}|${item.readOnly ? 'locked' : 'editable'}|${item.target?.resolvedFeature ?? '-'}|${item.slot}|${item.icon ?? '-'}|${item.reason}${screen}`,
+            ...lines(item.children ?? [], depth + 1),
+        ];
+    });
 }
 
 function buttonLines(buttons: EffectiveNavButton[]): string {

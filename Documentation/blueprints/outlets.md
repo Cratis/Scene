@@ -23,6 +23,8 @@ Every outlet has a kind, and the kind decides which items it takes. Each item ha
 | `stats` | `stat`: `title`, `valueFrom` (`query`, `field`), `trend` | a field of a single-result query |
 | `navigation` | `navigation`: `title`, `icon`, `target`, `slot`, `children` | a module, feature or screen |
 
+On a `navigation` or `actions` outlet, the outlet's `slot` names where its items are drawn. On a `tabs` outlet it names where the selected tab's screen is drawn. This is separate from a navigation **item's** `slot`, which names where that item's target opens. For example, `outlet sidebar of navigation in nav` draws the sidebar navigation in the layout's `nav` slot.
+
 A button and a menu entry also carry `subject` (`item` or `screen`), `enabledWhen`, `confirm`, `authorize`, `opens`
 (`automatic`, `none`, `dialog`, `drawer`, `slot`) and `opensIn`. Only an outlet of actions has a `subject`. Where an
 action's slice opens and whether the action is enabled are worked out by [placement and enablement](placement.md).

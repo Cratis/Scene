@@ -3,7 +3,7 @@
 
 import {
     DestinationReference, DialogTemplate, EditingScopeKind, Form, Layout, PackageKind, SceneElement, Screen, ScreenTemplate, UiProfile,
-    type ApplicationLogo, type EffectiveConfiguration,
+    type ApplicationLogo, type EffectiveConfiguration, type Outlet,
 } from '@cratis/scene.model';
 import {
     DescriptorCatalog, EffectiveShell, PackageCatalog, ResolvedProfileIdentity, ShellKind, ShellOrigin, ShellSource, TemplateLibrary, resolveEffectiveConfiguration, resolveEffectiveShell,
@@ -16,7 +16,7 @@ import { resolveElementComponentNames } from '../gallery/resolveElementNames';
 import { galleryScreenTemplates } from '../gallery/screens';
 import { LayoutName, SlotName, defaultLayouts, shellComponentForLayout } from '../layouts';
 import { ApplicationDocument, completeDocument } from './ApplicationDocument';
-import { defaultApplicationChrome } from './defaultApplicationChrome';
+import { defaultApplicationChrome, isOwnApplicationLayout, shellChromePlacement, type ShellChromePlacement } from './defaultApplicationChrome';
 import { previewTemplateComponent } from './PreviewTemplate';
 import { blueprintPackageCatalog, previewProfile } from './previewProfile';
 
@@ -32,7 +32,10 @@ export interface CompositionOptions {
      * The chrome the shell is given in its slots - topbar, sidebar, menu, breadcrumb, footer. Absent, the shell shows the
      * application's navigation regions (`defaultApplicationChrome`). A full-page shell gets none of it unless the host says so.
      */
-    chrome?(screen: Screen, shell: string): Record<string, SceneElement[]>;
+    chrome?(screen: Screen, shell: string, placement?: ShellChromePlacement): Record<string, SceneElement[]>;
+
+    /** Navigation declarations stored separately from the layout by the Screenplay forward converter. */
+    navigationOutlets?: readonly Outlet[];
 
     /** The element a screen's form becomes; the Cratis `commandForm` component when absent. */
     form?(screenName: string, form: Form): SceneElement;
@@ -293,9 +296,7 @@ export function composeApplicationScreen(application: ApplicationDocument, scree
 
     const effective = effectiveShellOf(application, screen, options);
     const shell = shellComponentOf(effective, screen, profile.root !== undefined);
-    const chrome = options.chrome
-        ? options.chrome(screen, shell)
-        : shell === ComponentName.FullPageShell ? {} : defaultApplicationChrome(options.logo, options.identity);
+    const chrome = chromeForShell(screen, effective, shell, options);
     const screenSlots: Record<string, SceneElement[]> = { [slot]: [...(chrome[slot] ?? []), ...content, ...(slot === effective.primarySlot ? options.trailing ?? [] : [])] };
     for (const name of hostedShellSlots(effective, options)) {
         screenSlots[name] = [...(screenSlots[name] ?? chrome[name] ?? []), externalComponent(`slot-${name}`, 'core:slot', hostedSlotProperties(effective, name))];
@@ -308,6 +309,13 @@ export function composeApplicationScreen(application: ApplicationDocument, scree
         : externalComponent(`screen-${screen.name}`, shell, { screenName: screen.name }, { ...chrome, ...screenSlots });
 
     return { element: finish(composed, profile, previewCatalog(options), options), configuration: configurationOf(application, screen, options), templates };
+}
+
+function chromeForShell(screen: Screen, effective: EffectiveShell, shell: string, options: CompositionOptions): Record<string, SceneElement[]> {
+    const placement = shellChromePlacement(effective, options.navigationOutlets);
+    if (options.chrome) return options.chrome(screen, shell, placement);
+    if (shell === ComponentName.FullPageShell) return {};
+    return defaultApplicationChrome(options.logo, options.identity, isOwnApplicationLayout(effective) ? placement : undefined);
 }
 
 /**

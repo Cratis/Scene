@@ -315,6 +315,7 @@
     ],
     "Screen": [
       "name",
+      "titleFrom",
       "layout",
       "slotContent",
       "forms",
@@ -325,6 +326,10 @@
       "path",
       "owner",
       "fits"
+    ],
+    "ScreenTitleBinding": [
+      "data",
+      "property"
     ],
     "UiStarter": [
       "name",

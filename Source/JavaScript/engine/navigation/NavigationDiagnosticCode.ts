@@ -24,7 +24,7 @@ export enum NavigationDiagnosticCode {
     /** A destination opens a screen or dialog that does not exist, or names nothing to open. */
     UnavailableTarget = 'unavailableTarget',
 
-    /** A navigation item has no target, or targets a module or feature the application does not have. */
+    /** A navigation item has no target, or targets a module, feature or screen the application does not have. */
     NavTargetMissing = 'navTargetMissing',
 
     /** A navigation item renders into a slot the layout does not declare. */
@@ -38,4 +38,10 @@ export enum NavigationDiagnosticCode {
 
     /** A module's own navigation item targets a different module. */
     NavTargetOutOfScope = 'navTargetOutOfScope',
+
+    /** A navigation item names a screen that does not fit a page. */
+    NavTargetNotPage = 'navTargetNotPage',
+
+    /** A navigation item names a screen that is declared more than once in its feature. */
+    NavTargetAmbiguous = 'navTargetAmbiguous',
 }
