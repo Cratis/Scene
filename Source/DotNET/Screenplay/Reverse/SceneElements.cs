@@ -50,7 +50,7 @@ internal static partial class SceneElements
                 return null;
             }
 
-            return ActionShorthand(component) is { } action ? action : component;
+            return ActionShorthand(component, scope.Names) is { } action ? action : component;
         }
 
         if (element[SceneElementFrame.PanelChildren] is JsonArray)
@@ -63,10 +63,10 @@ internal static partial class SceneElements
     }
 
     /// <summary>
-    /// A core action that is only the command it runs and the label it shows, under the name of its command, is the `action &lt;command&gt;`
+    /// A core action that is only the command it runs, the label it shows and the screen it navigates to (by a parameter), under the name of its command, is the `action &lt;command&gt;`
     /// line Screenplay has for it, and what an `action` line imports as (SceneElementImport.Action), so it travels as that line.
     /// </summary>
-    static ScreenActionSyntax? ActionShorthand(ScreenComponentSyntax component)
+    static ScreenActionSyntax? ActionShorthand(ScreenComponentSyntax component, SceneScreenNames names)
     {
         if (component.Component != "core.action" || component.StableId != component.Name || component.Slots.Any() || component.Behaviors.Any() ||
             component.Context is not null || component.Icon is not null || component.Presentation.Any() || component.Exposes.Any())
@@ -76,6 +76,8 @@ internal static partial class SceneElements
 
         string? command = null;
         string? label = null;
+        string? screen = null;
+        string? by = null;
         foreach (var property in component.Properties)
         {
             // An action without a label imports with a null one, which travels as a null literal.
@@ -93,12 +95,23 @@ internal static partial class SceneElements
                 case "label":
                     label = text;
                     break;
+                case "navigateToScreen" when text is not null && SceneJson.IsIdentifier(names.ToScreenplay(text)):
+                    screen = text;
+                    break;
+                case "navigateByParameter" when text is null || SceneJson.IsIdentifier(text):
+                    by = text;
+                    break;
                 default:
                     return null;
             }
         }
 
-        return command is null ? null : new ScreenActionSyntax(command, label, null, SourceLocation.Start);
+        if (command is null || (screen is null && by is not null))
+        {
+            return null;
+        }
+
+        return new ScreenActionSyntax(command, label, screen is null ? null : new ScreenNavigateSyntax(names.ToScreenplay(screen), by, SourceLocation.Start), SourceLocation.Start);
     }
 
     static ScreenComponentSyntax? Component(JsonObject element, string id, string owner, SceneElementScope scope)
