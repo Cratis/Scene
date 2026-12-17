@@ -26,7 +26,7 @@ public enum NavigationDiagnosticCode
     /// <summary>A destination opens a screen or dialog that does not exist, or names nothing to open.</summary>
     UnavailableTarget = 5,
 
-    /// <summary>A navigation item has no target, or targets a module or feature the application does not have.</summary>
+    /// <summary>A navigation item has no target, or targets a module, feature or screen the application does not have.</summary>
     NavTargetMissing = 6,
 
     /// <summary>A navigation item renders into a slot the layout does not declare.</summary>
@@ -40,4 +40,10 @@ public enum NavigationDiagnosticCode
 
     /// <summary>A module's own navigation item targets a different module.</summary>
     NavTargetOutOfScope = 10,
+
+    /// <summary>A navigation item names a screen that does not fit a page.</summary>
+    NavTargetNotPage = 11,
+
+    /// <summary>A navigation item names a screen that is declared more than once in its feature.</summary>
+    NavTargetAmbiguous = 12,
 }

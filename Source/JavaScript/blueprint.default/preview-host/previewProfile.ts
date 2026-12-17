@@ -46,6 +46,7 @@ export function previewProfile(profiles: UiProfile[] | undefined, additionalPack
         sampleData: declared?.sampleData,
         root: declared?.root,
         appearance: declared?.appearance,
+        designSystem: declared?.designSystem,
         defaults: declared?.defaults,
         identity: declared?.identity,
     };

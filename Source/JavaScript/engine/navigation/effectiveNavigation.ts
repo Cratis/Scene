@@ -117,6 +117,8 @@ function resolveTarget(index: ApplicationStructureIndex, item: OutletNavigationI
     const module = item.target?.module;
     if (!module) return undefined;
     const target: ResolvedNavigationTarget = { module };
+    const screen = item.target?.screen;
+    if (typeof screen === 'string') target.screen = screen;
     const feature = item.target?.feature;
     if (feature) {
         target.feature = feature;

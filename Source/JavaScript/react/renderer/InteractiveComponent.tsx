@@ -34,7 +34,11 @@ export function InteractiveComponent({ component, element, slots }: InteractiveC
 }
 
 function resolveProperties(properties: Record<string, unknown>, resolveBinding: (binding: BindingExpression) => unknown): Record<string, unknown> {
-    return Object.fromEntries(Object.entries(properties).map(([name, value]) => [name, name === FormPropertyNames.onSubmit ? value : resolveValue(value, resolveBinding)]));
+    return Object.fromEntries(Object.entries(properties).map(([name, value]) => {
+        // Form bindings in these descriptors use the subject at open or submit time.
+        const deferred = name === FormPropertyNames.onSubmit || name === 'populateSource';
+        return [name, deferred ? value : resolveValue(value, resolveBinding)];
+    }));
 }
 
 function resolveValue(value: unknown, resolveBinding: (binding: BindingExpression) => unknown): unknown {

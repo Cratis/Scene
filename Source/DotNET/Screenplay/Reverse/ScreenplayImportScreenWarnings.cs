@@ -12,7 +12,8 @@ namespace Cratis.Scene.Screenplay.Reverse;
 /// behaviors, one template reference and contributions of one component each, and every typed document holds the layouts,
 /// templates, exposures and instance contributions the application declares. Anything else on a typed screen, a form no
 /// imported screen reaches, declarations no screen document takes, and the rest of the UI declarations is named here,
-/// because the rebuild otherwise drops it without a word.
+/// because the rebuild otherwise drops it without a word. An action keeps its label and the screen it navigates to, and a form
+/// its `on submit navigate to` screen and parameter; the rest of an action, and the route, slot and parameters of a navigation, are named here.
 /// </summary>
 public static class ScreenplayImportScreenWarnings
 {
@@ -25,7 +26,8 @@ public static class ScreenplayImportScreenWarnings
         var anyTyped = application.Modules.Any(module => TypedScreensOf(module).Any());
         return ForDeclarations(application, anyTyped)
             .Concat(ForInstances(application))
-            .Concat(application.Modules.SelectMany(ForModule));
+            .Concat(application.Modules.SelectMany(ForModule))
+            .Concat(application.Modules.SelectMany(ForNavigation));
     }
 
     /// <summary>
@@ -125,6 +127,76 @@ public static class ScreenplayImportScreenWarnings
                 ScreenplayImportDiagnosticCodes.ScreenConstructNotCarried,
                 $"instance {instance.Instance}: its contributions were not added to any screen document - it names no screen, screen template or dialog template.",
                 instance.Location));
+    }
+
+    /// <summary>
+    /// The parts of an action, and of a form's `on submit` navigation, that the import drops from the screens it rebuilds.
+    /// </summary>
+    static IEnumerable<Diagnostic> ForNavigation(ModuleSyntax module)
+    {
+        var typedScreens = TypedScreensOf(module).ToArray();
+        var actions = typedScreens.SelectMany(screen => ActionsIn(screen.Directives, topLevel: true)
+            .Concat(screen.Contributions.SelectMany(contribution => ActionsIn(contribution.Directives, topLevel: false)))
+            .Select(action => (Screen: screen, Action: action)));
+        var reached = typedScreens.SelectMany(ReachedCommands).ToHashSet(StringComparer.Ordinal);
+        var forms = (module.Forms ?? []).Where(form => !SceneDocumentCarrier.IsCarrier(form) && reached.Contains(form.For));
+
+        return
+        [
+            .. actions
+                .Select(entry => (entry.Screen, entry.Action, Parts: SceneElementImport.UncarriedParts(entry.Action)))
+                .Where(entry => entry.Parts.Count > 0)
+                .Select(entry => Diagnostic.Warning(
+                    ScreenplayImportDiagnosticCodes.ScreenConstructNotCarried,
+                    $"module {module.Name}, screen {entry.Screen.Name}: action {entry.Action.Command} - its {string.Join(", ", entry.Parts)} {(entry.Parts.Count == 1 ? "was" : "were")} not added to the screen document.",
+                    entry.Action.Location)),
+            .. forms
+                .Select(form => (Form: form, Parts: SceneForms.UncarriedParts(form)))
+                .Where(entry => entry.Parts.Count > 0)
+                .Select(entry => Diagnostic.Warning(
+                    ScreenplayImportDiagnosticCodes.ScreenConstructNotCarried,
+                    $"module {module.Name}, form {entry.Form.Name}: its {string.Join(", ", entry.Parts)} {(entry.Parts.Count == 1 ? "was" : "were")} not added to the screen document.",
+                    entry.Form.Location))
+        ];
+    }
+
+    static IEnumerable<ScreenActionSyntax> ActionsIn(IEnumerable<ScreenDirectiveSyntax> directives, bool topLevel)
+    {
+        var templateTaken = false;
+        foreach (var directive in directives)
+        {
+            switch (directive)
+            {
+                case ScreenActionSyntax action:
+                    yield return action;
+                    break;
+
+                case ScreenComponentSyntax component:
+                    foreach (var nested in ActionsIn(component.Slots.SelectMany(slot => slot.Directives), topLevel: false))
+                    {
+                        yield return nested;
+                    }
+
+                    break;
+
+                case ScreenSectionSyntax section:
+                    foreach (var nested in ActionsIn(section.Directives, topLevel: false))
+                    {
+                        yield return nested;
+                    }
+
+                    break;
+
+                case ScreenTemplateReferenceSyntax template when topLevel && !templateTaken:
+                    templateTaken = true;
+                    foreach (var nested in ActionsIn(template.Slots.SelectMany(slot => slot.Directives), topLevel: false))
+                    {
+                        yield return nested;
+                    }
+
+                    break;
+            }
+        }
     }
 
     static IEnumerable<Diagnostic> ForModule(ModuleSyntax module)

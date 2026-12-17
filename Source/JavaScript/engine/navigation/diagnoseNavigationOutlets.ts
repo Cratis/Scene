@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { ApplicationStructure, NavigationModel, OutletButton, OutletItem, OutletItemKind, OutletKind, OutletMode, OutletNavigationItem } from '@cratis/scene.model';
+import { ApplicationStructure, NavigationModel, OutletButton, OutletItem, OutletItemKind, OutletKind, OutletMode, OutletNavigationItem, Screen, ScreenFit } from '@cratis/scene.model';
 import { ApplicationStructureIndex } from '../structure';
 import { NavigationDiagnostic } from './NavigationDiagnostic';
 import { NavigationDiagnosticCode } from './NavigationDiagnosticCode';
@@ -11,6 +11,14 @@ import { allowsSubItems, collectItemIds, findApplicationOutlet, modeOfRefinement
 export interface NavigationOutletDiagnosticOptions {
     /** The slots items may render into; just the primary slot, `content`, when absent. */
     slots?: string[];
+
+    /** The application's screens; absent when the catalog is not known. */
+    screens?: Screen[];
+}
+
+interface TargetCatalog {
+    index: ApplicationStructureIndex;
+    screens: Screen[] | undefined;
 }
 
 /** One list of items a level puts in an outlet, with what it is checked against. */
@@ -46,11 +54,12 @@ export function diagnoseNavigationOutlets(
     options: NavigationOutletDiagnosticOptions = {},
 ): NavigationDiagnostic[] {
     const index = structure instanceof ApplicationStructureIndex ? structure : new ApplicationStructureIndex(structure);
+    const catalog: TargetCatalog = { index, screens: options.screens };
     const slots = options.slots ?? [primarySlot];
     const diagnostics: NavigationDiagnostic[] = [];
 
     for (const outlet of navigation.application.outlets ?? []) {
-        check(index, slots, diagnostics, { outlet: outlet.name, kind: outlet.kind, items: outlet.defaults, inherited: [] });
+        check(catalog, slots, diagnostics, { outlet: outlet.name, kind: outlet.kind, items: outlet.defaults, inherited: [] });
     }
 
     for (const moduleNavigation of navigation.modules) {
@@ -60,18 +69,18 @@ export function diagnoseNavigationOutlets(
             const inherited = modeOfRefinement(refinement) === OutletMode.Extends
                 ? collectItemIds(declared.defaults, allowsSubItems(declared.name, declared.kind))
                 : [];
-            check(index, slots, diagnostics, { owner: moduleNavigation.module, outlet: declared.name, kind: declared.kind, items: refinement.items ?? [], inherited });
+            check(catalog, slots, diagnostics, { owner: moduleNavigation.module, outlet: declared.name, kind: declared.kind, items: refinement.items ?? [], inherited });
         }
         for (const contribution of moduleNavigation.contributions ?? []) {
             const declared = findApplicationOutlet(navigation, contribution.outlet);
             if (!declared) continue;
-            check(index, slots, diagnostics, { owner: moduleNavigation.module, outlet: declared.name, kind: declared.kind, items: contribution.items, inherited: [] });
+            check(catalog, slots, diagnostics, { owner: moduleNavigation.module, outlet: declared.name, kind: declared.kind, items: contribution.items, inherited: [] });
         }
     }
     return diagnostics;
 }
 
-function check(index: ApplicationStructureIndex, slots: string[], diagnostics: NavigationDiagnostic[], list: ItemList): void {
+function check(catalog: TargetCatalog, slots: string[], diagnostics: NavigationDiagnostic[], list: ItemList): void {
     const scope = list.owner === undefined ? 'the application' : `module '${list.owner}'`;
     const nested = allowsSubItems(list.outlet, list.kind);
     const seen = new Set<string>();
@@ -89,10 +98,10 @@ function check(index: ApplicationStructureIndex, slots: string[], diagnostics: N
             seen.add(item.id);
 
             if (item.kind === OutletItemKind.Navigation) {
-                checkItem(index, slots, list.owner, item, report);
+                checkItem(catalog, slots, list.owner, item, report);
                 if (nested && item.children) visit(item.children);
             } else if (item.kind === OutletItemKind.Button) {
-                checkButton(index, item, report);
+                checkButton(catalog.index, item, report);
             }
         }
     };
@@ -106,20 +115,20 @@ function checkButton(index: ApplicationStructureIndex, button: OutletButton, rep
 }
 
 function checkItem(
-    index: ApplicationStructureIndex,
+    catalog: TargetCatalog,
     slots: string[],
     owner: string | undefined,
     item: OutletNavigationItem,
     report: (code: NavigationDiagnosticCode, message: string) => void,
 ): void {
-    checkTarget(index, owner, item, report);
+    checkTarget(catalog, owner, item, report);
     const slot = item.slot ?? primarySlot;
     if (!slots.includes(slot)) {
         report(NavigationDiagnosticCode.NavSlotUnknown, `Navigation item '${item.id}' renders into slot '${slot}', which the layout does not declare.`);
     }
 }
 
-function checkTarget(index: ApplicationStructureIndex, owner: string | undefined, item: OutletNavigationItem, report: (code: NavigationDiagnosticCode, message: string) => void): void {
+function checkTarget({ index, screens }: TargetCatalog, owner: string | undefined, item: OutletNavigationItem, report: (code: NavigationDiagnosticCode, message: string) => void): void {
     const module = item.target?.module;
     const hasChildren = (item.children?.length ?? 0) > 0;
     if (!module) {
@@ -136,11 +145,34 @@ function checkTarget(index: ApplicationStructureIndex, owner: string | undefined
         return;
     }
     const feature = item.target?.feature;
-    if (feature) {
-        if (!index.findFeature(`${module}.${feature}`)) {
-            report(NavigationDiagnosticCode.NavTargetMissing, `Navigation item '${item.id}' targets feature '${module}.${feature}', which does not exist.`);
-        }
-    } else if (!index.firstFeature(module)) {
+    const resolvedFeature = feature ? `${module}.${feature}` : index.firstFeatureId(module);
+    if (resolvedFeature === undefined) {
         report(NavigationDiagnosticCode.NavModuleWithoutFeatures, `Navigation item '${item.id}' targets module '${module}', which has no features to go to.`);
+    } else if (feature && !index.findFeature(resolvedFeature)) {
+        report(NavigationDiagnosticCode.NavTargetMissing, `Navigation item '${item.id}' targets feature '${resolvedFeature}', which does not exist.`);
+    } else {
+        checkScreen(screens, resolvedFeature, item, report);
     }
+}
+
+function checkScreen(screens: Screen[] | undefined, feature: string, item: OutletNavigationItem, report: (code: NavigationDiagnosticCode, message: string) => void): void {
+    const screen = item.target?.screen;
+    if (!screens || typeof screen !== 'string') return;
+
+    const path = feature.split('.');
+    const matches = screens.filter(candidate => candidate.name === screen && isInFeature(candidate, feature, path));
+    if (matches.length === 0) {
+        report(NavigationDiagnosticCode.NavTargetMissing, `Navigation item '${item.id}' targets screen '${screen}', which does not exist in feature '${feature}'.`);
+    } else if (matches.length > 1) {
+        report(NavigationDiagnosticCode.NavTargetAmbiguous, `Navigation item '${item.id}' targets screen '${screen}', which is ambiguous in feature '${feature}'.`);
+    } else if (matches[0].fits?.length && !matches[0].fits.includes(ScreenFit.Page)) {
+        report(NavigationDiagnosticCode.NavTargetNotPage, `Navigation item '${item.id}' targets screen '${screen}' in feature '${feature}', which does not fit a page.`);
+    }
+}
+
+// An adopted screen's executable feature belongs to its owning slice, not its declaration path.
+function isInFeature(screen: Screen, feature: string, path: string[]): boolean {
+    const owner = screen.owner;
+    if (typeof owner === 'string') return owner.lastIndexOf('.') === feature.length && owner.startsWith(feature);
+    return screen.path?.length === path.length && screen.path.every((part, index) => part === path[index]);
 }

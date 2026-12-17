@@ -26,6 +26,7 @@ function Cell({ column, row, locale }: { column: ListColumn; row: ListRow; local
         case CellKind.Currency: return <>{typeof raw === 'number' ? formatNumber(raw, locale, NumberFormat.Currency, column.currency ?? 'USD') : text}</>;
         case CellKind.Date: return <>{formatDate(raw, locale)}</>;
         case CellKind.Status: {
+            if (text === '') return null;
             const tone = column.tones[text] ?? 'neutral';
             const icon = ({ success: 'check', warning: 'alert', danger: 'close', info: 'info', neutral: 'circle' } as const)[tone as 'success'] ?? 'circle';
             return <span className='foundation-chip' data-tone={tone}><FoundationIcon name={icon} /><span>{text}</span></span>;
