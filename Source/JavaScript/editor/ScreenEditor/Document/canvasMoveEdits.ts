@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { isCanvas, elementNodeId } from '@cratis/scene.engine';
-import { SceneEditKind, type SceneEdit, type SceneElement } from '@cratis/scene.model';
+import { SceneEditKind, type EditingScopeKind, type SceneEdit, type SceneElement } from '@cratis/scene.model';
 import { findSceneElement, parentOf } from '../Selection/sceneTree';
 import { toInsertNodeEdit } from '../Selection/toSceneEdits';
 import type { StructureEdit } from '../Structure/StructureEdit';
@@ -18,11 +18,22 @@ export const boxesOn = (canvas: SceneElement | undefined, measure?: BoxMeasure):
 // How an element was measured, where there is a surface to ask: its height, and its lower edge from the top of the canvas that holds it.
 export type BoxMeasure = (elementId: string, canvasId: string) => { height: number; bottom: number } | undefined;
 
+interface CanvasMoveOptions {
+    at?: CanvasPlacement;
+    measure?: BoxMeasure;
+    authoringTemplate?: string;
+    authoringKind?: EditingScopeKind.ScreenTemplate | EditingScopeKind.DialogTemplate;
+}
+
 // The edits a move needs when it starts or ends on a canvas, or undefined when it does neither and a plain move is enough. A canvas draws a child
 // at its position, so the element is given one where it lands (where it was dropped, else where it was, else below the lowest element there), and loses
 // the one it had when it leaves, so nothing of a canvas is saved on an element in flow. The element goes out and comes in as itself in the same
 // batch, which the caller applies as the one undo step the move is.
-export function canvasMoveEdits(roots: readonly SceneElement[], edit: StructureEdit, at?: CanvasPlacement, measure?: BoxMeasure): SceneEdit[] | undefined {
+export function canvasMoveEdits(
+    roots: readonly SceneElement[],
+    edit: StructureEdit,
+    { at, measure, authoringTemplate, authoringKind }: CanvasMoveOptions = {},
+): SceneEdit[] | undefined {
     const moved = findSceneElement(roots, edit.nodeId);
     if (!moved || edit.targetParentId === null) return undefined;
 
@@ -38,5 +49,5 @@ export function canvasMoveEdits(roots: readonly SceneElement[], edit: StructureE
         ? placeOnCanvas(moved, at ?? (sameCanvas ? placementOf(moved) : undefined) ?? placementBelow(boxesOn(target, measure)))
         : removePlacement(moved);
 
-    return [{ kind: SceneEditKind.RemoveNode, nodeId: elementNodeId(edit.nodeId) }, toInsertNodeEdit(edit.targetParentId, index, placed)];
+    return [{ kind: SceneEditKind.RemoveNode, nodeId: elementNodeId(edit.nodeId) }, toInsertNodeEdit(edit.targetParentId, index, placed, authoringTemplate, authoringKind)];
 }

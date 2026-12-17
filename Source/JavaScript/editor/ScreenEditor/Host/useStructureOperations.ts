@@ -78,7 +78,7 @@ export const useStructureOperations = (input: StructureOperationsInput) => {
     const move = useCallback((edit: MoveEdit, at?: CanvasPlacement) => {
         // The sections a template's slots are drawn in are places, not things: they are not moved.
         if (isSlotSection(edit.nodeId)) return StructureEditRejection.NodeLocked;
-        const canvasEdits = canvasMoveEdits(composition.roots, edit, at, measureBox);
+        const canvasEdits = canvasMoveEdits(composition.roots, edit, { at, measure: measureBox, authoringTemplate, authoringKind });
 
         const rejection = validateStructureEdit(composition.roots, edit, adapter);
         if (rejection && !isCanvasReposition(rejection, canvasEdits, edit, composition.roots)) return rejection;

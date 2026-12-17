@@ -1,9 +1,14 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { authoredRoot } from '../../Document/studioScreen';
+import { EditingScopeKind } from '@cratis/scene.model';
+import { authoredRoot, editingScope } from '../../Document/studioScreen';
+import { createExternalComponent } from '../../Document/createExternalComponent';
+import { createPanel } from '../../Document/createPanel';
+import { LayoutItem } from '../../Layouts/LayoutItem';
+import { slotSectionId } from '../../Templates/slotSections';
 import { canvasMoveEdits } from '../../Document/canvasMoveEdits';
-import { placementOf } from '../../Document/placeOnCanvas';
+import { placementOf, placeOnCanvas } from '../../Document/placeOnCanvas';
 import { applyAllToSession, openSession, undo } from '../../Session/EditSession';
 import { childrenOfElement, findSceneElement } from '../../Selection/sceneTree';
 import { composedScreen, describeComposition, screenContext } from './given_a_composed_screen';
@@ -11,7 +16,7 @@ import { composedScreen, describeComposition, screenContext } from './given_a_co
 // The composed screen holds, under its root: an empty row, an empty canvas and a button.
 const roots = () => describeComposition(composedScreen(), screenContext()).composition.roots;
 const move = (session: ReturnType<typeof openSession>, nodeId: string, targetParentId: string, index: number, at?: { left: number; top: number }, measure?: (id: string, canvasId: string) => { height: number; bottom: number } | undefined) => {
-    const edits = canvasMoveEdits(describeComposition(session.document, screenContext()).composition.roots, { nodeId, targetParentId, index }, at, measure);
+    const edits = canvasMoveEdits(describeComposition(session.document, screenContext()).composition.roots, { nodeId, targetParentId, index }, { at, measure });
     return { edits, session: edits ? applyAllToSession(session, edits, screenContext(), 'Move') : session };
 };
 const element = (session: ReturnType<typeof openSession>, id: string) => findSceneElement([authoredRoot(session.document)!], id)!;
@@ -62,4 +67,23 @@ describe('when dragging an element within a canvas', () => {
     it('should reposition it', () => placementOf(element(dragged.session, 'button'))!.should.deep.equal({ left: 200, top: 150 }));
     it('should keep it in the canvas, once', () => idsUnder(dragged.session, 'canvas').should.deep.equal(['button']));
     it('should be one undo step', () => placementOf(element(undo(dragged.session), 'button'))!.should.deep.equal({ left: 10, top: 20 }));
+});
+
+describe('when moving an element from a nested canvas into a dialog slot', () => {
+    const name = 'Confirm';
+    const kind = EditingScopeKind.DialogTemplate;
+    const button = placeOnCanvas(createExternalComponent('confirm', 'Confirm', 'button'), { left: 18, top: 22 });
+    const canvas = createPanel(LayoutItem.Canvas, 'canvas', 'Canvas', [button]);
+    const document = {
+        ...composedScreen(),
+        dialogTemplates: [{ name, slots: [{ name: 'body' }, { name: 'actions' }], content: { body: [canvas] } }],
+    };
+    const context = { ...screenContext(), scope: editingScope(name, true, kind) };
+    const { composition } = describeComposition(document, context, name);
+    const edits = canvasMoveEdits(composition.roots, { nodeId: 'confirm', targetParentId: slotSectionId('actions'), index: 1 }, { authoringTemplate: name, authoringKind: kind })!;
+    const saved = applyAllToSession(openSession(document), edits, context, 'Move').document.dialogTemplates[0].content;
+
+    it('should save the element in the destination slot', () => (saved?.actions ?? []).map(element => (element as { id: string }).id).should.deep.equal(['confirm']));
+    it('should remove the freeform placement when it lands in flow', () => (placementOf(saved!.actions[0]) === undefined).should.be.true);
+    it('should take the element out of the canvas', () => childrenOfElement(saved!.body[0]).should.be.empty);
 });
