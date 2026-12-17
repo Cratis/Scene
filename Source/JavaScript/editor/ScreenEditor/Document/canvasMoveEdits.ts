@@ -51,8 +51,6 @@ export function canvasMoveEdits(
         : removePlacement(moved);
 
     // Only a section the composition drew for a slot is inserted into the slot of the template. A canvas that merely has a similar id is an element like any other.
-    const insert = isSyntheticSection(target)
-        ? toInsertNodeEdit(edit.targetParentId, index, placed, authoringTemplate, authoringKind)
-        : { kind: SceneEditKind.InsertNode as const, target: elementNodeId(edit.targetParentId), index, element: placed };
-    return [{ kind: SceneEditKind.RemoveNode, nodeId: elementNodeId(edit.nodeId) }, insert];
+    const section = isSyntheticSection(target) ? authoringTemplate : undefined;
+    return [{ kind: SceneEditKind.RemoveNode, nodeId: elementNodeId(edit.nodeId) }, toInsertNodeEdit(edit.targetParentId, index, placed, section, authoringKind)];
 }

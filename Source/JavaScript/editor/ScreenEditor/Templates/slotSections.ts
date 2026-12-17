@@ -7,6 +7,7 @@ import { LayoutItem } from '../Layouts/LayoutItem';
 import { createExternalComponent } from '../Document/createExternalComponent';
 import { createPanel } from '../Document/createPanel';
 import { contentSlot } from '../Document/studioScreen';
+import { findSceneElement } from '../Selection/sceneTree';
 
 // A screen template that the Screenplay import (or a blueprint) made declares the slots it is made of - a product grid's header, filters and
 // products, a summary layout's main region and summary - and says in its arrangement how they share the space. The editor's own templates
@@ -32,9 +33,6 @@ type Leaf = FlowNode & { slotName?: string };
 
 export const slotSectionId = (slot: string): string => `${slotSectionPrefix}${slot}`;
 
-// Whether an element of the composition is the section a slot is drawn in rather than something the document holds.
-export const isSlotSection = (id: string): boolean => id.startsWith(slotSectionPrefix);
-
 // The composition marks what it draws itself - a section, the name a section carries - so an author's element that happens to have a similar id is not taken for one.
 const syntheticMarker = 'studioSynthetic';
 enum Synthetic { Section = 'slot', Label = 'slot-label' }
@@ -52,18 +50,19 @@ export const slotLabelAttribute = 'data-studio-slot-label';
 
 export const slotOfSection = (id: string): string => id.slice(slotSectionPrefix.length);
 
+// Whether an id is that of a section the composition drew for a slot, which only the id of a section the composition marked can be - an element of the
+// document may have an id of the same shape. An id nothing in the composition has is no section.
+export const isSectionIn = (roots: readonly SceneElement[], id: string): boolean => isSyntheticSection(findSceneElement(roots, id));
+
 // A template is drawn in sections when it declares a slot of its own beside, or instead of, the single content slot the editor's templates have.
 export const needsSlotSections = (template: ScreenTemplate): boolean => template.slots.some(slot => slot.name !== contentSlot);
 
-// The node a drop into a section inserts at: the slot of the template being authored. Anything else is an element of the document.
-export function slotTargetOf(parentId: string, authoredTemplate: string | undefined, kind: EditingScopeKind.ScreenTemplate | EditingScopeKind.DialogTemplate = EditingScopeKind.ScreenTemplate): string | undefined {
-    return authoredTemplate !== undefined && isSlotSection(parentId)
-        ? slotNodeId(kind === EditingScopeKind.DialogTemplate ? dialogTemplateNodeId(authoredTemplate) : screenTemplateNodeId(authoredTemplate), slotOfSection(parentId))
-        : undefined;
-}
+// The node a drop into a section inserts at: the slot of the template being authored. Only for a section the composition drew (`isSectionIn`).
+export const slotTargetOf = (sectionId: string, authoredTemplate: string, kind: EditingScopeKind.ScreenTemplate | EditingScopeKind.DialogTemplate = EditingScopeKind.ScreenTemplate): string =>
+    slotNodeId(kind === EditingScopeKind.DialogTemplate ? dialogTemplateNodeId(authoredTemplate) : screenTemplateNodeId(authoredTemplate), slotOfSection(sectionId));
 
 // A section holds the name of its slot ahead of what the slot holds, so a position among the section's children is one past the position in the slot.
-export const slotIndexOf = (parentId: string, index: number): number => isSlotSection(parentId) ? Math.max(0, index - 1) : index;
+export const slotIndexOf = (index: number): number => Math.max(0, index - 1);
 
 // What a slot's label says: its name, then its role and whether it is routed - role is what slices match against, never the name (6b, StudioIssues#1330).
 export function slotLabelOf(template: ScreenTemplate, slot: string): string {

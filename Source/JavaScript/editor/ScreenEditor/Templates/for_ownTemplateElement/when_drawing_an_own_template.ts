@@ -4,7 +4,7 @@
 import type { SceneDocument, SceneElement } from '@cratis/scene.model';
 import { createExternalComponent } from '../../Document/createExternalComponent';
 import { childrenOfElement, everyElementId } from '../../Selection/sceneTree';
-import { isSlotSection, isSyntheticSlotLabel, slotSectionId } from '../slotSections';
+import { isSectionIn, isSyntheticSlotLabel, slotSectionId } from '../slotSections';
 import { ownTemplateElement } from '../ownTemplateElement';
 
 const grid = {
@@ -22,7 +22,7 @@ describe('when drawing an own template that declares slots', () => {
     const ids = element ? everyElementId([element]) : [];
 
     it('should draw what the template puts in its slots', () => ids.should.include.members(['grid-title', 'grid-cards']));
-    it('should draw every slot in a section of its own', () => ids.filter(isSlotSection).should.have.members(['header', 'filters', 'products'].map(slotSectionId)));
+    it('should draw every slot in a section of its own', () => ids.filter(id => isSectionIn([element!], id)).should.have.members(['header', 'filters', 'products'].map(slotSectionId)));
     it('should not name the slots - a preview draws what is in them', () => (element ? labelsIn([element]) : []).should.be.empty);
 });
 

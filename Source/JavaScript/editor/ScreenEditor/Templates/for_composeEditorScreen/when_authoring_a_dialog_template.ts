@@ -14,7 +14,7 @@ import { applyToSession, openSession } from '../../Session/EditSession';
 import { everyElementId } from '../../Selection/sceneTree';
 import { toInsertNodeEdit } from '../../Selection/toSceneEdits';
 import { composeEditorScreen } from '../composeEditorScreen';
-import { isSlotSection, slotSectionId } from '../slotSections';
+import { isSectionIn, slotSectionId } from '../slotSections';
 import { resolveOwnership } from '../templateProvenance';
 
 const runtime = createScreenEditorRuntime([corePackage, cratisComponentsPackage], { name: 'test', packages: [] } as never);
@@ -38,7 +38,7 @@ describe('when authoring a dialog template', () => {
     const composition = composeEditorScreen(document, 'Confirm');
     const ids = everyElementId(composition.roots);
 
-    it('should draw each slot of the dialog as a section', () => ids.filter(isSlotSection).should.deep.equal(['header', 'body', 'actions'].map(slotSectionId)));
+    it('should draw each slot of the dialog as a section', () => ids.filter(id => isSectionIn(composition.roots, id)).should.deep.equal(['header', 'body', 'actions'].map(slotSectionId)));
     it('should draw what the dialog puts in a slot', () => ids.should.include('question'));
     it('should not draw the content of the screen', () => ids.should.not.include('root'));
     it('should let the author edit what the dialog puts in a slot', () => resolveOwnership(document, composition.roots, context)('question').should.equal(Ownership.Local));

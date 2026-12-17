@@ -14,7 +14,7 @@ import { applyToSession, openSession } from '../../Session/EditSession';
 import { childrenOfElement, everyElementId } from '../../Selection/sceneTree';
 import { toInsertNodeEdit } from '../../Selection/toSceneEdits';
 import { composeEditorScreen } from '../composeEditorScreen';
-import { isSlotSection, isSyntheticSlotLabel, slotSectionId } from '../slotSections';
+import { isSectionIn, isSyntheticSlotLabel, slotSectionId } from '../slotSections';
 import { resolveOwnership } from '../templateProvenance';
 
 const runtime = createScreenEditorRuntime([corePackage, cratisComponentsPackage], { name: 'test', packages: [] } as never);
@@ -50,7 +50,7 @@ describe('when authoring a template that declares slots of its own', () => {
     const document = documentOf();
     const composition = composeEditorScreen(document, 'grid');
     const ids = everyElementId(composition.roots);
-    const sections = ids.filter(isSlotSection);
+    const sections = ids.filter(id => isSectionIn(composition.roots, id));
 
     it('should draw a section for every slot the template declares, empty ones too', () => sections.should.have.members(['header', 'filters', 'products'].map(slotSectionId)));
     it('should draw what the template puts in a slot in that slot\'s section', () => ids.should.include.members(['grid-title', 'grid-cards']));
@@ -72,7 +72,7 @@ describe('when authoring a template whose arrangement leaves a slot out', () => 
     const template = { ...productGrid(), arrangement: { root: { kind: 'Column', gap: 0, children: [{ slotName: 'header' }] } } } as unknown as ScreenTemplate;
     const composition = composeEditorScreen({ ...documentOf(), screenTemplates: [template] }, 'grid');
 
-    it('should still draw the slot below the others', () => everyElementId(composition.roots).filter(isSlotSection).should.deep.equal(['header', 'filters', 'products'].map(slotSectionId)));
+    it('should still draw the slot below the others', () => everyElementId(composition.roots).filter(id => isSectionIn(composition.roots, id)).should.deep.equal(['header', 'filters', 'products'].map(slotSectionId)));
 });
 
 describe('when authoring a template that declares only the content slot', () => {
