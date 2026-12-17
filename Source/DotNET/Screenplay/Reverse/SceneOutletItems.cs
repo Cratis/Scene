@@ -27,7 +27,7 @@ static class SceneOutletItems
     static readonly string[] _tabMembers = [.. _positionMembers, "title", "shows"];
     static readonly string[] _statMembers = [.. _positionMembers, "title", "valueFrom"];
     static readonly string[] _navigationMembers = [.. _positionMembers, "title", "icon", SceneNavigationIcons.SourceMember, "target", "slot", "children"];
-    static readonly string[] _targetMembers = ["module", "feature"];
+    static readonly string[] _targetMembers = ["module", "feature", "screen"];
     static readonly string[] _emphasisNames = ["primary", "secondary", "quiet"];
     static readonly string[] _opensNames = ["none", "dialog", "drawer", "slot"];
     static readonly string[] _subjectNames = ["item", "screen"];
@@ -346,7 +346,14 @@ static class SceneOutletItems
             return null;
         }
 
-        return new NavigationTargetSyntax(module, feature, SourceLocation.Start);
+        var screen = SceneJson.String(target, "screen");
+        if (screen is not null && (feature is null || !SceneJson.IsIdentifier(screen)))
+        {
+            gaps.Member($"{scope} target", "screen", "a screen is named by its name inside a feature");
+            return null;
+        }
+
+        return new NavigationTargetSyntax(module, feature, SourceLocation.Start) { Screen = screen };
     }
 
     static JsonObject ButtonJson(ToolbarButtonSyntax button)
@@ -418,6 +425,7 @@ static class SceneOutletItems
         {
             var destination = new JsonObject { ["module"] = target.Module };
             SceneValues.Optional(destination, "feature", target.Feature);
+            SceneValues.Optional(destination, "screen", target.Screen);
             json["target"] = destination;
         }
 

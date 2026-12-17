@@ -22,7 +22,7 @@ public class when_converting_navigation_outlets : given.a_translated_application
             default support title $strings.nav.support target Support.Tickets slot side
           outlet sidebar of navigation in side
             default shop title "Shop" target Shop
-              item orders title "Orders" target Shop.Orders
+              item orders title "Orders" target Shop.Orders screen List
               item returns title "Returns" target Shop.Returns slot side
 
         module Shop
@@ -57,6 +57,7 @@ public class when_converting_navigation_outlets : given.a_translated_application
     [Fact] void should_convert_the_item_title_icon_and_module_target() => (Item("topbar", 0).Title, Item("topbar", 0).Icon, Item("topbar", 0).Target).ShouldEqual(("Sales", "receipt", new DestinationReference(Module: "Shop")));
     [Fact] void should_convert_a_feature_target_and_slot() => (Item("topbar", 1).Target, Item("topbar", 1).Slot).ShouldEqual((new DestinationReference(Module: "Support", Feature: "Tickets"), "side"));
     [Fact] void should_keep_a_localized_title_as_written() => Item("topbar", 1).Title.ShouldEqual("$strings.nav.support");
+    [Fact] void should_convert_the_explicit_screen() => Item("sidebar", 0).Children![0].Target.ShouldEqual(new DestinationReference(Screen: "List", Module: "Shop", Feature: "Orders"));
     [Fact] void should_convert_sub_items() => Item("sidebar", 0).Children!.Select(item => item.Id).ShouldContainOnly("orders", "returns");
     [Fact] void should_leave_an_item_without_sub_items_with_none() => Item("topbar", 0).Children.ShouldBeNull();
     [Fact] void should_describe_only_the_modules_that_change_navigation() => Navigation.Modules.Select(module => module.Module).ShouldContainOnly("Shop", "Support");
