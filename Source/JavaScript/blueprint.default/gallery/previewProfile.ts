@@ -73,3 +73,14 @@ export const galleryComponentCatalog: PackageCatalog = {
     'Cratis.Components': cratisComponentsNames,
     [defaultBlueprintName]: Object.values(ComponentName),
 };
+
+/**
+ * The gallery catalog narrowed to what a registry implements.
+ *
+ * A package keeps a name only when the registry holds that package's component of that name, so a package that does not
+ * implement a name never wins it - a host that loads PrimeReact but not the Cratis.Components inputs resolves `inputText`
+ * to PrimeReact rather than to a component nobody registered. `core` and this blueprint are kept as they are.
+ */
+export const galleryCatalogFor = (registry: ComponentRegistry): PackageCatalog =>
+    Object.fromEntries(Object.entries(galleryComponentCatalog).map(([name, names]) =>
+        [name, name === 'core' || name === defaultBlueprintName ? names : names.filter(component => componentRegistryKey(name, component) in registry)]));

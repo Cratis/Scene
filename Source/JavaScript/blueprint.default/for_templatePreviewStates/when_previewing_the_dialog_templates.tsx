@@ -4,7 +4,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { PrimeReactProvider } from '@primereact/core';
 import { InteractionScope, SceneElementView, createBrowserDispatcher } from '@cratis/scene.react';
-import { galleryComponentCatalog, galleryDialogTemplates, galleryPreviewProfile, galleryProfile, previewProfileFor, queryResultsOf, resolveElementComponentNames } from '../gallery';
+import { galleryCatalogFor, galleryComponentCatalog, galleryDialogTemplates, galleryPreviewProfile, galleryProfile, previewProfileFor, queryResultsOf, resolveElementComponentNames } from '../gallery';
 import { foundationPack } from '../for_foundationTemplates/given';
 import { packageBackedRegistry, provideBrowserApis } from './given';
 
@@ -33,7 +33,7 @@ describe('when previewing the dialog templates', () => {
     for (const template of galleryDialogTemplates) {
         it(`should render ${template.name} through the real packages, with a named field and an action for every choice`, () => {
             const elements = Object.values(template.content ?? {}).flat()
-                .map(element => resolveElementComponentNames(element, galleryPreviewProfile, galleryComponentCatalog));
+                .map(element => resolveElementComponentNames(element, galleryPreviewProfile, galleryCatalogFor(packageBackedRegistry)));
             const { container } = render(<PrimeReactProvider>
                 <div role='dialog' aria-label={template.displayName}>
                     {elements.map(element => <SceneElementView key={element.id} element={element} registry={packageBackedRegistry} resolveBinding={() => undefined} queryResults={queryResultsOf(foundationPack)} />)}

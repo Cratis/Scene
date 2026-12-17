@@ -6,7 +6,7 @@ import { SlotName, column, grid, slotLeaf } from '../layouts';
 import { TemplateSlotName } from './TemplateSlotName';
 import { button, card, externalComponent, text } from './elements';
 import { emptyState, field, formActions, pageHeader, statCard, table, widget } from './widgets';
-import { defaultBlueprintTemplateProvenance, sakaiCompositionProvenance } from '../templateProvenance';
+import { cratisComponentsTemplateProvenance, defaultBlueprintTemplateProvenance, sakaiCompositionProvenance } from '../templateProvenance';
 
 /**
  * The six workhorse shapes inside an application shell: a dashboard, a list, master/detail, a detail, a
@@ -127,7 +127,7 @@ export const crudListTemplate: ScreenTemplate = {
     },
     displayName: 'List',
     description: 'A searchable table with a header, primary action and row data.',
-    metadata: { ...defaultBlueprintTemplateProvenance, category: 'Foundation / List' },
+    metadata: { ...cratisComponentsTemplateProvenance, category: 'Foundation / List' },
 };
 
 /** The detail: a summary panel beside the record's own sections. */
@@ -216,7 +216,7 @@ export const masterDetailTemplate: ScreenTemplate = {
     },
     displayName: 'Master/detail',
     description: 'A list beside the selected record, stacking on narrow screens.',
-    metadata: { ...defaultBlueprintTemplateProvenance, type: 'Workspace', category: 'Foundation / Workspace' },
+    metadata: { ...cratisComponentsTemplateProvenance, type: 'Workspace', category: 'Foundation / Workspace' },
 };
 
 /** The form: fields, grouped, with the actions that close them. */

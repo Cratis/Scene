@@ -36,16 +36,21 @@ export function widget(id: string, title: string, content: SceneElement[]): Scen
 /**
  * A table with real columns and real rows, so a list template looks like a list.
  *
- * The properties are the table's own vocabulary - `rows` for the records and `pageSize` to page them - so
- * a host with the real table loaded shows the rows rather than an empty grid. `emptyMessage` is what the
- * same table says once the rows are gone, which is how a preview shows a template's empty state.
+ * It is this blueprint's own `dataList`, so the rows show with headers whichever widget packages are loaded. The
+ * properties are the list's own vocabulary - `columns` and `rows` for the records, `pageSize` to page them - and
+ * `emptyHeadline` is what the same list says once the rows are gone, which is how a preview shows a template's empty state.
  */
 export function table(id: string, columns: { field: string; header: string }[], rows: Record<string, unknown>[], emptyMessage = 'Nothing to show yet'): SceneElement {
     return externalComponent(
         id,
-        'dataTable',
-        { rows, dataKey: columns[0]?.field ?? 'id', emptyMessage, ...(rows.length > 8 ? { pageSize: 8 } : {}) },
-        { columns: columns.map(column => externalComponent(`${id}-${column.field}`, 'column', { field: column.field, header: column.header, sortable: true })) },
+        ComponentName.DataList,
+        {
+            columns: columns.map(column => ({ field: column.field, header: column.header, sortable: true })),
+            rows,
+            idField: columns[0]?.field ?? 'id',
+            emptyHeadline: emptyMessage,
+            ...(rows.length > 8 ? { pageSize: 8 } : {}),
+        },
     );
 }
 
