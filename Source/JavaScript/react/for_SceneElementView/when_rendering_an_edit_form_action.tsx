@@ -14,7 +14,7 @@ describe('when rendering an edit form action', () => {
         properties: { command: 'EditBook', label: 'Edit', actionSubject: 'item', form: 'EditBookForm', populateSource, title: { path: 'title' } },
         slots: {},
     } as unknown as ExternalComponent;
-    const editAction = vi.fn((_props: RegisteredComponentProps) => null);
+    const editAction = vi.fn<(props: RegisteredComponentProps) => null>(() => null);
 
     beforeEach(() => {
         editAction.mockClear();
