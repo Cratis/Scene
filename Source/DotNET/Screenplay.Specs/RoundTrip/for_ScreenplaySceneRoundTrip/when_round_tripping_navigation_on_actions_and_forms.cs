@@ -57,9 +57,9 @@ public class when_round_tripping_navigation_on_actions_and_forms : given.a_round
 
     JsonObject ArchiveElement => (JsonObject)_screen["slotContent"]!["content"]!.AsArray().Single(element => (string?)element!["id"] == "ArchiveProject")!;
 
-    IEnumerable<string?> ContentIds => _screen["slotContent"]!["content"]!.AsArray().Select(element => (string?)element!["id"]);
+    IEnumerable<string> ContentIds => _screen["slotContent"]!["content"]!.AsArray().Select(element => (string?)element!["id"]).OfType<string>();
 
-    IEnumerable<string?> FormNames => _screen["forms"]!.AsArray().Select(form => (string?)form!["name"]);
+    IEnumerable<string> FormNames => _screen["forms"]!.AsArray().Select(form => (string?)form!["name"]).OfType<string>();
 
     FormSyntax RegisterForm => _returned.Modules.SelectMany(module => module.Forms ?? []).Single(form => form.Name == "RegisterForm");
 
