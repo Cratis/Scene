@@ -63,7 +63,9 @@ describe('when choosing the default or the widget mode', () => {
         it('should offer every Cratis.Components-only template as compatible once the profile has Cratis.Components', () => {
             const withComponents = resolve(['Cratis.Components', 'Cratis.Blueprint.Default']);
             componentsOnly.length.should.be.greaterThan(0);
-            withComponents.templates.filter(entry => componentsOnly.some(template => template.name === entry.name) && !entry.compatible).map(entry => entry.name).should.deep.equal([]);
+            const entries = withComponents.templates.filter(entry => entry.package === defaultBlueprintName && componentsOnly.some(template => template.name === entry.name));
+            entries.map(entry => entry.name).sort().should.deep.equal(componentsOnly.map(template => template.name).sort());
+            entries.filter(entry => !entry.compatible).map(entry => entry.name).should.deep.equal([]);
         });
 
         for (const template of foundation) {

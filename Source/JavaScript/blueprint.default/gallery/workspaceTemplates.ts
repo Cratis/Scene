@@ -231,7 +231,8 @@ export const formPageTemplate: ScreenTemplate = {
                 field('form-name', 'Name', 'inputText', { placeholder: 'Bamboo Watch' }),
                 field('form-code', 'Code', 'inputText', { placeholder: 'P-1001' }),
                 field('form-category', 'Category', 'dropdown', { options: ['Accessories', 'Clothing', 'Fitness'] }),
-                field('form-price', 'Price', 'inputNumber', { mode: 'currency', currency: 'USD' }),
+                // Package-qualified: only PrimeReact formats a currency, so Cratis.Components' inputNumber must not win this bare name.
+                field('form-price', 'Price', 'PrimeReact.inputNumber', { mode: 'currency', currency: 'USD' }),
                 field('form-available', 'Available from', 'calendar', {}),
                 field('form-notes', 'Notes', 'inputTextarea', { rows: 4 }),
             ]),
