@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useCallback, useRef } from 'react';
-import type { SceneEdit, SceneElement } from '@cratis/scene.model';
+import type { EditingScopeKind, SceneEdit, SceneElement } from '@cratis/scene.model';
 import { isCanvas } from '@cratis/scene.engine';
 import { isRemovable, selectionAfterRemoval } from '../Structure/removal';
 import { createExternalComponent } from '../Document/createExternalComponent';
@@ -15,7 +15,7 @@ import { toInsertNodeEdit, toMoveNodeEdit, toRemoveNodeEdit } from '../Selection
 import { StructureEditRejection } from '../Structure/StructureEditRejection';
 import { validateStructureEdit } from '../Structure/validateStructureEdit';
 import { composeEditorScreen } from '../Templates/composeEditorScreen';
-import { isSlotSection } from '../Templates/slotSections';
+import { isSectionIn, isSyntheticSection } from '../Templates/slotSections';
 import type { SessionCell } from '../Session/SessionCell';
 import type { ScreenEditorController } from './ScreenEditorController';
 import type { ComponentInsertedListener } from './useScreenEditor';
@@ -39,6 +39,7 @@ export interface StructureOperationsInput {
     authored: { id?: string } | undefined;
     adapter: StructureTreeAdapter<SceneElement>;
     authoringTemplate: string | undefined;
+    authoringKind?: EditingScopeKind.ScreenTemplate | EditingScopeKind.DialogTemplate;
     measureBox: BoxMeasure;
     tryApply: (edit: SceneEdit, label: string) => Applied;
     applyAll: (edits: SceneEdit[], label: string) => Applied;
@@ -48,7 +49,7 @@ export interface StructureOperationsInput {
 
 // Each operation is held to the structure rules and applied as one Scene edit.
 export const useStructureOperations = (input: StructureOperationsInput) => {
-    const { cell, composition, authored, adapter, authoringTemplate, measureBox, tryApply, applyAll, setSelectedId, onInserted } = input;
+    const { cell, composition, authored, adapter, authoringTemplate, authoringKind, measureBox, tryApply, applyAll, setSelectedId, onInserted } = input;
 
     const target = useCallback((parentId: string | undefined, index: number | undefined) => {
         const parent = parentId ?? authored?.id ?? composition.entry;
@@ -66,30 +67,31 @@ export const useStructureOperations = (input: StructureOperationsInput) => {
         // be placed against the same children, and land on one another.
         const parent = findSceneElement(composeEditorScreen(cell.current.document, authoringTemplate).roots, place.parent);
         const onCanvas = !!parent && isCanvas(parent as never);
+        const section = isSyntheticSection(parent) ? authoringTemplate : undefined;
         const placed = onCanvas ? placeOnCanvas(element, at ?? placementBelow(boxesOn(parent, measureBox))) : element;
         // Selection follows the new element only when it went in; a refused insert leaves the selection where it was.
-        if (tryApply(toInsertNodeEdit(place.parent, place.index, placed, authoringTemplate), label).applied) {
+        if (tryApply(toInsertNodeEdit(place.parent, place.index, placed, section, authoringKind), label).applied) {
             setSelectedId((element as { id: string }).id);
             if (key) inserted.current?.(key);
         }
-    }, [tryApply, target, authoringTemplate, measureBox, cell, setSelectedId]);
+    }, [tryApply, target, authoringTemplate, authoringKind, measureBox, cell, setSelectedId]);
 
     const move = useCallback((edit: MoveEdit, at?: CanvasPlacement) => {
         // The sections a template's slots are drawn in are places, not things: they are not moved.
-        if (isSlotSection(edit.nodeId)) return StructureEditRejection.NodeLocked;
-        const canvasEdits = canvasMoveEdits(composition.roots, edit, at, measureBox);
+        if (isSectionIn(composition.roots, edit.nodeId)) return StructureEditRejection.NodeLocked;
+        const canvasEdits = canvasMoveEdits(composition.roots, edit, { at, measure: measureBox, authoringTemplate, authoringKind });
 
         const rejection = validateStructureEdit(composition.roots, edit, adapter);
         if (rejection && !isCanvasReposition(rejection, canvasEdits, edit, composition.roots)) return rejection;
 
         if (canvasEdits) return applyAll(canvasEdits, 'Move').applied ? undefined : StructureEditRejection.NodeLocked;
 
-        const sceneEdit = toMoveNodeEdit(edit, authoringTemplate);
+        const sceneEdit = toMoveNodeEdit(edit, edit.targetParentId !== null && isSectionIn(composition.roots, edit.targetParentId) ? authoringTemplate : undefined, authoringKind);
         if (!sceneEdit) return StructureEditRejection.TargetNotContainer;
         return tryApply(sceneEdit, 'Move').applied ? undefined : StructureEditRejection.NodeLocked;
-    }, [composition, adapter, tryApply, applyAll, authoringTemplate, measureBox]);
+    }, [composition, adapter, tryApply, applyAll, authoringTemplate, authoringKind, measureBox]);
 
-    const canRemove = (elementId: string) => !isSlotSection(elementId) && isRemovable(composition.roots, elementId, adapter);
+    const canRemove = (elementId: string) => !isSectionIn(composition.roots, elementId) && isRemovable(composition.roots, elementId, adapter);
 
     const remove = (elementId: string) => {
         if (!canRemove(elementId)) return;
@@ -102,7 +104,7 @@ export const useStructureOperations = (input: StructureOperationsInput) => {
         insertElement: (element: SceneElement, parentId: string | undefined, index: number | undefined, label: string, at?: CanvasPlacement) => insert(element, parentId, index, label, at),
         remove,
         canRemove,
-        validateMove: (edit: Parameters<ScreenEditorController['validateMove']>[0]) => isSlotSection(edit.nodeId) ? StructureEditRejection.NodeLocked : validateStructureEdit(composition.roots, edit, adapter),
+        validateMove: (edit: Parameters<ScreenEditorController['validateMove']>[0]) => isSectionIn(composition.roots, edit.nodeId) ? StructureEditRejection.NodeLocked : validateStructureEdit(composition.roots, edit, adapter),
         insertComponent: (componentName: string, parentId: string | undefined, index: number | undefined, at?: CanvasPlacement) => insert(createExternalComponent(nextElementId(), componentName, componentName), parentId, index, 'Add', at, componentName),
         insertLayout: (item: Parameters<ScreenEditorController['insertLayout']>[0], parentId: string | undefined, index: number | undefined, at?: CanvasPlacement) => insert(createPanel(item, nextElementId(), item), parentId, index, 'Add layout', at, `layout:${item}`),
     };

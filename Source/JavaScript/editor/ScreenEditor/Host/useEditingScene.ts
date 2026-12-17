@@ -4,7 +4,7 @@
 import { useMemo } from 'react';
 import type { SceneElement } from '@cratis/scene.model';
 import type { EditingContext } from '@cratis/scene.engine';
-import { authoredRoot, editingScope } from '../Document/studioScreen';
+import { authoredRoot, editingScope, templateKindOf } from '../Document/studioScreen';
 import { computeDropRegions } from '../DropRegions/computeDropRegions';
 import { createSceneStructureAdapter } from '../Selection/sceneStructureAdapter';
 import { surfaceArrangementOfRoot } from '../Selection/surfaceArrangementOfRoot';
@@ -23,13 +23,14 @@ export const useEditingScene = (document: ScreenEditSession['document'], authori
     // A command form draws the command it names, by the slice id the editor stores, so the slices stand in as commands while the editor is open.
     useDesignTimeCommands(environment.stateChangeSlices, environment.registerDesignTimeCommands);
 
+    const kind = templateKindOf(document, authoringTemplate);
     const context = useMemo<EditingContext>(() => ({
         catalog: environment.runtime.catalog,
-        scope: editingScope(authoringTemplate, authoringTemplate !== undefined),
+        scope: editingScope(authoringTemplate, authoringTemplate !== undefined, kind),
         queryCandidates: [...environment.queryCandidates],
         // The catalogs are read after the first render; `iconsLoaded` rebuilds the context once they are in.
         iconCatalog: environment.runtime.icons,
-    }), [environment, authoringTemplate, iconsLoaded]);
+    }), [environment, authoringTemplate, kind, iconsLoaded]);
 
     const knownTemplates = useMemo(() => [...(environment.ownTemplates ?? []), ...environment.runtime.bundles.flatMap(bundle => bundle.screenTemplates ?? [])], [environment.ownTemplates, environment.runtime.bundles]);
     const knownLayouts = useMemo(() => environment.runtime.bundles.flatMap(bundle => bundle.layouts ?? []), [environment.runtime.bundles]);
@@ -45,5 +46,5 @@ export const useEditingScene = (document: ScreenEditSession['document'], authori
         () => computeDropRegions<SceneElement>(composition.roots, surfaceArrangementOfRoot(authored), adapter).filter(region => region.containerId !== null),
         [composition, authored, adapter]);
 
-    return { context, composition, ownershipOf, adapter, authored, dropRegions };
+    return { kind, context, composition, ownershipOf, adapter, authored, dropRegions };
 };

@@ -39,6 +39,12 @@ export function screenPresentationOf(screen: Pick<Screen, 'fits' | 'screenTempla
     return undefined;
 }
 
+// The frame a stored dialog template is drawn in when it is the subject being authored, or nothing when the document does not hold it.
+export function dialogTemplateFrameOf(document: Pick<SceneDocument, 'dialogTemplates'>, template: string): DialogFrameDescription | undefined {
+    const found = (document.dialogTemplates ?? []).find(candidate => candidate.name === template);
+    return found ? { presentation: DialogPresentation.Dialog, template: found.name, title: found.displayName ?? found.name } : undefined;
+}
+
 // The frame the authored screen of the document is drawn in, or nothing when it is a page.
 export function dialogFrameOf(document: SceneDocument, known: readonly DialogTemplate[] = [], pageTemplateNames: readonly string[] = [], opensOverPage = false): DialogFrameDescription | undefined {
     const screen = document.screens.find(candidate => candidate.name === screenName);

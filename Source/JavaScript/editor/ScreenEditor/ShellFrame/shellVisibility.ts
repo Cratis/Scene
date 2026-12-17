@@ -1,7 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import type { DialogTemplate, SceneDocument } from '@cratis/scene.model';
+import { EditingScopeKind, type DialogTemplate, type SceneDocument } from '@cratis/scene.model';
+import { templateKindOf } from '../Document/studioScreen';
 import { dialogFrameOf } from '../Templates/dialogPresentation';
 
 // What is being edited, as far as the shell is concerned.
@@ -24,7 +25,7 @@ export enum ShellSubject {
 
 export function shellSubjectOf(document: SceneDocument, authoringTemplate: string | undefined, shellName: string, knownDialogTemplates: readonly DialogTemplate[] = [], pageTemplateNames: readonly string[] = [], opensOverPage = false): ShellSubject {
     if (authoringTemplate === undefined) return dialogFrameOf(document, knownDialogTemplates, pageTemplateNames, opensOverPage) ? ShellSubject.DialogScreen : ShellSubject.Screen;
-    if ((document.dialogTemplates ?? []).some(template => template.name === authoringTemplate)) return ShellSubject.DialogTemplate;
+    if (templateKindOf(document, authoringTemplate) === EditingScopeKind.DialogTemplate) return ShellSubject.DialogTemplate;
     return authoringTemplate === shellName ? ShellSubject.TheShell : ShellSubject.ScreenTemplate;
 }
 
@@ -41,7 +42,7 @@ export const templateCanFrame = (subject: ShellSubject): boolean => subject === 
 
 // Whether there is a shell around the subject at all, which the toggle needs to be offered for. Not for the shell itself, and not for a dialog screen: the
 // popup opens over the application, and a remembered "show the shell" for pages must not put it in one.
-export const shellCanFrame = (subject: ShellSubject): boolean => subject !== ShellSubject.TheShell && subject !== ShellSubject.DialogScreen;
+export const shellCanFrame = (subject: ShellSubject): boolean => subject !== ShellSubject.TheShell && subject !== ShellSubject.DialogScreen && subject !== ShellSubject.DialogTemplate;
 
 export interface ShellPreferenceStorage {
     getItem(key: string): string | null;
