@@ -23,11 +23,14 @@ export interface CrashContext {
 export const crashReportIssuesUrl = 'https://github.com/Cratis/StudioIssues/issues/new';
 
 const redactions: readonly [RegExp, string][] = [
-    [/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, 'Bearer [redacted]'],
+    // Keep JSON values intact until this pass has seen their closing quotes.
+    [/("(?:access_?token|id_?token|refresh_?token|token|api_?key|secret|client_?secret|password|authorization|cookie|set-cookie)"[^\S\r\n\u2028\u2029]*:[^\S\r\n\u2028\u2029]*")(?:\\[^\r\n\u2028\u2029]|[^"\\\r\n\u2028\u2029])*(")/gi, '$1[redacted]$2'],
+    [/\bBearer[^\S\r\n\u2028\u2029]+[A-Za-z0-9._~+/=-]{8,}/gi, 'Bearer [redacted]'],
     [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/g, '[redacted-jwt]'],
-    [/\b(authorization|cookie|set-cookie|x-api-key|x-principal[\w-]*)\s*[:=]\s*[^\s,;]+(\s+[^\s,;]+)?/gi, '$1: [redacted]'],
+    // Indented header continuations belong to the cookie, but JavaScript stack frames do not.
+    [/\b(cookie|set-cookie)[^\S\r\n\u2028\u2029]*[:=][^\r\n\u2028\u2029]*(?:(?:\r\n|[\r\n\u2028\u2029])[ \t]+(?![ \t]|at[ \t])[^\r\n\u2028\u2029]*)*/gi, '$1: [redacted]'],
+    [/\b(authorization|x-api-key|x-principal[\w-]*)[^\S\r\n\u2028\u2029]*[:=][^\S\r\n\u2028\u2029]*[^\s,;]+(?:[^\S\r\n\u2028\u2029]+[^\s,;]+)?/gi, '$1: [redacted]'],
     [/([?&;\s"'](?:access_?token|id_?token|refresh_?token|token|api_?key|apikey|key|secret|client_?secret|password|passwd|pwd|sig|signature|code)=)[^&\s"'#]+/gi, '$1[redacted]'],
-    [/("(?:access_?token|id_?token|refresh_?token|token|api_?key|secret|client_?secret|password|authorization)"\s*:\s*")[^"]*(")/gi, '$1[redacted]$2'],
     [/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b/g, '[redacted-key]'],
 ];
 
@@ -140,18 +143,28 @@ export function configureCrashReportLinks(builder: CrashReportLinkBuilder): void
     linkBuilder = builder;
 }
 
+// In Unicode mode, the class matches lone surrogates, not the halves of valid pairs.
+const wellFormed = (text: string): string => text.replace(/[\uD800-\uDFFF]/gu, '\uFFFD');
+
+// Shortens after redaction, and never between the two halves of a surrogate pair.
+function shorten(text: string, limit: number): string {
+    if (text.length <= limit) return text;
+    const last = text.charCodeAt(limit - 1);
+    return text.slice(0, last >= 0xd800 && last <= 0xdbff ? limit - 1 : limit);
+}
+
 // What a report says - title, short summary and the full redacted technical detail.
 export function crashReportRequest(error: unknown, context: CrashContext, componentStack?: string | null): CrashReportRequest {
     const failure = error instanceof Error ? error : new Error(String(error));
     const component = context.component ?? componentOfStack(componentStack);
-    const title = redactSecrets(`${context.surface} crashed: ${failure.message}`.replace(/\s+/g, ' ').slice(0, 120));
-    const summary = redactSecrets([
+    const title = shorten(wellFormed(redactSecrets(`${context.surface} crashed: ${failure.message}`).replace(/\s+/g, ' ')), 120);
+    const summary = wellFormed(redactSecrets([
         `${context.surface} stopped with an error.`,
         ...(component ? [`Component: ${component}`] : []),
         ...(context.template ? [`Template: ${context.template}`] : []),
         ...(context.screen ? [`Screen: ${context.screen}`] : []),
         `Error: ${failure.message}`,
-    ].join('\n'));
+    ].join('\n')));
     return { title, summary, details: describeCrash(error, context, componentStack) };
 }
 
