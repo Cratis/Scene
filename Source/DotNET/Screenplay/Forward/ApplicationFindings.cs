@@ -32,7 +32,7 @@ public static class ApplicationFindings
         }
 
         var slots = application.Layouts.SelectMany(layout => layout.Slots.Select(slot => slot.Name)).Distinct(StringComparer.Ordinal).ToList();
-        foreach (var diagnostic in NavigationOutletDiagnostics.Diagnose(index, application.Navigation, slots))
+        foreach (var diagnostic in NavigationOutletDiagnostics.Diagnose(index, application.Navigation, slots, application.Screens))
         {
             yield return new ConversionFinding(ConversionFindingKind.NavigationInvalid, diagnostic.Entry ?? string.Empty, $"{diagnostic.Code}: {diagnostic.Message}");
         }

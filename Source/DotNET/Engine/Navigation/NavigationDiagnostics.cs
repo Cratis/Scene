@@ -49,7 +49,7 @@ public static class NavigationDiagnostics
 
         if (graph.Structure is not null && graph.Navigation is not null)
         {
-            diagnostics.AddRange(NavigationOutletDiagnostics.Diagnose(new ApplicationStructureIndex(graph.Structure), graph.Navigation, graph.Slots));
+            diagnostics.AddRange(NavigationOutletDiagnostics.Diagnose(new ApplicationStructureIndex(graph.Structure), graph.Navigation, graph.Slots, graph.Screens));
         }
 
         return diagnostics;
