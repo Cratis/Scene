@@ -29,6 +29,9 @@ describe('when previewing the form page with both input libraries loaded', () =>
         fireEvent.focus(price);
         fireEvent.change(price, { target: { value: '1299' } });
         fireEvent.blur(price);
-        price.value.should.contain('$').and.contain('1,299');
+        // PrimeReact formats in the runner's locale, so the expectation is formatted the same way.
+        const symbol = new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).formatToParts(1299).find(part => part.type === 'currency')!.value;
+        const amount = new Intl.NumberFormat(undefined, { maximumFractionDigits: 0 }).format(1299);
+        price.value.should.contain(symbol).and.contain(amount);
     });
 });
