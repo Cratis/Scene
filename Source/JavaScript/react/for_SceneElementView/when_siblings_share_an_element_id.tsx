@@ -49,8 +49,7 @@ describe('when siblings share an element id', () => {
     });
 
     it('should render both elements', () => {
-        expect(screen.getByText('From the template')).to.exist;
-        expect(screen.getByText('From the screen')).to.exist;
+        screen.queryAllByText(/^From the (template|screen)$/).map(element => element.textContent).should.deep.equal(['From the template', 'From the screen']);
     });
 
     it('should render them in order', () => {
