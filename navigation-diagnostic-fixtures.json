@@ -195,6 +195,14 @@
         {"code": "incompatibleSlot", "entry": "ext", "message": "Destination 'ext' opens an external target but names slot 'content'; only slot destinations render in slots."},
         {"code": "unavailableTarget", "entry": "#4", "message": "Destination '#4' names no screen, stable identity, route or dialog."}
       ]
+    },
+    {
+      "name": "screen targets that are not a page or are ambiguous within their feature",
+      "graph": {"entries":[],"structure":{"modules":[{"id":"sales","name":"Sales","features":[{"id":"orders","name":"Orders","features":[],"slices":[]}]}]},"screens":[{"name":"OrderDialog","layout":"AppShell","slotContent":{},"forms":[],"contributions":[],"path":["sales","orders"],"fits":["dialog"]},{"name":"OrderSummary","layout":"AppShell","slotContent":{},"forms":[],"contributions":[],"path":["sales","orders"],"fits":["page"]},{"name":"OrderSummary","layout":"AppShell","slotContent":{},"forms":[],"contributions":[],"path":["sales","orders"],"fits":["dialog"]}],"navigation":{"application":{"outlets":[{"name":"sidebar","kind":"navigation","defaults":[{"kind":"navigation","id":"dialog","title":"Dialog","target":{"module":"sales","feature":"orders","screen":"OrderDialog"}},{"kind":"navigation","id":"ambiguous","title":"Ambiguous","target":{"module":"sales","feature":"orders","screen":"OrderSummary"}}]}]},"modules":[]}},
+      "expectedDiagnostics": [
+        {"code": "navTargetNotPage", "entry": "application:sidebar:dialog", "message": "Navigation item 'dialog' targets screen 'OrderDialog' in feature 'sales.orders', which does not fit a page."},
+        {"code": "navTargetAmbiguous", "entry": "application:sidebar:ambiguous", "message": "Navigation item 'ambiguous' targets screen 'OrderSummary', which is ambiguous in feature 'sales.orders'."}
+      ]
     }
   ]
 }

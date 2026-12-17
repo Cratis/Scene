@@ -16,4 +16,7 @@ export interface ResolvedNavigationTarget {
      * feature. Absent when the module or feature does not exist, or the module has no features.
      */
     resolvedFeature?: string;
+
+    /** The screen the item explicitly names, absent for the feature's default screen. */
+    screen?: string;
 }
