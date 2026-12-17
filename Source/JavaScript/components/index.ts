@@ -9,6 +9,7 @@ export * from './forms';
 export * from './dialogs';
 export * from './common';
 export * from './display';
+export * from './inputs';
 export * from './editors';
 export * from './toolbar';
 export * from './cratisComponents';

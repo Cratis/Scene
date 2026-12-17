@@ -3,7 +3,7 @@
 
 import { Dropdown } from '@cratis/components/Dropdown';
 import { RegisteredComponentProps } from '@cratis/scene.react';
-import { booleanProperty, objectArrayProperty, stringProperty } from '../properties';
+import { arrayProperty, booleanProperty, stringProperty } from '../properties';
 
 /**
  * The `Cratis.Components:dropdown` component - `Dropdown` from `@cratis/components/Dropdown`.
@@ -19,15 +19,20 @@ import { booleanProperty, objectArrayProperty, stringProperty } from '../propert
  * `.Portal`, `.Popup`, `.List`, `.Option`) and would have to be assembled here, in an adapter whose whole
  * input is a property bag.
  *
+ * Options may be records or plain strings and numbers: `optionLabel` / `optionValue` default to `label` /
+ * `value` only when the first option is a record, so a primitive option is shown and chosen as itself.
+ *
  * This is the standalone dropdown, not the command-form one: it takes its options from the screen and is
  * not bound to a command property. Use `dropdownField` inside a `commandForm`.
  */
 export function SceneDropdown({ element }: RegisteredComponentProps) {
+    const options = arrayProperty(element.properties, 'options') ?? [];
+    const records = typeof options[0] === 'object' && options[0] !== null;
     return (
         <Dropdown
-            options={objectArrayProperty(element.properties, 'options') ?? []}
-            optionLabel={stringProperty(element.properties, 'optionLabel') ?? 'label'}
-            optionValue={stringProperty(element.properties, 'optionValue') ?? 'value'}
+            options={options}
+            optionLabel={stringProperty(element.properties, 'optionLabel') ?? (records ? 'label' : undefined)}
+            optionValue={stringProperty(element.properties, 'optionValue') ?? (records ? 'value' : undefined)}
             placeholder={stringProperty(element.properties, 'placeholder')}
             disabled={booleanProperty(element.properties, 'disabled')}
             showClear={booleanProperty(element.properties, 'showClear')}

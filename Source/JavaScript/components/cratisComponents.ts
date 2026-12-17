@@ -23,6 +23,7 @@ import {
 import { SceneBusyIndicatorDialog, SceneCommandDialog, SceneConfirmationDialog, SceneDialog, SceneStepperCommandDialog } from './dialogs';
 import { SceneDropdown, SceneErrorBoundary, SceneIcon, SceneTooltip } from './common';
 import { SceneFilterPanel, SceneObjectContentEditor, SceneObjectNavigationalBar, SceneSchemaEditor, SceneTimeMachine } from './editors';
+import { SceneCalendar, SceneCheckbox, SceneInputNumber, SceneInputText, SceneInputTextarea } from './inputs';
 import { SceneAvatar, SceneMessage, SceneProgressBar, SceneTag } from './display';
 import { SceneToolbar, SceneToolbarButton, SceneToolbarGroup, SceneToolbarSeparator } from './toolbar';
 
@@ -84,6 +85,11 @@ export const cratisComponents: ComponentRegistry = {
 
     [componentRegistryKey(cratisComponentsPackageName, 'tag')]: SceneTag,
     [componentRegistryKey(cratisComponentsPackageName, 'avatar')]: SceneAvatar,
+    [componentRegistryKey(cratisComponentsPackageName, 'inputText')]: SceneInputText,
+    [componentRegistryKey(cratisComponentsPackageName, 'inputTextarea')]: SceneInputTextarea,
+    [componentRegistryKey(cratisComponentsPackageName, 'checkbox')]: SceneCheckbox,
+    [componentRegistryKey(cratisComponentsPackageName, 'inputNumber')]: SceneInputNumber,
+    [componentRegistryKey(cratisComponentsPackageName, 'calendar')]: SceneCalendar,
     [componentRegistryKey(cratisComponentsPackageName, 'message')]: SceneMessage,
     [componentRegistryKey(cratisComponentsPackageName, 'progressBar')]: SceneProgressBar,
 
