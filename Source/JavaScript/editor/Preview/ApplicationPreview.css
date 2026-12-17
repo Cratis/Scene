@@ -39,8 +39,16 @@
     min-height: 0;
 }
 
-.studio-preview__stage .scene-preview-host > [data-scene-slot='primary'] > * {
+.studio-preview__stage .scene-preview-host > [data-scene-slot='primary'] > *,
+.studio-preview__stage .scene-root-canvas > * {
     flex: 1 0 auto;
+}
+
+/* An own root template's canvas is sized to the stage, not to the browser window (its full-window `100vh` would add scrolling to a short screen). */
+.studio-preview__stage .scene-root-canvas {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
 }
 
 .studio-preview__status {
