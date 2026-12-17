@@ -203,7 +203,13 @@ public static class NavigationOutletDiagnostics
         }
     }
 
-    // An adopted screen's executable feature belongs to its owning slice, not its declaration path.
+    /// <summary>
+    /// Decides whether a screen belongs to a feature. An adopted screen's executable feature belongs to its owning slice, not its declaration path.
+    /// </summary>
+    /// <param name="screen">The screen.</param>
+    /// <param name="feature">The feature's full name.</param>
+    /// <param name="path">The feature's declaration path.</param>
+    /// <returns>True when the screen belongs to the feature.</returns>
     static bool IsInFeature(Screen screen, string feature, string[] path) =>
         screen.Owner is { } owner
             ? owner.LastIndexOf('.') == feature.Length && owner.StartsWith(feature, StringComparison.Ordinal)
