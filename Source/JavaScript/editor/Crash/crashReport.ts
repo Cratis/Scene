@@ -25,6 +25,7 @@ export const crashReportIssuesUrl = 'https://github.com/Cratis/StudioIssues/issu
 const redactions: readonly [RegExp, string][] = [
     [/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, 'Bearer [redacted]'],
     [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/g, '[redacted-jwt]'],
+    [/\b(cookie|set-cookie)\s*[:=][^\r\n]*/gi, '$1: [redacted]'],
     [/\b(authorization|cookie|set-cookie|x-api-key|x-principal[\w-]*)\s*[:=]\s*[^\s,;]+(\s+[^\s,;]+)?/gi, '$1: [redacted]'],
     [/([?&;\s"'](?:access_?token|id_?token|refresh_?token|token|api_?key|apikey|key|secret|client_?secret|password|passwd|pwd|sig|signature|code)=)[^&\s"'#]+/gi, '$1[redacted]'],
     [/("(?:access_?token|id_?token|refresh_?token|token|api_?key|secret|client_?secret|password|authorization)"\s*:\s*")[^"]*(")/gi, '$1[redacted]$2'],
@@ -140,11 +141,18 @@ export function configureCrashReportLinks(builder: CrashReportLinkBuilder): void
     linkBuilder = builder;
 }
 
+// Shortens after redaction, and never between the two halves of a surrogate pair.
+function shorten(text: string, limit: number): string {
+    if (text.length <= limit) return text;
+    const last = text.charCodeAt(limit - 1);
+    return text.slice(0, last >= 0xd800 && last <= 0xdbff ? limit - 1 : limit);
+}
+
 // What a report says - title, short summary and the full redacted technical detail.
 export function crashReportRequest(error: unknown, context: CrashContext, componentStack?: string | null): CrashReportRequest {
     const failure = error instanceof Error ? error : new Error(String(error));
     const component = context.component ?? componentOfStack(componentStack);
-    const title = redactSecrets(`${context.surface} crashed: ${failure.message}`.replace(/\s+/g, ' ').slice(0, 120));
+    const title = shorten(redactSecrets(`${context.surface} crashed: ${failure.message}`).replace(/\s+/g, ' '), 120);
     const summary = redactSecrets([
         `${context.surface} stopped with an error.`,
         ...(component ? [`Component: ${component}`] : []),
