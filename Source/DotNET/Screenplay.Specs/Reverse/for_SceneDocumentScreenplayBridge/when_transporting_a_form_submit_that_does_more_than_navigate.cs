@@ -28,6 +28,6 @@ public class when_transporting_a_form_submit_that_does_more_than_navigate : give
 
     void Because() => Transport((Guid.NewGuid().ToString(), "Admin", Document));
 
-    [Fact] void should_warn_that_the_submit_does_not_travel() => string.Join("\n", _warnings).ShouldContain("onSubmit");
+    [Fact] void should_warn_that_the_submit_does_not_travel() => string.Join('\n', _warnings).ShouldContain("onSubmit");
     [Fact] void should_not_write_an_on_submit_line() => _source.ShouldNotContain("on submit");
 }
