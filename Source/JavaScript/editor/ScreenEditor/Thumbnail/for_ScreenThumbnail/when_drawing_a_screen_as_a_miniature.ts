@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import axe from 'axe-core';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { corePackage } from '@cratis/scene.react';
@@ -59,4 +60,21 @@ describe('when pressing the miniature', () => {
         markup.startsWith('<div').should.be.true;
     });
     it('should be a picture with no handler', () => draw(document()).should.include('role="img"'));
+});
+
+describe('when drawing a miniature without a title', () => {
+    it('should name the picture after the screen', () => draw(document()).should.include('role="img" aria-label="Screen"'));
+    it('should name the picture with a default when the document holds no screen', () => draw({ ...document(), screens: [] }).should.include('aria-label="Screen preview"'));
+    it('should prefer the title when one is given', () => draw(document(), { title: 'Orders' }).should.include('role="img" aria-label="Orders"'));
+    it('should leave the picture without a role-img-alt violation', async () => {
+        const host = globalThis.document.createElement('div');
+        host.innerHTML = draw({ ...document(), screens: [] });
+        globalThis.document.body.append(host);
+        try {
+            const result = await axe.run(host, { runOnly: { type: 'rule', values: ['role-img-alt'] } });
+            result.violations.map(violation => violation.id).should.deep.equal([]);
+        } finally {
+            host.remove();
+        }
+    });
 });

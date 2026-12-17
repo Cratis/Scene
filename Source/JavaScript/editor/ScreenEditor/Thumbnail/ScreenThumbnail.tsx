@@ -17,6 +17,9 @@ import './ScreenThumbnail.css';
 // The three lights of a window's title bar. They are drawn here, not borrowed from the board's older miniature, so the editor's package stands alone.
 const trafficLights = ['#f66', '#fa0', '#3c3'] as const;
 
+// What a picture with no title is called for assistive technology: it always has a name, the screen's own when it has one.
+const defaultLabel = 'Screen preview';
+
 const noBinding: BindingResolver = () => undefined;
 
 // The height of the miniature's own title bar, which does not scale with the screen, so its traffic lights stay legible.
@@ -93,5 +96,5 @@ export const ScreenThumbnail = ({ document, runtime, windowSize, width, title, o
 
     return onClick
         ? <div ref={frame as never} role='button' tabIndex={0} className='screen-thumbnail screen-thumbnail--clickable' style={style} title={openTitle} aria-label={openTitle} onClick={onClick} onKeyDown={press}>{content}</div>
-        : <div ref={frame as never} className='screen-thumbnail' style={style} role='img' aria-label={title}>{content}</div>;
+        : <div ref={frame as never} className='screen-thumbnail' style={style} role='img' aria-label={title || document.screens[0]?.name || defaultLabel}>{content}</div>;
 };
