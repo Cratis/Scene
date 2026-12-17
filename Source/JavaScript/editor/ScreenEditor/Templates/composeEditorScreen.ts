@@ -5,7 +5,7 @@ import { EditingScopeKind, SceneNodeKind, type Panel, type SceneDocument, type S
 import { resolveTemplateChain } from '@cratis/scene.engine';
 import { LayoutItem } from '../Layouts/LayoutItem';
 import { createPanel } from '../Document/createPanel';
-import { contentSlot, editingScope, screenName } from '../Document/studioScreen';
+import { contentSlot, editingScope, screenName, templateKindOf } from '../Document/studioScreen';
 import { formStandIns, nativeStandIns, type FormStandInSource, type NativeEntry } from './nativeStandIns';
 import { dialogActionsChrome } from './dialogActionsChrome';
 import { needsSlotSections, slotSectionsOf } from './slotSections';
@@ -48,20 +48,21 @@ export interface EditorCompositionOptions {
 export function composeEditorScreen(document: SceneDocument, authoredTemplate?: string, options?: EditorCompositionOptions): EditorComposition {
     const screen = document.screens.find(candidate => candidate.name === screenName);
     const scope = authoredTemplate !== undefined
-        ? editingScope(authoredTemplate, true)
+        ? editingScope(authoredTemplate, true, templateKindOf(document, authoredTemplate))
         : editingScope(undefined);
 
     const chain = resolveTemplateChain(document, scope);
-    const templates = chain.levels.filter(level => level.kind === SceneNodeKind.ScreenTemplate).map(level => level.owner);
+    const templates = chain.levels.filter(level => level.kind === SceneNodeKind.ScreenTemplate || level.kind === SceneNodeKind.DialogTemplate).map(level => level.owner);
 
     const roots: SceneElement[] = [];
     let entry: string | undefined;
     for (const name of templates) {
-        const template = document.screenTemplates.find(candidate => candidate.name === name);
+        const template = document.screenTemplates.find(candidate => candidate.name === name) ?? (document.dialogTemplates ?? []).find(candidate => candidate.name === name);
         if (!template) continue;
 
         // The template being authored that declares slots of its own is drawn slot by slot, in its arrangement, so it opens as the shape it is.
-        if (name === authoredTemplate && needsSlotSections(template)) {
+        // A dialog template is always drawn that way, so even one that holds only a content slot has a place to drop into.
+        if (name === authoredTemplate && (needsSlotSections(template) || scope.kind === EditingScopeKind.DialogTemplate)) {
             const sections = slotSectionsOf(template);
             roots.push(...sections.elements);
             entry = sections.entry;

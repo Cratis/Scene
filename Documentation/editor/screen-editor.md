@@ -188,6 +188,8 @@ A template is known to its Scene document by its id, not its display name, so re
 
 Leaving the template editor waits for the save and stays when it fails, with a message; the edit is still there to try again. A save of the same document that is already being saved is not repeated.
 
+A dialog template opens the same way, through `authoringTemplate` (a screen template wins when both kinds hold the name). It is drawn in its dialog frame, slot by slot, each slot a place to drop into, and what is dropped, moved or removed there is stored in that slot of the dialog template. The application's shell is not offered around it.
+
 A new screen seeded from a template copies the template's content from its document when it has one, and from the projection otherwise. What the template exposes stays with the template.
 
 ## Data binding

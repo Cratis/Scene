@@ -66,14 +66,14 @@ export function useScreenEditor(opened: OpenedSubject, authoringTemplate: string
     }, []);
     const setMeasurer = useCallback((measure: ElementMeasurer | undefined) => { measurer.current = measure; }, []);
 
-    const { context, composition, ownershipOf, adapter, authored, dropRegions } = useEditingScene(session.document, authoringTemplate, environment, opened.opensOverPage);
+    const { kind: authoringKind, context, composition, ownershipOf, adapter, authored, dropRegions } = useEditingScene(session.document, authoringTemplate, environment, opened.opensOverPage);
     const selection = selectedId ? findSceneElement(composition.roots, selectedId) : undefined;
     const inspection = useMemo(
         () => selectedId ? inspect(composition.chrome.some(element => element.id === selectedId) ? documentWithChrome(session.document, composition.chrome) : session.document, elementNodeId(selectedId), context) : undefined,
         [session.document, composition, selectedId, context]);
 
     const { tryApply, apply, applyAll } = useEditApplication(cell, commit, context);
-    const operations = useStructureOperations({ cell, composition, authored, adapter, authoringTemplate, measureBox, tryApply, applyAll, setSelectedId, onInserted });
+    const operations = useStructureOperations({ cell, composition, authored, adapter, authoringTemplate, authoringKind, measureBox, tryApply, applyAll, setSelectedId, onInserted });
     const documentSetters = useDocumentSetters(commit, environment);
     const navigationEditing = useNavigationEditing(session.document, cell, commit, environment);
 

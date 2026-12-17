@@ -1,8 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { GridUnitType, type FlowNode, type Panel, type SceneElement, type ScreenTemplate } from '@cratis/scene.model';
-import { screenTemplateNodeId, slotNodeId } from '@cratis/scene.engine';
+import { EditingScopeKind, GridUnitType, type FlowNode, type Panel, type SceneElement, type ScreenTemplate } from '@cratis/scene.model';
+import { dialogTemplateNodeId, screenTemplateNodeId, slotNodeId } from '@cratis/scene.engine';
 import { LayoutItem } from '../Layouts/LayoutItem';
 import { createExternalComponent } from '../Document/createExternalComponent';
 import { createPanel } from '../Document/createPanel';
@@ -44,9 +44,9 @@ export const slotOfSection = (id: string): string => id.slice(slotSectionPrefix.
 export const needsSlotSections = (template: ScreenTemplate): boolean => template.slots.some(slot => slot.name !== contentSlot);
 
 // The node a drop into a section inserts at: the slot of the template being authored. Anything else is an element of the document.
-export function slotTargetOf(parentId: string, authoredTemplate: string | undefined): string | undefined {
+export function slotTargetOf(parentId: string, authoredTemplate: string | undefined, kind: EditingScopeKind.ScreenTemplate | EditingScopeKind.DialogTemplate = EditingScopeKind.ScreenTemplate): string | undefined {
     return authoredTemplate !== undefined && isSlotSection(parentId)
-        ? slotNodeId(screenTemplateNodeId(authoredTemplate), slotOfSection(parentId))
+        ? slotNodeId(kind === EditingScopeKind.DialogTemplate ? dialogTemplateNodeId(authoredTemplate) : screenTemplateNodeId(authoredTemplate), slotOfSection(parentId))
         : undefined;
 }
 

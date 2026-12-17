@@ -3,7 +3,7 @@
 
 import type { SceneDocument } from '@cratis/scene.model';
 import { upgradeSlotShape } from '@cratis/scene.engine';
-import { screenName } from './studioScreen';
+import { screenName, templateKindOf } from './studioScreen';
 
 export enum SceneDocumentProblem {
     NotJson = 'notJson',
@@ -43,7 +43,7 @@ export function readSceneDocument(stored: unknown, authoringTemplate?: string, s
     const upgrade = upgradeSlotShape(candidate);
     const document = (upgrade.changed ? upgrade.document : candidate) as unknown as SceneDocument;
     if (authoringTemplate !== undefined) {
-        return document.screenTemplates.some(template => template.name === authoringTemplate)
+        return templateKindOf(document, authoringTemplate) !== undefined
             ? { readable: true, document }
             : { readable: false, problem: SceneDocumentProblem.MissingTemplate };
     }

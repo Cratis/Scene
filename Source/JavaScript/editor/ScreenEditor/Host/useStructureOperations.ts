@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useCallback, useRef } from 'react';
-import type { SceneEdit, SceneElement } from '@cratis/scene.model';
+import type { EditingScopeKind, SceneEdit, SceneElement } from '@cratis/scene.model';
 import { isCanvas } from '@cratis/scene.engine';
 import { isRemovable, selectionAfterRemoval } from '../Structure/removal';
 import { createExternalComponent } from '../Document/createExternalComponent';
@@ -39,6 +39,7 @@ export interface StructureOperationsInput {
     authored: { id?: string } | undefined;
     adapter: StructureTreeAdapter<SceneElement>;
     authoringTemplate: string | undefined;
+    authoringKind?: EditingScopeKind.ScreenTemplate | EditingScopeKind.DialogTemplate;
     measureBox: BoxMeasure;
     tryApply: (edit: SceneEdit, label: string) => Applied;
     applyAll: (edits: SceneEdit[], label: string) => Applied;
@@ -48,7 +49,7 @@ export interface StructureOperationsInput {
 
 // Each operation is held to the structure rules and applied as one Scene edit.
 export const useStructureOperations = (input: StructureOperationsInput) => {
-    const { cell, composition, authored, adapter, authoringTemplate, measureBox, tryApply, applyAll, setSelectedId, onInserted } = input;
+    const { cell, composition, authored, adapter, authoringTemplate, authoringKind, measureBox, tryApply, applyAll, setSelectedId, onInserted } = input;
 
     const target = useCallback((parentId: string | undefined, index: number | undefined) => {
         const parent = parentId ?? authored?.id ?? composition.entry;
@@ -68,11 +69,11 @@ export const useStructureOperations = (input: StructureOperationsInput) => {
         const onCanvas = !!parent && isCanvas(parent as never);
         const placed = onCanvas ? placeOnCanvas(element, at ?? placementBelow(boxesOn(parent, measureBox))) : element;
         // Selection follows the new element only when it went in; a refused insert leaves the selection where it was.
-        if (tryApply(toInsertNodeEdit(place.parent, place.index, placed, authoringTemplate), label).applied) {
+        if (tryApply(toInsertNodeEdit(place.parent, place.index, placed, authoringTemplate, authoringKind), label).applied) {
             setSelectedId((element as { id: string }).id);
             if (key) inserted.current?.(key);
         }
-    }, [tryApply, target, authoringTemplate, measureBox, cell, setSelectedId]);
+    }, [tryApply, target, authoringTemplate, authoringKind, measureBox, cell, setSelectedId]);
 
     const move = useCallback((edit: MoveEdit, at?: CanvasPlacement) => {
         // The sections a template's slots are drawn in are places, not things: they are not moved.
@@ -84,10 +85,10 @@ export const useStructureOperations = (input: StructureOperationsInput) => {
 
         if (canvasEdits) return applyAll(canvasEdits, 'Move').applied ? undefined : StructureEditRejection.NodeLocked;
 
-        const sceneEdit = toMoveNodeEdit(edit, authoringTemplate);
+        const sceneEdit = toMoveNodeEdit(edit, authoringTemplate, authoringKind);
         if (!sceneEdit) return StructureEditRejection.TargetNotContainer;
         return tryApply(sceneEdit, 'Move').applied ? undefined : StructureEditRejection.NodeLocked;
-    }, [composition, adapter, tryApply, applyAll, authoringTemplate, measureBox]);
+    }, [composition, adapter, tryApply, applyAll, authoringTemplate, authoringKind, measureBox]);
 
     const canRemove = (elementId: string) => !isSlotSection(elementId) && isRemovable(composition.roots, elementId, adapter);
 

@@ -3,12 +3,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DestinationReference, SceneDocument } from '@cratis/scene.model';
-import { dialogFrameOf, type DialogFrameDescription } from '../Templates/dialogPresentation';
+import { dialogFrameOf, dialogTemplateFrameOf, type DialogFrameDescription } from '../Templates/dialogPresentation';
 import { blueprintDialogTemplatesOf, pageTemplateNamesOf } from '../Templates/displayedFits';
 import type { ScreenEditorRuntime } from '../Runtime/screenEditorRuntime';
 import { composeShellFrame, effectiveShellFor, type ShellFrame } from './frameInShell';
 import { canPeek, peekNameOf } from './peekOfDestination';
-import { createShellPreference, shellCanFrame, shellShownByDefault, shellSubjectOf, templateCanFrame, templateShownByDefault, type ShellPreference } from './shellVisibility';
+import { createShellPreference, shellCanFrame, shellShownByDefault, shellSubjectOf, ShellSubject, templateCanFrame, templateShownByDefault, type ShellPreference } from './shellVisibility';
 
 // What the screen editor's window and surface share about the application's shell.
 export interface ShellState {
@@ -46,7 +46,9 @@ export function useShellFrame(document: SceneDocument, runtime: ScreenEditorRunt
     const knownDialogTemplates = useMemo(() => blueprintDialogTemplatesOf(runtime.bundles), [runtime.bundles]);
     const pageTemplateNames = useMemo(() => pageTemplateNamesOf(undefined, runtime.bundles), [runtime.bundles]);
     const subject = shellSubjectOf(document, authoringTemplate, name, knownDialogTemplates, pageTemplateNames, opensOverPage);
-    const dialog = useMemo(() => authoringTemplate === undefined ? dialogFrameOf(document, knownDialogTemplates, pageTemplateNames, opensOverPage) : undefined, [authoringTemplate, document, knownDialogTemplates, pageTemplateNames, opensOverPage]);
+    const dialog = useMemo(() => authoringTemplate === undefined
+        ? dialogFrameOf(document, knownDialogTemplates, pageTemplateNames, opensOverPage)
+        : subject === ShellSubject.DialogTemplate ? dialogTemplateFrameOf(document, authoringTemplate) : undefined, [authoringTemplate, subject, document, knownDialogTemplates, pageTemplateNames, opensOverPage]);
     const [chosen, setChosen] = useState<boolean | undefined>(() => preference.read(subject));
     const [chosenTemplate, setChosenTemplate] = useState<boolean | undefined>(() => preference.readTemplate(subject));
     const [peeking, setPeeking] = useState<DestinationReference>();
