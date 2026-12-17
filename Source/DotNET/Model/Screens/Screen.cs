@@ -44,6 +44,12 @@ public record Screen(
     public IReadOnlyList<Behavior> Behaviors { get; init; } = [];
 
     /// <summary>
+    /// Gets where the screen's heading and breadcrumb title come from: a property of a query the screen already loads.
+    /// <see langword="null"/> when the screen's name is its title.
+    /// </summary>
+    public ScreenTitleBinding? TitleFrom { get; init; }
+
+    /// <summary>
     /// Gets the items the screen contributes to outlets (<c language="csharp">contribute to &lt;outlet&gt;</c>), such as navigation items for the
     /// <c language="csharp">Navigation</c> outlet of navigation. <see langword="null"/> when it contributes none.
     /// </summary>
