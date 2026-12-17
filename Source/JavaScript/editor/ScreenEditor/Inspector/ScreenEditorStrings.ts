@@ -230,6 +230,10 @@ export interface ScreenEditorStrings {
             unnamed: string;
             newTemplateName: string;
             removeBlocked: string;
+
+            // The dialog template being authored: its heading, and the label of its display name field.
+            authoringLabel: string;
+            displayNameField: string;
         };
         commandForm: {
             label: string;

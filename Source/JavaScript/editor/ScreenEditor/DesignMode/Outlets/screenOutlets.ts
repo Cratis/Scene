@@ -104,9 +104,10 @@ export function useScreenOutlets(controller: ScreenEditorController, environment
     const layouts = useMemo(() => environment.runtime.bundles.flatMap(bundle => bundle.layouts ?? []), [environment.runtime.bundles]);
     const screens = useMemo(() => environment.destinations.map(destination => ({ id: destination.id, label: destination.label })), [environment.destinations]);
     const editingScreen = context.scope.kind === EditingScopeKind.Screen;
+    const authoredDialog = context.scope.kind === EditingScopeKind.DialogTemplate ? (document.dialogTemplates ?? []).find(candidate => candidate.name === context.scope.name) : undefined;
     const dialogTemplate = useMemo(
-        () => editingScreen && showsDialogActions(document, templates, layouts, controller.opensOverPage, blueprintDialogTemplatesOf(environment.runtime.bundles)) ? dialogTemplateOf(document, blueprintDialogTemplatesOf(environment.runtime.bundles)) : undefined,
-        [document, editingScreen, templates, layouts, environment.runtime.bundles, controller.opensOverPage]);
+        () => authoredDialog ?? (editingScreen && showsDialogActions(document, templates, layouts, controller.opensOverPage, blueprintDialogTemplatesOf(environment.runtime.bundles)) ? dialogTemplateOf(document, blueprintDialogTemplatesOf(environment.runtime.bundles)) : undefined),
+        [document, authoredDialog, editingScreen, templates, layouts, environment.runtime.bundles, controller.opensOverPage]);
     return useMemo(() => screenOutletsOf({
         document, catalog: context.catalog, templates, layouts, ...(dialogTemplate ? { dialogTemplate } : {}), queries: environment.queryCandidates, slices: environment.stateChangeSlices, screens, strings,
         ...(path ? { path } : {}),
