@@ -27,7 +27,8 @@ export function Sidebar({ element, slots }: RegisteredComponentProps) {
     const { effectiveMode, config, toggleSidebarAnchor } = useLayoutConfig();
     const hasRegion = useHasRegionNavigation();
     const title = readString(element, 'title');
-    const isPinnable = isPointerRevealMode(effectiveMode);
+    const region = readString(element, 'navigationRegion', NavigationRegionKind.Sidebar);
+    const isPinnable = readBoolean(element, 'showToggle', true) && isPointerRevealMode(effectiveMode);
 
     return (
         <>
@@ -46,7 +47,7 @@ export function Sidebar({ element, slots }: RegisteredComponentProps) {
                         onClick={toggleSidebarAnchor} />
                 )}
             </div>
-            {slots.content?.length ? slots.content : hasRegion && readBoolean(element, 'regionNavigation', true) ? <RegionNavigation region={NavigationRegionKind.Sidebar} label='Sidebar' /> : null}
+            {slots.content?.length ? slots.content : hasRegion && readBoolean(element, 'regionNavigation', true) ? <RegionNavigation region={region} /> : null}
         </>
     );
 }

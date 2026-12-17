@@ -108,9 +108,9 @@ public static class EffectiveNavigation
         var feature = item.Target?.Feature;
         if (!string.IsNullOrEmpty(feature))
         {
-            return new(module, feature, index.FindFeature($"{module}.{feature}") is null ? null : $"{module}.{feature}");
+            return new(module, feature, index.FindFeature($"{module}.{feature}") is null ? null : $"{module}.{feature}") { Screen = item.Target?.Screen };
         }
 
-        return new(module, null, index.FirstFeatureId(module));
+        return new(module, null, index.FirstFeatureId(module)) { Screen = item.Target?.Screen };
     }
 }

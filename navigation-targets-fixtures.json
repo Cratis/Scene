@@ -1,5 +1,5 @@
 {
-  "description": "Shared navigation target resolution corpus asserted by both the C# engine (Engine.Specs/for_EffectiveNavigation) and the TypeScript engine (engine/for_effectiveNavigation): a module target resolves to the module's first feature, a feature target to that feature, and targets that lead nowhere or out of the owning module are diagnosed. Same format as navigation-inheritance-fixtures.json.",
+  "description": "Shared navigation target resolution corpus asserted by both the C# engine (Engine.Specs/for_EffectiveNavigation) and the TypeScript engine (engine/for_effectiveNavigation): a module target resolves to the module's first feature, a feature target to that feature, an explicit screen stays attached to its exact feature, and invalid targets are diagnosed. Same format as navigation-inheritance-fixtures.json.",
   "structure": {
     "modules": [
       {
@@ -672,6 +672,213 @@
       },
       "views": [],
       "expectedDiagnostics": []
+    },
+    {
+      "name": "named screens stay with their exact feature, even when an explicit target is invalid",
+      "screens": [
+        {
+          "name": "CreateOrder",
+          "layout": "AppShell",
+          "slotContent": {},
+          "forms": [],
+          "contributions": [],
+          "path": [
+            "sales",
+            "orders"
+          ],
+          "fits": [
+            "page"
+          ]
+        },
+        {
+          "name": "OrderList",
+          "layout": "AppShell",
+          "slotContent": {},
+          "forms": [],
+          "contributions": [],
+          "path": [
+            "sales"
+          ],
+          "owner": "sales.orders.ListOrders"
+        },
+        {
+          "name": "ReturnList",
+          "layout": "AppShell",
+          "slotContent": {},
+          "forms": [],
+          "contributions": [],
+          "path": [
+            "sales",
+            "orders",
+            "returns"
+          ],
+          "fits": [
+            "drawer",
+            "page"
+          ]
+        },
+        {
+          "name": "OrderDialog",
+          "layout": "AppShell",
+          "slotContent": {},
+          "forms": [],
+          "contributions": [],
+          "path": [
+            "sales",
+            "orders"
+          ],
+          "fits": [
+            "dialog",
+            "drawer",
+            "pane",
+            "panel"
+          ]
+        },
+        {
+          "name": "OrderSummary",
+          "layout": "AppShell",
+          "slotContent": {},
+          "forms": [],
+          "contributions": [],
+          "path": [
+            "sales",
+            "orders"
+          ],
+          "fits": [
+            "page"
+          ]
+        },
+        {
+          "name": "OrderSummary",
+          "layout": "AppShell",
+          "slotContent": {},
+          "forms": [],
+          "contributions": [],
+          "path": [
+            "sales",
+            "orders"
+          ],
+          "fits": [
+            "dialog"
+          ]
+        }
+      ],
+      "navigation": {
+        "application": {
+          "outlets": [
+            {
+              "name": "sidebar",
+              "kind": "navigation",
+              "defaults": [
+                {
+                  "kind": "navigation",
+                  "id": "orders",
+                  "title": "Orders",
+                  "target": {
+                    "module": "sales",
+                    "feature": "orders",
+                    "screen": "OrderList"
+                  }
+                },
+                {
+                  "kind": "navigation",
+                  "id": "new-order",
+                  "title": "New order",
+                  "target": {
+                    "module": "sales",
+                    "feature": "orders",
+                    "screen": "CreateOrder"
+                  }
+                },
+                {
+                  "kind": "navigation",
+                  "id": "default-orders",
+                  "title": "Default orders",
+                  "target": {
+                    "module": "sales",
+                    "feature": "orders"
+                  }
+                },
+                {
+                  "kind": "navigation",
+                  "id": "returns",
+                  "title": "Returns",
+                  "target": {
+                    "module": "sales",
+                    "feature": "orders.returns",
+                    "screen": "ReturnList"
+                  }
+                },
+                {
+                  "kind": "navigation",
+                  "id": "wrong-feature",
+                  "title": "Wrong feature",
+                  "target": {
+                    "module": "sales",
+                    "feature": "orders",
+                    "screen": "ReturnList"
+                  }
+                },
+                {
+                  "kind": "navigation",
+                  "id": "dialog",
+                  "title": "Dialog",
+                  "target": {
+                    "module": "sales",
+                    "feature": "orders",
+                    "screen": "OrderDialog"
+                  }
+                },
+                {
+                  "kind": "navigation",
+                  "id": "ambiguous",
+                  "title": "Ambiguous",
+                  "target": {
+                    "module": "sales",
+                    "feature": "orders",
+                    "screen": "OrderSummary"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "modules": []
+      },
+      "views": [
+        {
+          "outlet": "sidebar",
+          "expected": {
+            "sources": "definedHere|defined here",
+            "items": [
+              "orders|application|editable|sales.orders|content|-|Defined here.|screen=OrderList",
+              "new-order|application|editable|sales.orders|content|-|Defined here.|screen=CreateOrder",
+              "default-orders|application|editable|sales.orders|content|-|Defined here.",
+              "returns|application|editable|sales.orders.returns|content|-|Defined here.|screen=ReturnList",
+              "wrong-feature|application|editable|sales.orders|content|-|Defined here.|screen=ReturnList",
+              "dialog|application|editable|sales.orders|content|-|Defined here.|screen=OrderDialog",
+              "ambiguous|application|editable|sales.orders|content|-|Defined here.|screen=OrderSummary"
+            ]
+          }
+        }
+      ],
+      "expectedDiagnostics": [
+        {
+          "code": "navTargetMissing",
+          "message": "Navigation item 'wrong-feature' targets screen 'ReturnList', which does not exist in feature 'sales.orders'.",
+          "entry": "application:sidebar:wrong-feature"
+        },
+        {
+          "code": "navTargetNotPage",
+          "message": "Navigation item 'dialog' targets screen 'OrderDialog' in feature 'sales.orders', which does not fit a page.",
+          "entry": "application:sidebar:dialog"
+        },
+        {
+          "code": "navTargetAmbiguous",
+          "message": "Navigation item 'ambiguous' targets screen 'OrderSummary', which is ambiguous in feature 'sales.orders'.",
+          "entry": "application:sidebar:ambiguous"
+        }
+      ]
     }
   ]
 }

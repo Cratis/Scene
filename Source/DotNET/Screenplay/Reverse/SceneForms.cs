@@ -20,7 +20,7 @@ static class SceneForms
 
     const string ItemPath = "item";
 
-    static readonly string[] _formMembers = ["name", "forCommand", "populateSource", "generationMode", "layout", "fields", "behaviors"];
+    static readonly string[] _formMembers = ["name", "forCommand", "populateSource", "generationMode", "layout", "fields", "behaviors", "onSubmit"];
     static readonly string[] _fieldMembers = ["name", "sourceProperty", "composeUsing", "label", "placement", ChoicesMember];
 
     public static FormSyntax? ToSyntax(JsonObject form, SceneScreenNames names, SceneTransportGaps gaps)
@@ -43,6 +43,7 @@ static class SceneForms
 
         return new(name!, command!, Populate(form["populateSource"] as JsonObject, owner, gaps), [.. Fields(form, owner, gaps)], null, SourceLocation.Start)
         {
+            OnSubmit = OnSubmit(form["onSubmit"], owner, names, gaps),
             GenerationMode = generation is { } index ? (FormGenerationMode)(index + 1) : FormGenerationMode.Unspecified,
             Layout = SceneFormGeometry.ToSyntax(form, owner, gaps),
             Behaviors = SceneBehaviors.ToSyntax(form["behaviors"], owner, names, gaps)
@@ -92,7 +93,56 @@ static class SceneForms
             json["behaviors"] = behaviors;
         }
 
+        if (form.OnSubmit is { } navigate)
+        {
+            json["onSubmit"] = new JsonArray(Submit(navigate, names));
+        }
+
         return json;
+    }
+
+    /// <summary>
+    /// What the import drops of a form's `on submit navigate to` - the forward conversion keeps only the screen and the parameter.
+    /// </summary>
+    internal static IReadOnlyList<string> UncarriedParts(FormSyntax form) =>
+    [
+        .. form.OnSubmit?.Route is not null ? new[] { "on submit navigation route" } : [],
+        .. form.OnSubmit?.Slot is not null ? new[] { "on submit navigation slot" } : [],
+        .. form.OnSubmit?.Parameters.Any() == true ? new[] { "on submit navigation parameters" } : []
+    ];
+
+    static JsonObject Submit(ScreenNavigateSyntax navigate, SceneScreenNames names) =>
+        SceneActions.ToJson(
+            new NavigateActionSyntax(navigate.Screen, SourceLocation.Start)
+            {
+                Arguments = navigate.By is { } by ? [new InteractionArgumentSyntax(by, by, SourceLocation.Start)] : []
+            },
+            names);
+
+    static ScreenNavigateSyntax? OnSubmit(JsonNode? node, string owner, SceneScreenNames names, SceneTransportGaps gaps)
+    {
+        if (SceneJson.IsEmpty(node))
+        {
+            return null;
+        }
+
+        if (node is JsonArray { Count: 1 } array && array[0] is JsonObject action &&
+            SceneActions.ToSyntax(action, owner, names, gaps) is NavigateActionSyntax navigate &&
+            !navigate.OnSuccess.Any() && !navigate.OnFailure.Any() && !navigate.OnResult.Any())
+        {
+            var arguments = navigate.Arguments.ToArray();
+            if (arguments.Length <= 1 && arguments.All(argument => argument.Name == argument.Binding))
+            {
+                var candidate = new ScreenNavigateSyntax(navigate.Screen, arguments.FirstOrDefault()?.Name, SourceLocation.Start);
+                if (Canonical(node) == Canonical(new JsonArray(Submit(candidate, names))))
+                {
+                    return candidate;
+                }
+            }
+        }
+
+        gaps.Member(owner, "onSubmit", $"Screenplay {ScreenplayVersion.Current} carries only a single 'navigate to <screen> [by <value>]' there");
+        return null;
     }
 
     static IEnumerable<FormFieldSyntax> Fields(JsonObject form, string owner, SceneTransportGaps gaps)

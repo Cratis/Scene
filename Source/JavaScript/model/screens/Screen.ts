@@ -7,6 +7,7 @@ import { Contribution } from '../contributionPoints';
 import { Behavior } from '../interactions';
 import type { OutletContribution } from '../outlets/OutletContribution';
 import type { ScreenFit } from './ScreenFit';
+import type { ScreenTitleBinding } from './ScreenTitleBinding';
 
 /**
  * A named screen: the structure it fills, the content that fills it, the forms it hosts, and whatever it
@@ -21,6 +22,9 @@ export interface Screen {
      * The screen's name.
      */
     name: string;
+
+    /** The `screenplay-ui/1` heading and breadcrumb binding, using a query this screen already loaded. */
+    titleFrom?: ScreenTitleBinding;
 
     /**
      * The resolved name of the application {@link Layout} this screen ultimately renders inside.
@@ -85,4 +89,4 @@ export interface Screen {
     fits?: ScreenFit[];
 }
 
-export const ScreenPropertyNames: (keyof Screen)[] = ['name', 'layout', 'slotContent', 'forms', 'contributions', 'outletContributions', 'screenTemplate', 'behaviors', 'path', 'owner', 'fits'];
+export const ScreenPropertyNames: (keyof Screen)[] = ['name', 'titleFrom', 'layout', 'slotContent', 'forms', 'contributions', 'outletContributions', 'screenTemplate', 'behaviors', 'path', 'owner', 'fits'];

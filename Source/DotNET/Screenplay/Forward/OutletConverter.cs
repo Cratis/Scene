@@ -163,7 +163,7 @@ public static class OutletConverter
             Id = item.Id,
             Title = item.Title,
             Icon = item.Icon,
-            Target = item.Target is null ? null : new SceneCommon.DestinationReference(Module: item.Target.Module, Feature: item.Target.Feature),
+            Target = item.Target is null ? null : new SceneCommon.DestinationReference(Screen: item.Target.Screen, Module: item.Target.Module, Feature: item.Target.Feature),
             Slot = item.Slot,
             Children = children.Count > 0 ? children : null
         };

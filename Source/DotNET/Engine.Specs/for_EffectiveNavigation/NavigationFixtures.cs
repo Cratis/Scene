@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using Cratis.Scene.Engine.Structure;
 using Cratis.Scene.Model.Navigation;
 using Cratis.Scene.Model.Outlets;
+using Cratis.Scene.Model.Screens;
 using Cratis.Scene.Model.Structure;
 
 namespace Cratis.Scene.Engine.Navigation.for_EffectiveNavigation;
@@ -31,7 +32,7 @@ public static class NavigationFixtures
 
     public record ExpectedDiagnostic(string Code, string Message, string? Entry);
 
-    public record Case(string Name, ApplicationStructure? Structure, NavigationModel Navigation, IReadOnlyList<string>? Slots, IReadOnlyList<View> Views, IReadOnlyList<ExpectedDiagnostic> ExpectedDiagnostics);
+    public record Case(string Name, ApplicationStructure? Structure, NavigationModel Navigation, IReadOnlyList<string>? Slots, IReadOnlyList<View> Views, IReadOnlyList<ExpectedDiagnostic> ExpectedDiagnostics, IReadOnlyList<Screen>? Screens = null);
 
     public record EditCase(string Name, NavigationModel Navigation, JsonElement Call, JsonElement Expected);
 
@@ -138,7 +139,8 @@ public static class NavigationFixtures
     {
         foreach (var item in items)
         {
-            yield return $"{new string(' ', depth * 2)}{item.Id}|{item.Origin.ToString().ToLowerInvariant()}|{(item.ReadOnly ? "locked" : "editable")}|{item.Target?.ResolvedFeature ?? "-"}|{item.Slot}|{item.Icon ?? "-"}|{item.Reason}";
+            var screen = item.Target?.Screen is { } name ? $"|screen={name}" : string.Empty;
+            yield return $"{new string(' ', depth * 2)}{item.Id}|{item.Origin.ToString().ToLowerInvariant()}|{(item.ReadOnly ? "locked" : "editable")}|{item.Target?.ResolvedFeature ?? "-"}|{item.Slot}|{item.Icon ?? "-"}|{item.Reason}{screen}";
             foreach (var line in Lines(item.Children ?? [], depth + 1))
             {
                 yield return line;

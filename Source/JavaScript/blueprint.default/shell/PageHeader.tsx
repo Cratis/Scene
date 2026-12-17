@@ -1,7 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { RegisteredComponentProps } from '@cratis/scene.react';
+import { useContext } from 'react';
+import { RegisteredComponentProps, ScreenTitleContext } from '@cratis/scene.react';
 import { readString } from './elementProperties';
 
 /**
@@ -13,7 +14,7 @@ import { readString } from './elementProperties';
  * one product rather than twenty pages.
  */
 export function PageHeader({ element, slots }: RegisteredComponentProps) {
-    const title = readString(element, 'title');
+    const title = useContext(ScreenTitleContext) ?? readString(element, 'title');
     const subtitle = readString(element, 'subtitle');
 
     return (

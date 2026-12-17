@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { ApplicationStructureIndex, diagnoseNavigationOutlets } from '../index';
+import { ApplicationStructureIndex, diagnoseNavigation } from '../index';
 import { describeExpected, describeView, loadCorpus } from './given/navigation_fixtures';
 
 const corpus = loadCorpus('navigation-targets-fixtures.json');
@@ -26,7 +26,8 @@ for (const fixture of corpus.cases) {
         }
 
         it('should report the same diagnostics as the C# engine', () =>
-            diagnoseNavigationOutlets(index, fixture.navigation, { slots: fixture.slots }).should.deep.equal(fixture.expectedDiagnostics));
+            diagnoseNavigation({ entries: [], structure: fixture.structure, navigation: fixture.navigation, slots: fixture.slots, screens: fixture.screens })
+                .should.deep.equal(fixture.expectedDiagnostics));
         it('should not rewrite the authored navigation', () => {
             fixture.views.forEach(view => describeView(index, fixture.navigation, view));
             JSON.stringify(fixture.navigation).should.equal(original);

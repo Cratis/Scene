@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using Cratis.Screenplay.Ui;
 using SceneContributionPoints = Cratis.Scene.Model.ContributionPoints;
 using SceneLayouts = Cratis.Scene.Model.Layouts;
 using SceneModel = Cratis.Scene.Model.Interactions;
@@ -113,9 +114,14 @@ public sealed class ScreenplaySceneVisitor : ScreenplaySyntax.IApplicationSyntax
         // owner, the qualified id (`Sales.Orders.PlaceOrder`) the structure knows the slice by, which is what a slice preview is scoped by.
         screens.AddRange(feature.Slices
             .SelectMany(slice => slice.Screens.Select(screen => (Slice: slice, Screen: screen)))
-            .Select(declared => ScreenConverter.Convert(declared.Screen, layoutName, forms, contributions, scope, inheritedHere, hierarchy, scope.Diagnostics) is { } converted
-                ? converted with { Owner = $"{path}.{declared.Slice.Name}" }
-                : null)
+            .Select(declared =>
+            {
+                var owner = $"{path}.{declared.Slice.Name}";
+                var screenScope = scope with { ScreenUi = scope.UiScreens?[(owner, declared.Screen.Name)].FirstOrDefault() };
+                return ScreenConverter.Convert(declared.Screen, layoutName, forms, contributions, screenScope, inheritedHere, hierarchy, scope.Diagnostics) is { } converted
+                    ? converted with { Owner = owner }
+                    : null;
+            })
             .OfType<SceneScreens.Screen>());
 
         foreach (var subFeature in feature.Features)
@@ -129,7 +135,11 @@ public sealed class ScreenplaySceneVisitor : ScreenplaySyntax.IApplicationSyntax
         new UiSyntaxAdmission(diagnostics).VisitApplication(syntax);
         var uiProfiles = syntax.UiProfiles?.SelectMany(profile => UiProfileConverter.Convert(profile, diagnostics)).ToList() ?? [];
         var themes = syntax.Themes?.Select(ThemeConverter.Convert).ToList() ?? [];
-        var scope = BehaviorScope.For(syntax, _findings) with { Diagnostics = diagnostics };
+        var scope = BehaviorScope.For(syntax, _findings) with
+        {
+            Diagnostics = diagnostics,
+            UiScreens = UiContractBuilder.For(syntax, null, string.Empty).Screens.ToLookup(screen => (screen.Slice, screen.Name))
+        };
         var layouts = ConvertLayouts(syntax, scope, diagnostics);
 
         var screenTemplates = new List<SceneScreens.ScreenTemplate>();

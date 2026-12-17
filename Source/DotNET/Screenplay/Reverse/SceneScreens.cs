@@ -102,8 +102,13 @@ static class SceneScreens
         var names = scope.Names;
         gaps.UnknownMembers(screen, owner, _screenMembers);
         var slots = SceneJson.Object(screen, "slotContent") ?? [];
-        var anchors = forms.Select(form => form.For).Distinct(StringComparer.Ordinal)
-            .Select(command => (ScreenDirectiveSyntax)new ScreenActionSyntax(command, null, null, SourceLocation.Start));
+        IEnumerable<ScreenDirectiveSyntax> Anchors(IEnumerable<ScreenDirectiveSyntax> converted)
+        {
+            var present = converted.OfType<ScreenActionSyntax>().Select(action => action.Command).ToHashSet(StringComparer.Ordinal);
+            return forms.Select(form => form.For).Distinct(StringComparer.Ordinal).Where(command => !present.Contains(command))
+                .Select(command => (ScreenDirectiveSyntax)new ScreenActionSyntax(command, null, null, SourceLocation.Start));
+        }
+
         var behaviors = SceneBehaviors.ToSyntax(screen["behaviors"], owner, names, gaps)
             .Select(behavior => (ScreenDirectiveSyntax)new ScreenBehaviorSyntax(behavior, SourceLocation.Start));
 
@@ -114,10 +119,11 @@ static class SceneScreens
                 gaps.Member(owner, "screenTemplate", "Screenplay 4.120 fills a template with slots alone and names templates as identifiers");
             }
 
-            var filled = slots.Select((slot, index) => new ScreenSlotSyntax(
-                slot.Key,
-                [.. SceneNative.Weave(SceneElements.ToDirectives(slot.Value, scope), SceneNative.ScreenSlotOf(screen, slot.Key), scope), .. index == 0 ? anchors : []],
-                SourceLocation.Start)).ToArray();
+            var converted = slots
+                .Select(slot => (slot.Key, Directives: SceneNative.Weave(SceneElements.ToDirectives(slot.Value, scope), SceneNative.ScreenSlotOf(screen, slot.Key), scope).ToArray()))
+                .ToArray();
+            var anchors = Anchors(converted.SelectMany(slot => slot.Directives)).ToArray();
+            var filled = converted.Select((slot, index) => new ScreenSlotSyntax(slot.Key, [.. slot.Directives, .. index == 0 ? anchors : []], SourceLocation.Start)).ToArray();
             var (blueprint, version) = SceneNative.TemplateReferenceOf(screen, scope);
             return [.. SceneNative.Weave([new ScreenTemplateReferenceSyntax(template, filled, SourceLocation.Start) { Blueprint = blueprint, Version = version }], SceneNative.ScreenTopLevel(screen), scope)];
         }
@@ -127,7 +133,8 @@ static class SceneScreens
             gaps.Member(owner, "slotContent." + slot.Key, "without a screen template a Studio screen has only its content slot");
         }
 
-        return [.. SceneNative.Weave(SceneElements.ToDirectives(slots[ContentSlot], scope), SceneNative.ScreenSlotOf(screen, ContentSlot), scope), .. behaviors, .. anchors];
+        var content = SceneNative.Weave(SceneElements.ToDirectives(slots[ContentSlot], scope), SceneNative.ScreenSlotOf(screen, ContentSlot), scope).ToArray();
+        return [.. content, .. behaviors, .. Anchors(content)];
     }
 
     static JsonObject Screen(ScreenSyntax screen, IReadOnlyList<FormSyntax> moduleForms, SceneScreenNames names)
@@ -137,8 +144,10 @@ static class SceneScreens
         var commands = directives.OfType<ScreenActionSyntax>().Select(action => action.Command).ToHashSet(StringComparer.Ordinal);
         var forms = moduleForms.Where(form => commands.Contains(form.For)).ToArray();
         var formCommands = forms.Select(form => form.For).ToHashSet(StringComparer.Ordinal);
+
+        // Only the bare anchor `action <command>` folds into its form; an action with a label or a navigation stays an element of the screen.
         IEnumerable<ScreenDirectiveSyntax> Content(IEnumerable<ScreenDirectiveSyntax> content) =>
-            content.Where(directive => directive is not ScreenActionSyntax action || !formCommands.Contains(action.Command));
+            content.Where(directive => directive is not ScreenActionSyntax action || !formCommands.Contains(action.Command) || !SceneElementImport.IsBareAnchor(action));
 
         var json = new JsonObject
         {

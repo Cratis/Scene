@@ -2,16 +2,16 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode, useEffect, useMemo, useState } from 'react';
-import { DialogTemplate, SceneElement, type EffectiveConfiguration } from '@cratis/scene.model';
-import { BindingResolver, BindingScope, ShellOrigin, ShellSource } from '@cratis/scene.engine';
+import { BindingSourceKind, DialogTemplate, SceneElement, type EffectiveConfiguration, type Screen } from '@cratis/scene.model';
+import { BindingResolver, BindingScope, ShellOrigin, ShellSource, resolveBindingExpression } from '@cratis/scene.engine';
 import {
     ComponentRegistry, NavigationActivationPolicy, NavigationActivationProvider, SceneElementView, SceneHistory, SceneNavigationContextValue, SceneNavigationModel, SceneNavigationModelProvider,
-    SceneNavigationProvider, SceneSlotContext, SliceDialogView, collectSlotOwners, createMemorySceneHistory, shellSlotOwner, navigationDestinations,
-    sceneRoutesFrom, sliceDialogParameters, useSceneHistoryNavigation,
+    SceneNavigationProvider, SceneSlotContext, ScreenTitleContext, SliceDialogView, collectSlotOwners, createMemorySceneHistory, shellSlotOwner, navigationDestinations,
+    sceneRoutesFrom, sliceDialogParameters, useRenderBindingScope, useSceneHistoryNavigation,
 } from '@cratis/scene.react';
 import { LayoutConfigProvider, LayoutConfigState, useLayoutConfig } from '../configuration';
 import { ApplicationDocument } from './ApplicationDocument';
-import { previewComponents } from './PreviewTemplate';
+import { previewRegistry } from './PreviewTemplate';
 import { CompositionOptions, collectDestinations, composeDialog, composeSlotScreen, effectiveShellOf } from './composeApplication';
 import { composeHostedScreen } from './composeHostedScreen';
 
@@ -104,7 +104,7 @@ export interface ApplicationHostProps {
  */
 export function ApplicationHost({ application, composition = {}, navigationModel, registry: hostRegistry, initialScreen, history, navigationPolicy, resolveBinding, queryResults, renderScreen, renderDialog, renderDialogTemplate, scope, layoutConfigStorage = null, layoutConfig, viewportWidth, children }: ApplicationHostProps) {
     const [memoryHistory] = useState(() => createMemorySceneHistory());
-    const registry = useMemo(() => ({ ...previewComponents, ...hostRegistry }), [hostRegistry]);
+    const registry = useMemo(() => previewRegistry(hostRegistry), [hostRegistry]);
     const hostHistory = history ?? memoryHistory;
     const screens = application.screens;
 
@@ -127,7 +127,12 @@ export function ApplicationHost({ application, composition = {}, navigationModel
         }))];
     }, [application, composition, destinations, screenOwners, screens]);
     const owners = useMemo(() => ({ ...screenOwners, ...Object.fromEntries(shellSlots.map(name => [name, shellSlotOwner])) }), [screenOwners, shellSlots]);
-    const hostedComposition = useMemo<CompositionOptions>(() => shellSlots.length === 0 ? composition : { ...composition, hostedSlots: [...(composition.hostedSlots ?? []), ...shellSlots] }, [composition, shellSlots]);
+    const navigationOutlets = navigationModel.navigation.application.outlets;
+    const hostedComposition = useMemo<CompositionOptions>(() => ({
+        navigationOutlets,
+        ...composition,
+        hostedSlots: shellSlots.length === 0 ? composition.hostedSlots : [...(composition.hostedSlots ?? []), ...shellSlots],
+    }), [composition, navigationOutlets, shellSlots]);
     const routes = useMemo(() => sceneRoutesFrom(screens.map(candidate => candidate.name), destinations), [destinations, screens]);
     const bindingScope = useMemo<BindingScope>(() => ({ queryResults }), [queryResults]);
     const navigation = useSceneHistoryNavigation(hostHistory, routes, initialScreen, bindingScope, owners, destinations);
@@ -145,11 +150,13 @@ export function ApplicationHost({ application, composition = {}, navigationModel
     const ownRoot = screen ? effectiveShellOf(application, screen, hostedComposition) : undefined;
     const paintsCanvas = ownRoot?.origin === ShellOrigin.Root && ownRoot.source === ShellSource.Own;
     const primary = (
-        <div data-scene-slot='primary' data-scene-url={navigation.currentUrl} data-scene-screen={navigation.primaryScreen}>
-            {composed && <Drawn>{renderScreen
-                ? () => renderScreen(composed.element, composed.configuration, navigation)
-                : () => <SceneElementView element={composed.element} registry={registry} resolveBinding={resolveBinding} queryResults={queryResults} configuration={composed.configuration} />}</Drawn>}
-        </div>
+        <ScreenTitleScope binding={screen?.titleFrom} queryResults={queryResults}>
+            <div data-scene-slot='primary' data-scene-url={navigation.currentUrl} data-scene-screen={navigation.primaryScreen}>
+                {composed && <Drawn>{renderScreen
+                    ? () => renderScreen(composed.element, composed.configuration, navigation)
+                    : () => <SceneElementView element={composed.element} registry={registry} resolveBinding={resolveBinding} queryResults={queryResults} configuration={composed.configuration} />}</Drawn>}
+            </div>
+        </ScreenTitleScope>
     );
 
     const body = (
@@ -196,6 +203,22 @@ function FollowLayoutConfig({ config }: { config?: ApplicationHostProps['layoutC
     useEffect(() => { if (menuTheme !== undefined) setMenuTheme(menuTheme); }, [menuTheme]);
     useEffect(() => { if (colorScheme !== undefined) setColorScheme(colorScheme); }, [colorScheme]);
     return null;
+}
+
+function ScreenTitleScope({ binding, queryResults, children }: { binding: Screen['titleFrom']; queryResults?: Record<string, unknown>; children: ReactNode }) {
+    const scope = useRenderBindingScope();
+    const results = binding && queryResults && Object.hasOwn(queryResults, binding.data) ? queryResults : scope.queryResults;
+    return <ScreenTitleContext.Provider value={loadedScreenTitle(binding, results)}>{children}</ScreenTitleContext.Provider>;
+}
+
+function loadedScreenTitle(binding: Screen['titleFrom'], queryResults: Record<string, unknown> | undefined): string | undefined {
+    if (!binding || !queryResults || !Object.hasOwn(queryResults, binding.data)) return undefined;
+    const result = queryResults[binding.data];
+    // Preview sample data stores even a single item's query result as rows.
+    const item = Array.isArray(result) ? result[0] : result;
+    const value = resolveBindingExpression({ kind: BindingSourceKind.DataContext, path: binding.property }, { dataContext: item });
+    if (typeof value === 'string') return value.trim() === '' ? undefined : value;
+    return typeof value === 'number' || typeof value === 'boolean' ? String(value) : undefined;
 }
 
 /** The page around an own root template: the design system's `Shell` ground in the colour scheme the shell is configured with (the stylesheet falls back to a dark ground when the scheme is dark and the design system has no `Shell`). */

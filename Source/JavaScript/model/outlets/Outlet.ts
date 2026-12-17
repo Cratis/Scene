@@ -22,7 +22,7 @@ export interface Outlet {
     /** What the outlet's actions act on; only an outlet of actions has one. */
     subject?: OutletSubject;
 
-    /** The slot the outlet owns; an outlet of tabs shows the chosen tab's screen there. */
+    /** The slot where navigation or actions are drawn, or where a tabs outlet shows the chosen tab's screen. */
     slot?: string;
 
     /** The default items, in order. */

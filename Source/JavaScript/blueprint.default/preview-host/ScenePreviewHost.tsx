@@ -162,12 +162,15 @@ export function ScenePreviewHost({
     const index = useMemo(() => structure instanceof ApplicationStructureIndex ? structure : new ApplicationStructureIndex(structure), [structure]);
     const profile = useMemo(() => previewProfile(application.uiProfiles), [application.uiProfiles]);
     const identity = useMemo(() => resolveProfileIdentity(profile, navigation.application.logo?.title ?? profile.name), [navigation.application.logo?.title, profile]);
+    const designSystem = profile.designSystem ?? defaultDesignSystem;
     const design = useMemo(() => resolveDesign({
-        designSystem: profile.designSystem ?? defaultDesignSystem,
+        designSystem,
         theme: theme?.name ?? profile.theme,
         packageThemes: theme === undefined ? undefined : [theme],
         appearance: profile.appearance,
-    }), [profile.appearance, profile.designSystem, profile.theme, theme]);
+        // The preview uses the design system's first mode rather than the host OS preference.
+        systemIsDark: designSystem.modes[0] === 'dark',
+    }), [designSystem, profile.appearance, profile.theme, theme]);
     const compose = useMemo<CompositionOptions>(() => ({ logo: navigation.application.logo, ...(profile.identity === undefined ? {} : { identity }), ...composition }), [composition, identity, navigation.application.logo, profile.identity]);
     const layoutConfig = useMemo(() => {
         const mode = normalizeNavigationMode(profile.root?.options?.navigationMode) ?? defaultNavigationMode;

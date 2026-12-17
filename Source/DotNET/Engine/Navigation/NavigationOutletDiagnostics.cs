@@ -4,6 +4,7 @@
 using Cratis.Scene.Engine.Structure;
 using Cratis.Scene.Model.Navigation;
 using Cratis.Scene.Model.Outlets;
+using Cratis.Scene.Model.Screens;
 
 namespace Cratis.Scene.Engine.Navigation;
 
@@ -29,14 +30,26 @@ public static class NavigationOutletDiagnostics
     /// <param name="navigation">The application's outlets and how each module refines them.</param>
     /// <param name="slots">The slots items may render into; <c language="csharp">content</c> only when <see langword="null"/>.</param>
     /// <returns>The problems found, in a stable order.</returns>
-    public static IReadOnlyList<NavigationDiagnostic> Diagnose(ApplicationStructureIndex index, NavigationModel navigation, IReadOnlyList<string>? slots = null)
+    public static IReadOnlyList<NavigationDiagnostic> Diagnose(ApplicationStructureIndex index, NavigationModel navigation, IReadOnlyList<string>? slots = null) =>
+        Diagnose(index, navigation, slots, null);
+
+    /// <summary>
+    /// Diagnoses the navigation outlets against the application structure and its screens.
+    /// </summary>
+    /// <param name="index">The modules, features and slices of the application.</param>
+    /// <param name="navigation">The application's outlets and how each module refines them.</param>
+    /// <param name="slots">The slots items may render into; <c language="csharp">content</c> only when <see langword="null"/>.</param>
+    /// <param name="screens">The application's screens; <see langword="null"/> when the catalog is not known.</param>
+    /// <returns>The problems found, in a stable order.</returns>
+    public static IReadOnlyList<NavigationDiagnostic> Diagnose(ApplicationStructureIndex index, NavigationModel navigation, IReadOnlyList<string>? slots, IReadOnlyList<Screen>? screens)
     {
+        var catalog = new TargetCatalog(index, screens);
         slots ??= [NavigationOutlets.PrimarySlot];
         var diagnostics = new List<NavigationDiagnostic>();
 
         foreach (var outlet in navigation.Application.Outlets ?? [])
         {
-            Check(index, slots, diagnostics, null, outlet.Name, outlet.Kind, outlet.Defaults, []);
+            Check(catalog, slots, diagnostics, null, outlet.Name, outlet.Kind, outlet.Defaults, []);
         }
 
         foreach (var moduleNavigation in navigation.Modules)
@@ -47,13 +60,13 @@ public static class NavigationOutletDiagnostics
                 var inherited = NavigationOutlets.ModeOf(refinement) == OutletMode.Extends
                     ? NavigationOutlets.CollectIds(declared.Defaults, NavigationOutlets.AllowsSubItems(declared.Name, declared.Kind))
                     : [];
-                Check(index, slots, diagnostics, moduleNavigation.Module, declared.Name, declared.Kind, refinement.Items ?? [], inherited);
+                Check(catalog, slots, diagnostics, moduleNavigation.Module, declared.Name, declared.Kind, refinement.Items ?? [], inherited);
             }
 
             foreach (var contribution in moduleNavigation.Contributions ?? [])
             {
                 if (NavigationOutlets.FindApplicationOutlet(navigation, contribution.Outlet) is not { } declared) continue;
-                Check(index, slots, diagnostics, moduleNavigation.Module, declared.Name, declared.Kind, contribution.Items, []);
+                Check(catalog, slots, diagnostics, moduleNavigation.Module, declared.Name, declared.Kind, contribution.Items, []);
             }
         }
 
@@ -61,7 +74,7 @@ public static class NavigationOutletDiagnostics
     }
 
     static void Check(
-        ApplicationStructureIndex index,
+        TargetCatalog catalog,
         IReadOnlyList<string> slots,
         List<NavigationDiagnostic> diagnostics,
         string? owner,
@@ -96,11 +109,11 @@ public static class NavigationOutletDiagnostics
                 switch (item)
                 {
                     case OutletNavigationItem navigationItem:
-                        CheckItem(index, slots, owner, navigationItem, Report);
+                        CheckItem(catalog, slots, owner, navigationItem, Report);
                         if (nested && navigationItem.Children is { } children) Visit(children);
                         break;
                     case OutletButton button:
-                        if (!string.IsNullOrEmpty(button.Slice) && index.FindSlice(button.Slice) is null)
+                        if (!string.IsNullOrEmpty(button.Slice) && catalog.Index.FindSlice(button.Slice) is null)
                         {
                             Report(NavigationDiagnosticCode.NavTargetMissing, $"Navigation button '{button.Id}' opens slice '{button.Slice}', which does not exist.");
                         }
@@ -113,9 +126,9 @@ public static class NavigationOutletDiagnostics
         Visit(items);
     }
 
-    static void CheckItem(ApplicationStructureIndex index, IReadOnlyList<string> slots, string? owner, OutletNavigationItem item, Action<NavigationDiagnosticCode, string> report)
+    static void CheckItem(TargetCatalog catalog, IReadOnlyList<string> slots, string? owner, OutletNavigationItem item, Action<NavigationDiagnosticCode, string> report)
     {
-        CheckTarget(index, owner, item, report);
+        CheckTarget(catalog, owner, item, report);
         var slot = item.Slot ?? NavigationOutlets.PrimarySlot;
         if (!slots.Contains(slot))
         {
@@ -123,8 +136,9 @@ public static class NavigationOutletDiagnostics
         }
     }
 
-    static void CheckTarget(ApplicationStructureIndex index, string? owner, OutletNavigationItem item, Action<NavigationDiagnosticCode, string> report)
+    static void CheckTarget(TargetCatalog catalog, string? owner, OutletNavigationItem item, Action<NavigationDiagnosticCode, string> report)
     {
+        var (index, screens) = catalog;
         var module = item.Target?.Module;
         var hasChildren = item.Children is { Count: > 0 };
         if (string.IsNullOrEmpty(module))
@@ -151,16 +165,55 @@ public static class NavigationOutletDiagnostics
         }
 
         var feature = item.Target?.Feature;
-        if (!string.IsNullOrEmpty(feature))
-        {
-            if (index.FindFeature($"{module}.{feature}") is null)
-            {
-                report(NavigationDiagnosticCode.NavTargetMissing, $"Navigation item '{item.Id}' targets feature '{module}.{feature}', which does not exist.");
-            }
-        }
-        else if (index.FirstFeature(module) is null)
+        var resolvedFeature = string.IsNullOrEmpty(feature) ? index.FirstFeatureId(module) : $"{module}.{feature}";
+        if (resolvedFeature is null)
         {
             report(NavigationDiagnosticCode.NavModuleWithoutFeatures, $"Navigation item '{item.Id}' targets module '{module}', which has no features to go to.");
         }
+        else if (!string.IsNullOrEmpty(feature) && index.FindFeature(resolvedFeature) is null)
+        {
+            report(NavigationDiagnosticCode.NavTargetMissing, $"Navigation item '{item.Id}' targets feature '{resolvedFeature}', which does not exist.");
+        }
+        else
+        {
+            CheckScreen(screens, resolvedFeature, item, report);
+        }
     }
+
+    static void CheckScreen(IReadOnlyList<Screen>? screens, string feature, OutletNavigationItem item, Action<NavigationDiagnosticCode, string> report)
+    {
+        if (screens is null || item.Target?.Screen is not { } screen)
+        {
+            return;
+        }
+
+        var path = feature.Split('.');
+        var matches = screens.Where(candidate => candidate.Name == screen && IsInFeature(candidate, feature, path)).Take(2).ToArray();
+        if (matches.Length == 0)
+        {
+            report(NavigationDiagnosticCode.NavTargetMissing, $"Navigation item '{item.Id}' targets screen '{screen}', which does not exist in feature '{feature}'.");
+        }
+        else if (matches.Length > 1)
+        {
+            report(NavigationDiagnosticCode.NavTargetAmbiguous, $"Navigation item '{item.Id}' targets screen '{screen}', which is ambiguous in feature '{feature}'.");
+        }
+        else if (matches[0].Fits is { Count: > 0 } fits && !fits.Contains(ScreenFit.Page))
+        {
+            report(NavigationDiagnosticCode.NavTargetNotPage, $"Navigation item '{item.Id}' targets screen '{screen}' in feature '{feature}', which does not fit a page.");
+        }
+    }
+
+    /// <summary>
+    /// Decides whether a screen belongs to a feature. An adopted screen's executable feature belongs to its owning slice, not its declaration path.
+    /// </summary>
+    /// <param name="screen">The screen.</param>
+    /// <param name="feature">The feature's full name.</param>
+    /// <param name="path">The feature's declaration path.</param>
+    /// <returns>True when the screen belongs to the feature.</returns>
+    static bool IsInFeature(Screen screen, string feature, string[] path) =>
+        screen.Owner is { } owner
+            ? owner.LastIndexOf('.') == feature.Length && owner.StartsWith(feature, StringComparison.Ordinal)
+            : screen.Path.SequenceEqual(path);
+
+    sealed record TargetCatalog(ApplicationStructureIndex Index, IReadOnlyList<Screen>? Screens);
 }

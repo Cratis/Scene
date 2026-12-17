@@ -47,12 +47,33 @@ public static class SceneElementImport
         return element;
     }
 
+    /// <summary>
+    /// What an `action` line says that the core action element it imports as does not hold: the import writes the command, the
+    /// label and the screen the action navigates to (with its parameter), and drops the rest.
+    /// </summary>
+    internal static IReadOnlyList<string> UncarriedParts(ScreenActionSyntax action) =>
+    [
+        .. action.Subject is not null ? new[] { "subject" } : [],
+        .. action.Inputs.Any() ? new[] { "inputs" } : [],
+        .. action.Presentation.Any() ? new[] { "presentation" } : [],
+        .. action.Available.Any() ? new[] { "available gates" } : [],
+        .. action.Navigate?.Route is not null ? new[] { "navigation route" } : [],
+        .. action.Navigate?.Slot is not null ? new[] { "navigation slot" } : [],
+        .. action.Navigate?.Parameters.Any() == true ? new[] { "navigation parameters" } : []
+    ];
+
+    /// <summary>
+    /// An action that is only the anchor `action &lt;command&gt;`: it says nothing that the form for its command does not.
+    /// </summary>
+    internal static bool IsBareAnchor(ScreenActionSyntax action) =>
+        action.Label is null && action.Navigate is null && UncarriedParts(action).Count == 0;
+
     static JsonObject? ToElement(ScreenDirectiveSyntax directive, SceneScreenNames names) => directive switch
     {
         ScreenComponentSyntax { Component: SceneElementFrame.PanelComponent } panel => Panel(panel, names),
         ScreenComponentSyntax component => Component(component, names),
         ScreenSectionSyntax section => Section(section, names),
-        ScreenActionSyntax action => Action(action),
+        ScreenActionSyntax action => Action(action, names),
         _ when SceneCoreDirectives.IsElement(directive) => SceneCoreDirectives.ToElement(directive, names),
         _ => null
     };
@@ -115,11 +136,21 @@ public static class SceneElementImport
         return element;
     }
 
-    static JsonObject Action(ScreenActionSyntax action)
+    static JsonObject Action(ScreenActionSyntax action, SceneScreenNames names)
     {
         var element = Base(action.Command, action.Command, [], new SceneScreenNames(string.Empty, []));
         element["componentName"] = "core:action";
-        element["properties"] = new JsonObject { ["command"] = action.Command, ["label"] = action.Label };
+        var properties = new JsonObject { ["command"] = action.Command, ["label"] = action.Label };
+        if (action.Navigate is { } navigate)
+        {
+            properties["navigateToScreen"] = names.ToScene(navigate.Screen);
+            if (navigate.By is not null)
+            {
+                properties["navigateByParameter"] = navigate.By;
+            }
+        }
+
+        element["properties"] = properties;
         element["slots"] = new JsonObject();
         return element;
     }

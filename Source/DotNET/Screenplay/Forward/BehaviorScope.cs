@@ -45,6 +45,10 @@ public sealed record BehaviorScope(
     /// </summary>
     public static BehaviorScope None => new(new Dictionary<string, ScreenplaySyntax.BehaviorSyntax>(StringComparer.Ordinal), []);
 
+    internal ILookup<(string Slice, string Name), Cratis.Screenplay.Ui.UiScreen>? UiScreens { get; init; }
+
+    internal Cratis.Screenplay.Ui.UiScreen? ScreenUi { get; init; }
+
     internal GuardContexts? GuardContexts { get; init; }
 
     internal GuardSubject? Subject { get; init; }

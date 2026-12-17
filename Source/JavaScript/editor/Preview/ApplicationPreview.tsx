@@ -20,6 +20,7 @@ import type { PreviewStrings } from './PreviewStrings';
 import { commandFieldsOfSchemas } from './commandFieldsOfSchemas';
 import { sampleSetsOfCollections, withCollectionSets, type PreviewReadModel } from './previewReadModelRows';
 import { previewApplicationOf, previewPacksOf, previewSampleDataCatalogOf, previewSampleDataOf } from './previewApplication';
+import { withPreviewStrings, type PreviewStringCatalogs } from './previewStringCatalogs';
 import { previewTargetOf } from './previewTargetOf';
 import { previewDataComponents } from './previewDataComponents';
 import { previewActionComponents } from './previewActionComponents';
@@ -30,6 +31,8 @@ import { defaultLensStrings } from './Lens/LensStrings';
 import { unboundTextOf } from './Lens/unboundText';
 import { unboundTextCode, type LensProblem } from './Lens/LensProblem';
 import './ApplicationPreview.css';
+
+export type { PreviewStringCatalogs } from './previewStringCatalogs';
 
 export interface ApplicationPreviewProps {
     /** The scene the model compiled to, with the screens as the editor has them. Absent while it is being made, or when the model could not be compiled. */
@@ -55,7 +58,15 @@ export interface ApplicationPreviewProps {
 
     /** The read models of the board, whose collections of records the sample data completes with rows of their own. */
     readModels?: readonly PreviewReadModel[];
+
+    /** The editor's interface strings, independent of the model text shown in the preview. */
     strings: PreviewStrings;
+
+    /** The model's merged `.strings` catalogs; used only when `locale` is also given. */
+    stringCatalogs?: PreviewStringCatalogs;
+
+    /** The culture to render the model text in; independent of the editor and sample data locales. */
+    locale?: string;
 
     /** Leaves the preview. The host - not the preview - restores what was selected and where the board was scrolled to. */
     onExit: () => void;
@@ -93,7 +104,7 @@ const crashContextOf = (scene: PreviewScene | undefined, target: PreviewNodeRef)
     details: { Target: target.sceneId, 'Root template': scene?.uiProfiles?.[0]?.root?.template.id },
 });
 
-const ApplicationPreviewContent = ({ scene, failures = [], loading = false, nodes, target, runtime, ownPacks, readModels = [], strings, onExit, onShowNode, wiringProblems = [], personas = [], authorizations, onPersonaChosen }: ApplicationPreviewProps) => {
+const ApplicationPreviewContent = ({ scene, failures = [], loading = false, nodes, target, runtime, ownPacks, readModels = [], strings, stringCatalogs, locale, onExit, onShowNode, wiringProblems = [], personas = [], authorizations, onPersonaChosen }: ApplicationPreviewProps) => {
     const [lens, setLens] = useState(false);
     const [personaName, setPersonaName] = useState<string | undefined>();
     const persona = useMemo(() => personas.find(candidate => candidate.name === personaName), [personas, personaName]);
@@ -112,6 +123,7 @@ const ApplicationPreviewContent = ({ scene, failures = [], loading = false, node
     const [problems, setProblems] = useState<readonly PreviewProblem[]>([]);
 
     const application = useMemo(() => scene && previewApplicationOf(scene, runtime), [scene, runtime]);
+    const localized = useMemo(() => withPreviewStrings(application, scene, stringCatalogs, locale), [application, scene, stringCatalogs, locale]);
     const allPacks = useMemo(() => previewPacksOf(scene, runtime, ownPacks), [scene, runtime, ownPacks]);
     const { catalog, activePack } = useMemo(() => previewSampleDataCatalogOf(runtime, ownPacks, sessionPack), [runtime, ownPacks, sessionPack]);
     const collectionSets = useMemo(() => sampleSetsOfCollections(readModels), [readModels]);
@@ -170,13 +182,13 @@ const ApplicationPreviewContent = ({ scene, failures = [], loading = false, node
             <div ref={setStage} className={`studio-preview__stage studio-profile-theme ${theme ? profileColorSchemeClasses(theme) : ''}`} data-preview-stage=''>
                 {lens && <BindingsLens stage={stage} unbound={unboundIds} words={lensWords} />}
                 {loading && <p className='studio-preview__status' role='status'>{strings.preparing}</p>}
-                {scene && application && (
+                {scene && localized && (
                     // A component that throws while drawing keeps the strip - and its way out - in place and is said in the stage.
                     <CrashBoundary layout='fill' resetKeys={[sessionPack]} context={{ ...crashContextOf(scene, target), surface: 'The preview of this screen' }}>
                     <PreviewPersonaContext.Provider value={personaScope}>
                     <IconAdapterProvider registry={runtime.iconAdapters}>
-                        <ScenePreviewHost document={application.document} composition={application.composition} structure={scene.structure}
-                            {...(scene.navigation ? { navigation: scene.navigation } : {})} target={previewTarget} sampleData={sampleData}
+                        <ScenePreviewHost document={localized.document} composition={localized.composition} structure={scene.structure}
+                            {...(localized.navigation ? { navigation: localized.navigation } : {})} target={previewTarget} sampleData={sampleData}
                             registry={registry} fieldsFor={fieldsFor} {...(theme ? { theme } : {})}
                             onNavigate={navigated} onProblems={setProblems} onBreadcrumbChange={setBreadcrumb} onExit={onExit} />
                     </IconAdapterProvider>

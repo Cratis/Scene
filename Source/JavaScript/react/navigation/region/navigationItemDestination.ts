@@ -4,9 +4,9 @@
 import { DestinationKind, DestinationReference } from '@cratis/scene.model';
 import { EffectiveNavItem, primarySlot } from '@cratis/scene.engine';
 
-/** The screen an item opens by default: the qualified id of the feature it resolves to. */
+/** The screen an item opens by default: the named screen, or the qualified id of the feature it resolves to. */
 export function defaultScreenFor(item: EffectiveNavItem): string | undefined {
-    return item.target?.resolvedFeature;
+    return item.target?.screen ?? item.target?.resolvedFeature;
 }
 
 /**
