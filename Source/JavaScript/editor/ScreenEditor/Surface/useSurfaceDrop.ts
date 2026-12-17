@@ -8,7 +8,7 @@ import type { ScreenEditorController } from '../Host/ScreenEditorController';
 import { Ownership } from '../Structure/Ownership';
 import { StructureEditRejection } from '../Structure/StructureEditRejection';
 import { surfaceMoveEdit } from '../Structure/surfaceMoveEdit';
-import { isSlotLabel } from '../Templates/slotSections';
+import { slotLabelAttribute } from '../Templates/slotSections';
 import type { PlacedRegion } from './dropRegionRects';
 import { tableDropAt } from './columnAt';
 import { surfaceOrigin } from './elementRect';
@@ -26,8 +26,7 @@ function pointOnSurface(root: HTMLElement, event: { clientX: number; clientY: nu
 function dropHitId(target: HTMLElement): string | undefined {
     const hit = target.closest<HTMLElement>('[data-scene-id], [data-studio-element]');
     if (!hit) return undefined;
-    const id = hit.dataset.sceneId ?? hit.dataset.studioElement;
-    if (id === undefined || !isSlotLabel(id)) return id;
+    if (!hit.hasAttribute(slotLabelAttribute)) return hit.dataset.sceneId ?? hit.dataset.studioElement;
     return hit.parentElement?.closest<HTMLElement>('[data-scene-kind="Panel"]')?.dataset.sceneId;
 }
 

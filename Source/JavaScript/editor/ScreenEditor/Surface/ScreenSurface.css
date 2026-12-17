@@ -54,7 +54,7 @@
 
 /* A container with nothing in it draws nothing, so it could not be seen or dropped on. While designing, it holds a visible place. */
 .studio-screen-surface [data-scene-kind='Panel']:empty,
-.studio-screen-surface [data-scene-id^='template-slot:']:has(> :is([data-scene-id^='template-slot-label:'], [data-studio-element^='template-slot-label:']):only-child) {
+.studio-screen-surface [data-scene-kind='Panel']:has(> [data-studio-slot-label]:only-child) {
     min-height: 3rem;
     box-sizing: border-box;
     border: 1px dashed var(--cratis-surface-border);
@@ -71,8 +71,8 @@
 }
 
 /* Slot labels are canvas decoration, not content that can be hit or dragged. */
-.studio-screen-surface :is([data-scene-id^='template-slot-label:'], [data-studio-element^='template-slot-label:']),
-.studio-screen-surface :is([data-scene-id^='template-slot-label:'], [data-studio-element^='template-slot-label:']) * {
+.studio-screen-surface [data-studio-slot-label],
+.studio-screen-surface [data-studio-slot-label] * {
     pointer-events: none;
 }
 

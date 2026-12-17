@@ -6,6 +6,7 @@ import { SceneEditKind, type EditingScopeKind, type SceneEdit, type SceneElement
 import { findSceneElement, parentOf } from '../Selection/sceneTree';
 import { toInsertNodeEdit } from '../Selection/toSceneEdits';
 import type { StructureEdit } from '../Structure/StructureEdit';
+import { isSyntheticSection } from '../Templates/slotSections';
 import { placementBelow, placeOnCanvas, placementOf, removePlacement, type CanvasPlacement, type PlacedBox } from './placeOnCanvas';
 
 // What a canvas already holds, for finding room: each child's position and, where it has been measured, its height.
@@ -49,5 +50,9 @@ export function canvasMoveEdits(
         ? placeOnCanvas(moved, at ?? (sameCanvas ? placementOf(moved) : undefined) ?? placementBelow(boxesOn(target, measure)))
         : removePlacement(moved);
 
-    return [{ kind: SceneEditKind.RemoveNode, nodeId: elementNodeId(edit.nodeId) }, toInsertNodeEdit(edit.targetParentId, index, placed, authoringTemplate, authoringKind)];
+    // Only a section the composition drew for a slot is inserted into the slot of the template. A canvas that merely has a similar id is an element like any other.
+    const insert = isSyntheticSection(target)
+        ? toInsertNodeEdit(edit.targetParentId, index, placed, authoringTemplate, authoringKind)
+        : { kind: SceneEditKind.InsertNode as const, target: elementNodeId(edit.targetParentId), index, element: placed };
+    return [{ kind: SceneEditKind.RemoveNode, nodeId: elementNodeId(edit.nodeId) }, insert];
 }

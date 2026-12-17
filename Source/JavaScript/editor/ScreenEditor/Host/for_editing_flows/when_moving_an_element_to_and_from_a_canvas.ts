@@ -87,3 +87,22 @@ describe('when moving an element from a nested canvas into a dialog slot', () =>
     it('should remove the freeform placement when it lands in flow', () => (placementOf(saved!.actions[0]) === undefined).should.be.true);
     it('should take the element out of the canvas', () => childrenOfElement(saved!.body[0]).should.be.empty);
 });
+
+describe('when moving an element between two canvases of a template whose id looks like a slot section', () => {
+    const name = 'Normal';
+    const kind = EditingScopeKind.ScreenTemplate;
+    const button = placeOnCanvas(createExternalComponent('confirm', 'Confirm', 'button'), { left: 18, top: 22 });
+    const root = createPanel(LayoutItem.Stack, 'template-root', 'Template', [
+        createPanel(LayoutItem.Canvas, 'left', 'Left', [button]),
+        createPanel(LayoutItem.Canvas, slotSectionId('right'), 'Right'),
+    ]);
+    const document = { ...composedScreen(), screenTemplates: [{ name, slots: [{ name: 'content' }], content: { content: [root] } }] };
+    const context = { ...screenContext(), scope: editingScope(name, true, kind) };
+    const { composition } = describeComposition(document, context, name);
+    const edits = canvasMoveEdits(composition.roots, { nodeId: 'confirm', targetParentId: slotSectionId('right'), index: 0 }, { at: { left: 5, top: 6 }, authoringTemplate: name, authoringKind: kind })!;
+    const saved = applyAllToSession(openSession(document), edits, context, 'Move').document.screenTemplates.find(template => template.name === name)!.content!.content[0];
+
+    it('should insert into that canvas as an element of the document', () => edits[1].should.include({ target: 'element:template-slot:right', index: 0 }));
+    it('should move the element into it', () => childrenOfElement(findSceneElement([saved], slotSectionId('right'))!).map(child => (child as { id: string }).id).should.deep.equal(['confirm']));
+    it('should take the element out of the canvas it left', () => childrenOfElement(findSceneElement([saved], 'left')!).should.be.empty);
+});

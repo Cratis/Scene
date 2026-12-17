@@ -33,7 +33,7 @@ import { createPanel } from './ScreenEditor/Document/createPanel';
 import { createScreenDocument } from './ScreenEditor/Document/studioScreen';
 import { LayoutItem } from './ScreenEditor/Layouts/LayoutItem';
 
-const root = createPanel(LayoutItem.Stack, 'screen-root', 'Screen', [createExternalComponent('greeting', 'Greeting', 'text', { text: 'Hello from the screen' })]);
+const root = createPanel(LayoutItem.Stack, 'screen-root', 'Screen', [createExternalComponent('greeting', 'Greeting', 'text', { text: 'Hello from the screen' }), createExternalComponent('template-slot-label:save', 'Save', 'text', { text: 'Saved by the author' })]);
 const documentRoot = document.getElementById('root');
 const saved = createScreenDocument(root);
 const subject = documentRoot.dataset.subject === 'dialog'
@@ -117,6 +117,9 @@ describe('when mounting the editor with nothing from the host but its environmen
         await page.locator('.studio-editor-properties').waitFor();
         (await page.locator('.studio-editor-properties').isVisible()).should.be.true;
     });
+
+    it('should keep an element the author gave a slot-label-like id as a pointer target', async () =>
+        (await page.locator('[data-studio-element="template-slot-label:save"] > *').first().evaluate(element => getComputedStyle(element).pointerEvents)).should.not.equal('none'));
 
     describe('when dropping a layout into an empty dialog slot', () => {
         let slotHeight: number;

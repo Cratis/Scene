@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { EditingScopeKind, GridUnitType, SceneEditKind, type Panel, type SceneDocument, type ScreenTemplate } from '@cratis/scene.model';
+import { EditingScopeKind, GridUnitType, SceneEditKind, type Panel, type SceneDocument, type SceneElement, type ScreenTemplate } from '@cratis/scene.model';
 import { corePackage } from '@cratis/scene.react';
 import { cratisComponentsPackage } from '@cratis/scene.components';
 import { createExternalComponent } from '../../Document/createExternalComponent';
@@ -11,10 +11,10 @@ import { LayoutItem } from '../../Layouts/LayoutItem';
 import { Ownership } from '../../Structure/Ownership';
 import { createScreenEditorRuntime } from '../../Runtime/screenEditorRuntime';
 import { applyToSession, openSession } from '../../Session/EditSession';
-import { everyElementId } from '../../Selection/sceneTree';
+import { childrenOfElement, everyElementId } from '../../Selection/sceneTree';
 import { toInsertNodeEdit } from '../../Selection/toSceneEdits';
 import { composeEditorScreen } from '../composeEditorScreen';
-import { isSlotSection, isSlotLabel, slotSectionId } from '../slotSections';
+import { isSlotSection, isSyntheticSlotLabel, slotSectionId } from '../slotSections';
 import { resolveOwnership } from '../templateProvenance';
 
 const runtime = createScreenEditorRuntime([corePackage, cratisComponentsPackage], { name: 'test', packages: [] } as never);
@@ -44,6 +44,8 @@ const documentOf = (): SceneDocument => {
 
 const context = { catalog: runtime.catalog, scope: { kind: EditingScopeKind.ScreenTemplate, name: 'grid', layout: 'StudioScreen' } };
 
+const labelsIn = (elements: readonly SceneElement[]): SceneElement[] => elements.flatMap(element => [...(isSyntheticSlotLabel(element) ? [element] : []), ...labelsIn(childrenOfElement(element))]);
+
 describe('when authoring a template that declares slots of its own', () => {
     const document = documentOf();
     const composition = composeEditorScreen(document, 'grid');
@@ -52,7 +54,7 @@ describe('when authoring a template that declares slots of its own', () => {
 
     it('should draw a section for every slot the template declares, empty ones too', () => sections.should.have.members(['header', 'filters', 'products'].map(slotSectionId)));
     it('should draw what the template puts in a slot in that slot\'s section', () => ids.should.include.members(['grid-title', 'grid-cards']));
-    it('should name each section by its slot', () => ids.filter(isSlotLabel).should.have.length(3));
+    it('should name each section by its slot', () => labelsIn(composition.roots).should.have.length(3));
     it('should add a component to the first slot when no place is named', () => composition.entry!.should.equal(slotSectionId('header')));
 
     it('should arrange the sections as the template does', () => {

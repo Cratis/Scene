@@ -35,8 +35,20 @@ export const slotSectionId = (slot: string): string => `${slotSectionPrefix}${sl
 // Whether an element of the composition is the section a slot is drawn in rather than something the document holds.
 export const isSlotSection = (id: string): boolean => id.startsWith(slotSectionPrefix);
 
+// The composition marks what it draws itself - a section, the name a section carries - so an author's element that happens to have a similar id is not taken for one.
+const syntheticMarker = 'studioSynthetic';
+enum Synthetic { Section = 'slot', Label = 'slot-label' }
+const markAs = <T>(element: T, kind: Synthetic): T => ({ ...element, [syntheticMarker]: kind });
+const isSyntheticAs = (element: unknown, kind: Synthetic): boolean => (element as Record<string, unknown> | undefined)?.[syntheticMarker] === kind;
+
+// Whether an element of the composition is a section that the composition drew for a slot, not something the document holds.
+export const isSyntheticSection = (element: unknown): boolean => isSyntheticAs(element, Synthetic.Section);
+
 // Whether an element of the composition is the name a section carries.
-export const isSlotLabel = (id: string): boolean => id.startsWith(slotLabelPrefix);
+export const isSyntheticSlotLabel = (element: unknown): boolean => isSyntheticAs(element, Synthetic.Label);
+
+// What the surface draws on the element of a slot label, so it can tell the label from an element of the document.
+export const slotLabelAttribute = 'data-studio-slot-label';
 
 export const slotOfSection = (id: string): string => id.slice(slotSectionPrefix.length);
 
@@ -63,8 +75,8 @@ export function slotLabelOf(template: ScreenTemplate, slot: string): string {
 }
 
 const section = (template: ScreenTemplate, slot: string, labelled: boolean): Panel => {
-    const label = createExternalComponent(`${slotLabelPrefix}${slot}`, slot, 'core:text', { text: slotLabelOf(template, slot) });
-    return createPanel(LayoutItem.Stack, slotSectionId(slot), slot, [...(labelled ? [label] : []), ...(template.content?.[slot] ?? [])]);
+    const label = markAs(createExternalComponent(`${slotLabelPrefix}${slot}`, slot, 'core:text', { text: slotLabelOf(template, slot) }), Synthetic.Label);
+    return markAs(createPanel(LayoutItem.Stack, slotSectionId(slot), slot, [...(labelled ? [label] : []), ...(template.content?.[slot] ?? [])]), Synthetic.Section);
 };
 
 const star = (value: number) => ({ unitType: GridUnitType.Star, value });
