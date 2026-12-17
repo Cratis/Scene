@@ -97,6 +97,11 @@ export function resolveTemplateChain(document: SceneDocument, scope: EditingScop
             if (layout) chain.levels.push(level(document, SceneNodeKind.Layout, 'layout', layout));
             if (layout && template) chain.levels.push(...templateLevels(document, layout, template, chain));
             else if (template) chain.levels.push(level(document, SceneNodeKind.ScreenTemplate, 'template', template));
+            else if (screen.screenTemplate !== undefined) {
+                // A screen template wins when both kinds of template have the same name.
+                const dialog = document.dialogTemplates.find(candidate => candidate.name === screen.screenTemplate);
+                if (dialog) chain.levels.push(level(document, SceneNodeKind.DialogTemplate, 'dialog', dialog));
+            }
             chain.levels.push(level(document, SceneNodeKind.Screen, 'screen', screen));
         }
     }

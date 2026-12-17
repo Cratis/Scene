@@ -270,6 +270,12 @@ sealed class DocumentIndexer
             return Data.List(template, "slots");
         }
 
+        var dialog = templateName is null ? null : Data.List(_document, "dialogTemplates").FirstOrDefault(candidate => Data.Text(candidate, "name") == templateName);
+        if (dialog is not null)
+        {
+            return Data.List(dialog, "slots");
+        }
+
         var layoutName = Data.Text(screen, "layout");
         var layout = Data.List(_document, "layouts").FirstOrDefault(candidate => Data.Text(candidate, "name") == layoutName);
         return layout is null ? [] : Data.List(layout, "slots");

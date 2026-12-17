@@ -29,7 +29,7 @@ const catalog = createDescriptorCatalog(corpus.components);
 describe('when applying the shared edit corpus', () => {
     it('should have cases for every kind of edit', () => {
         const kinds = new Set(corpus.cases.flatMap(fixture => fixture.steps.map(step => step.edit.kind)));
-        kinds.size.should.equal(14);
+        kinds.size.should.equal(15);
     });
 
     it('should have cases that are refused and cases that are applied', () => {

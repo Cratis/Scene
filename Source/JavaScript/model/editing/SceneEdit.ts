@@ -13,6 +13,7 @@ import { ReorderCollectionItemEdit } from './ReorderCollectionItemEdit';
 import { ResetInstanceValueEdit } from './ResetInstanceValueEdit';
 import { ResetPropertyEdit } from './ResetPropertyEdit';
 import { SetInstanceValueEdit } from './SetInstanceValueEdit';
+import { SetOutletDefaultsEdit } from './SetOutletDefaultsEdit';
 import { SetPropertyEdit } from './SetPropertyEdit';
 import { UnexposePropertyEdit } from './UnexposePropertyEdit';
 
@@ -33,4 +34,5 @@ export type SceneEdit =
     | ReorderCollectionItemEdit
     | EditCollectionItemEdit
     | ExposePropertyEdit
-    | UnexposePropertyEdit;
+    | UnexposePropertyEdit
+    | SetOutletDefaultsEdit;

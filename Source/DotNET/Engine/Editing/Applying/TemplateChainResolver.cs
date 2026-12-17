@@ -98,6 +98,11 @@ sealed class TemplateChainResolver
                     {
                         chain.Levels.Add(Level(SceneNodeKind.ScreenTemplate, "template", template));
                     }
+                    else if (Find("dialogTemplates", templateName) is { } dialogTemplate)
+                    {
+                        // A screen template wins when both kinds of template have the same name.
+                        chain.Levels.Add(Level(SceneNodeKind.DialogTemplate, "dialog", dialogTemplate));
+                    }
 
                     chain.Levels.Add(Level(SceneNodeKind.Screen, "screen", screen));
                     break;
