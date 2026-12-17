@@ -7,6 +7,7 @@ import { EditOutcome } from './EditOutcome';
 import { EditingContext } from './EditingContext';
 import { EditSession } from './EditSession';
 import { applyExposeProperty, applyUnexposeProperty } from './exposureEdits';
+import { applySetOutletDefaults } from './outletEdits';
 import {
     applyAddCollectionItem, applyEditCollectionItem, applyRemoveCollectionItem, applyReorderCollectionItem,
     applyResetInstanceValue, applySetInstanceValue,
@@ -36,6 +37,7 @@ function run(session: EditSession, edit: SceneEdit, clone: SceneDocument, diagno
         case SceneEditKind.EditCollectionItem: return handle(applyEditCollectionItem);
         case SceneEditKind.ExposeProperty: return handle(applyExposeProperty);
         case SceneEditKind.UnexposeProperty: return handle(applyUnexposeProperty);
+        case SceneEditKind.SetOutletDefaults: return handle(applySetOutletDefaults);
         default:
             diagnostics.push(errorDiagnostic(DiagnosticCode.InvalidEdit, `'${(edit as { kind?: string }).kind}' is not an edit this engine knows.`));
     }

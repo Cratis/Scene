@@ -72,6 +72,10 @@ static class TemplateChainBuilder
         {
             levels.Add(Level("template", templateName, template.Value, document));
         }
+        else if (templateName is not null && document.DialogTemplate(templateName) is { } dialog)
+        {
+            levels.Add(Level("dialog", templateName, dialog, document));
+        }
 
         levels.Add(Level("screen", scope.Name, screen, document));
         return levels;

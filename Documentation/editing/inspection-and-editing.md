@@ -55,6 +55,10 @@ Edits are plain records, discriminated by `kind`, so a host can persist and repl
 | `setInstanceValue`, `resetInstanceValue` | Configure an exposed scalar from the scope's own instance |
 | `addCollectionItem`, `removeCollectionItem`, `reorderCollectionItem`, `editCollectionItem` | Configure an exposed collection, one item at a time, by item id |
 | `exposeProperty`, `unexposeProperty` | Declare what a layout or template lets its consumers configure |
+| `setOutletDefaults` | Replace the default items of an outlet on the layout or template that owns it; pass an empty array to clear them |
+
+A screen drawn from a dialog template can use the instance edits to configure properties the dialog exposes and
+structure edits such as `insertNode` to fill the dialog's slots.
 
 An edit that fails any check returns the **same** document object, `applied: false`, and the diagnostics.
 Nothing is half applied. Warnings (`lossyConversion`) do not refuse the edit.

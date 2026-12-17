@@ -20,4 +20,6 @@ export enum SceneEditKind {
     EditCollectionItem = 'editCollectionItem',
     ExposeProperty = 'exposeProperty',
     UnexposeProperty = 'unexposeProperty',
+    /** Replaces the default items of an outlet the scope owns. */
+    SetOutletDefaults = 'setOutletDefaults',
 }
