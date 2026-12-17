@@ -88,6 +88,9 @@ public static class EditApplier
             case UnexposePropertyEdit unexpose:
                 ExposureEdits.ApplyUnexpose(session, unexpose, clone, diagnostics);
                 break;
+            case SetOutletDefaultsEdit outletDefaults:
+                OutletEdits.ApplySet(session, outletDefaults, clone, diagnostics);
+                break;
             default:
                 diagnostics.Add(Finding.Error(DiagnosticCode.InvalidEdit, $"'{edit.GetType().Name}' is not an edit this engine knows."));
                 break;

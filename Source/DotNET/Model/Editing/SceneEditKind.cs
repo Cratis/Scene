@@ -77,4 +77,9 @@ public enum SceneEditKind
     /// Stops exposing a property.
     /// </summary>
     UnexposeProperty = 13,
+
+    /// <summary>
+    /// Replaces the default items of an outlet the scope owns.
+    /// </summary>
+    SetOutletDefaults = 14,
 }

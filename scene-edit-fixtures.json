@@ -187,6 +187,171 @@
     }
   ],
   "documents": {
+    "dialogs": {
+      "layouts": [
+        {
+          "name": "Shell",
+          "slots": [
+            {
+              "name": "header"
+            },
+            {
+              "name": "content"
+            }
+          ],
+          "arrangement": {
+            "root": {
+              "kind": "Row",
+              "gap": 8,
+              "children": [
+                {
+                  "content": {
+                    "id": "brand",
+                    "name": "brand",
+                    "componentName": "test:text",
+                    "properties": {
+                      "text": "Brand"
+                    },
+                    "slots": {},
+                    "visibility": "Visible",
+                    "isEnabled": true,
+                    "opacity": 1,
+                    "size": {},
+                    "zIndex": 0,
+                    "minimumSize": {},
+                    "maximumSize": {},
+                    "margin": {
+                      "left": 0,
+                      "top": 0,
+                      "right": 0,
+                      "bottom": 0
+                    },
+                    "horizontalAlignment": "Stretch",
+                    "verticalAlignment": "Stretch"
+                  }
+                },
+                {
+                  "slotName": "header"
+                },
+                {
+                  "slotName": "content"
+                }
+              ]
+            }
+          },
+          "outlets": [
+            {
+              "name": "toolbar",
+              "kind": "actions",
+              "defaults": [
+                {
+                  "kind": "button",
+                  "id": "save",
+                  "title": "Save"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "screenTemplates": [
+        {
+          "name": "Module",
+          "fitsSlot": "content",
+          "slots": [
+            {
+              "name": "body"
+            }
+          ],
+          "outlets": [
+            {
+              "name": "toolbar",
+              "kind": "actions",
+              "defaults": []
+            }
+          ]
+        }
+      ],
+      "dialogTemplates": [
+        {
+          "name": "Confirm",
+          "slots": [
+            {
+              "name": "header"
+            },
+            {
+              "name": "body"
+            },
+            {
+              "name": "actions"
+            }
+          ],
+          "content": {
+            "body": [
+              {
+                "id": "question",
+                "name": "question",
+                "componentName": "test:text",
+                "properties": {
+                  "text": "Sure?"
+                },
+                "slots": {},
+                "visibility": "Visible",
+                "isEnabled": true,
+                "opacity": 1,
+                "size": {},
+                "zIndex": 0,
+                "minimumSize": {},
+                "maximumSize": {},
+                "margin": {
+                  "left": 0,
+                  "top": 0,
+                  "right": 0,
+                  "bottom": 0
+                },
+                "horizontalAlignment": "Stretch",
+                "verticalAlignment": "Stretch"
+              }
+            ]
+          },
+          "outlets": [
+            {
+              "name": "actions",
+              "kind": "actions",
+              "defaults": [
+                {
+                  "kind": "button",
+                  "id": "ok",
+                  "title": "OK"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "screens": [
+        {
+          "name": "Delete",
+          "layout": "Shell",
+          "screenTemplate": "Confirm",
+          "slotContent": {},
+          "forms": [],
+          "contributions": []
+        }
+      ],
+      "exposures": [
+        {
+          "owner": "Confirm",
+          "properties": [
+            {
+              "component": "question",
+              "path": "text"
+            }
+          ]
+        }
+      ],
+      "instanceContributions": []
+    },
     "base": {
       "layouts": [
         {
@@ -1273,6 +1438,16 @@
     {"name":"refuses to withdraw for an owner that is not being edited","document":"base","scope":{"kind":"screenTemplate","name":"Module","layout":"Shell"},"edits":[{"kind":"unexposeProperty","owner":"Feature","component":"navbar","path":"items"}],"steps":[{"edit":{"kind":"unexposeProperty","owner":"Feature","component":"navbar","path":"items"},"applied":false,"diagnostics":[{"code":"nodeNotEditable","severity":"error","message":"Exposure is declared by the layout or template that owns the component. 'Feature' is not what is being edited."}]}],"expectedChanges":{}},
     {"name":"refuses to withdraw from an owner that declared nothing","document":"base","scope":{"kind":"layout","name":"Shell"},"edits":[{"kind":"unexposeProperty","owner":"Shell","component":"brand","path":"text"}],"steps":[{"edit":{"kind":"unexposeProperty","owner":"Shell","component":"brand","path":"text"},"applied":false,"diagnostics":[{"code":"exposureTargetMissing","severity":"error","message":"'Shell' does not expose 'text' on 'brand'.","component":"brand","path":"text"}]}],"expectedChanges":{}},
     {"name":"exposes then withdraws again","document":"base","scope":{"kind":"screenTemplate","name":"Module","layout":"Shell"},"edits":[{"kind":"exposeProperty","owner":"Module","property":{"component":"navbar","path":"density"}},{"kind":"unexposeProperty","owner":"Module","component":"navbar","path":"density"}],"steps":[{"edit":{"kind":"exposeProperty","owner":"Module","property":{"component":"navbar","path":"density"}},"applied":true,"diagnostics":[]},{"edit":{"kind":"unexposeProperty","owner":"Module","component":"navbar","path":"density"},"applied":true,"diagnostics":[]}],"expectedChanges":{}},
+    {"name":"replaces the default actions of a dialog template","document":"dialogs","scope":{"kind":"dialogTemplate","name":"Confirm"},"edits":[{"kind":"setOutletDefaults","owner":"Confirm","outlet":"actions","defaults":[{"kind":"button","id":"cancel","title":"Cancel"},{"kind":"button","id":"ok","title":"OK"}]}],"steps":[{"edit":{"kind":"setOutletDefaults","owner":"Confirm","outlet":"actions","defaults":[{"kind":"button","id":"cancel","title":"Cancel"},{"kind":"button","id":"ok","title":"OK"}]},"applied":true,"diagnostics":[]}],"expectedChanges":{"dialogTemplates":[{"name":"Confirm","slots":[{"name":"header"},{"name":"body"},{"name":"actions"}],"content":{"body":[{"id":"question","name":"question","componentName":"test:text","properties":{"text":"Sure?"},"slots":{},"visibility":"Visible","isEnabled":true,"opacity":1,"size":{},"zIndex":0,"minimumSize":{},"maximumSize":{},"margin":{"left":0,"top":0,"right":0,"bottom":0},"horizontalAlignment":"Stretch","verticalAlignment":"Stretch"}]},"outlets":[{"name":"actions","kind":"actions","defaults":[{"kind":"button","id":"cancel","title":"Cancel"},{"kind":"button","id":"ok","title":"OK"}]}]}]}},
+    {"name":"sets grouped toolbar defaults on a screen template","document":"dialogs","scope":{"kind":"screenTemplate","name":"Module","layout":"Shell"},"edits":[{"kind":"setOutletDefaults","owner":"Module","outlet":"toolbar","defaults":[{"kind":"button","id":"save","title":"Save"},{"kind":"separator","id":"divider"},{"kind":"group","id":"more","title":"More","items":[{"kind":"menuEntry","id":"archive","title":"Archive"}]}]}],"steps":[{"edit":{"kind":"setOutletDefaults","owner":"Module","outlet":"toolbar","defaults":[{"kind":"button","id":"save","title":"Save"},{"kind":"separator","id":"divider"},{"kind":"group","id":"more","title":"More","items":[{"kind":"menuEntry","id":"archive","title":"Archive"}]}]},"applied":true,"diagnostics":[]}],"expectedChanges":{"screenTemplates":[{"name":"Module","fitsSlot":"content","slots":[{"name":"body"}],"outlets":[{"name":"toolbar","kind":"actions","defaults":[{"kind":"button","id":"save","title":"Save"},{"kind":"separator","id":"divider"},{"kind":"group","id":"more","title":"More","items":[{"kind":"menuEntry","id":"archive","title":"Archive"}]}]}]}]}},
+    {"name":"clears the defaults of a layout outlet","document":"dialogs","scope":{"kind":"layout","name":"Shell"},"edits":[{"kind":"setOutletDefaults","owner":"Shell","outlet":"toolbar","defaults":[]}],"steps":[{"edit":{"kind":"setOutletDefaults","owner":"Shell","outlet":"toolbar","defaults":[]},"applied":true,"diagnostics":[]}],"expectedChanges":{"layouts":[{"name":"Shell","slots":[{"name":"header"},{"name":"content"}],"arrangement":{"root":{"kind":"Row","gap":8,"children":[{"content":{"id":"brand","name":"brand","componentName":"test:text","properties":{"text":"Brand"},"slots":{},"visibility":"Visible","isEnabled":true,"opacity":1,"size":{},"zIndex":0,"minimumSize":{},"maximumSize":{},"margin":{"left":0,"top":0,"right":0,"bottom":0},"horizontalAlignment":"Stretch","verticalAlignment":"Stretch"}},{"slotName":"header"},{"slotName":"content"}]}},"outlets":[{"name":"toolbar","kind":"actions","defaults":[]}]}]}},
+    {"name":"refuses to set the defaults of an inherited outlet","document":"dialogs","scope":{"kind":"screen","name":"Delete"},"edits":[{"kind":"setOutletDefaults","owner":"Confirm","outlet":"actions","defaults":[]}],"steps":[{"edit":{"kind":"setOutletDefaults","owner":"Confirm","outlet":"actions","defaults":[]},"applied":false,"diagnostics":[{"code":"nodeNotEditable","severity":"error","message":"Outlet defaults are declared by the layout or template that owns the outlet. 'Confirm' is not what is being edited."}]}],"expectedChanges":{}},
+    {"name":"refuses to set defaults on an unknown outlet","document":"dialogs","scope":{"kind":"dialogTemplate","name":"Confirm"},"edits":[{"kind":"setOutletDefaults","owner":"Confirm","outlet":"footer","defaults":[]}],"steps":[{"edit":{"kind":"setOutletDefaults","owner":"Confirm","outlet":"footer","defaults":[]},"applied":false,"diagnostics":[{"code":"invalidEdit","severity":"error","message":"There is no outlet 'footer' on 'Confirm' to edit."}]}],"expectedChanges":{}},
+    {"name":"refuses to put a tab in an outlet of actions","document":"dialogs","scope":{"kind":"dialogTemplate","name":"Confirm"},"edits":[{"kind":"setOutletDefaults","owner":"Confirm","outlet":"actions","defaults":[{"kind":"tab","id":"pricing","title":"Pricing","shows":"Pricing"}]}],"steps":[{"edit":{"kind":"setOutletDefaults","owner":"Confirm","outlet":"actions","defaults":[{"kind":"tab","id":"pricing","title":"Pricing","shows":"Pricing"}]},"applied":false,"diagnostics":[{"code":"invalidValue","severity":"error","message":"The tab 'pricing' cannot go in the actions outlet 'actions', which takes buttons, menu entries, separators and groups"}]}],"expectedChanges":{}},
+    {"name":"refuses to nest a group within an outlet action group","document":"dialogs","scope":{"kind":"dialogTemplate","name":"Confirm"},"edits":[{"kind":"setOutletDefaults","owner":"Confirm","outlet":"actions","defaults":[{"kind":"group","id":"more","title":"More","items":[{"kind":"group","id":"extra","title":"Extra","items":[]}]}]}],"steps":[{"edit":{"kind":"setOutletDefaults","owner":"Confirm","outlet":"actions","defaults":[{"kind":"group","id":"more","title":"More","items":[{"kind":"group","id":"extra","title":"Extra","items":[]}]}]},"applied":false,"diagnostics":[{"code":"invalidValue","severity":"error","message":"The group 'extra' cannot go in the group 'more' of the outlet 'actions', which takes buttons, menu entries and separators"}]}],"expectedChanges":{}},
+    {"name":"refuses duplicate ids in an outlet","document":"dialogs","scope":{"kind":"dialogTemplate","name":"Confirm"},"edits":[{"kind":"setOutletDefaults","owner":"Confirm","outlet":"actions","defaults":[{"kind":"button","id":"ok","title":"OK"},{"kind":"button","id":"ok","title":"Accept"}]}],"steps":[{"edit":{"kind":"setOutletDefaults","owner":"Confirm","outlet":"actions","defaults":[{"kind":"button","id":"ok","title":"OK"},{"kind":"button","id":"ok","title":"Accept"}]},"applied":false,"diagnostics":[{"code":"duplicateCollectionItem","severity":"error","message":"Item id 'ok' is already used in the outlet 'actions'."}]}],"expectedChanges":{}},
+    {"name":"sets a value exposed by the dialog template the screen is drawn from","document":"dialogs","scope":{"kind":"screen","name":"Delete"},"edits":[{"kind":"setInstanceValue","component":"question","path":"text","value":"Delete it?"}],"steps":[{"edit":{"kind":"setInstanceValue","component":"question","path":"text","value":"Delete it?"},"applied":true,"diagnostics":[]}],"expectedChanges":{"instanceContributions":[{"instance":"screen:Delete","component":"question","path":"text","value":"Delete it?"}]}},
+    {"name":"inserts a node in an empty slot offered by the dialog template","document":"dialogs","scope":{"kind":"screen","name":"Delete"},"edits":[{"kind":"insertNode","target":"screen:Delete#slot:actions","element":{"id":"note","name":"note","componentName":"test:text","properties":{"text":"Cannot be undone"},"slots":{},"visibility":"Visible","isEnabled":true,"opacity":1,"size":{},"zIndex":0,"minimumSize":{},"maximumSize":{},"margin":{"left":0,"top":0,"right":0,"bottom":0},"horizontalAlignment":"Stretch","verticalAlignment":"Stretch"}}],"steps":[{"edit":{"kind":"insertNode","target":"screen:Delete#slot:actions","element":{"id":"note","name":"note","componentName":"test:text","properties":{"text":"Cannot be undone"},"slots":{},"visibility":"Visible","isEnabled":true,"opacity":1,"size":{},"zIndex":0,"minimumSize":{},"maximumSize":{},"margin":{"left":0,"top":0,"right":0,"bottom":0},"horizontalAlignment":"Stretch","verticalAlignment":"Stretch"}},"applied":true,"diagnostics":[]}],"expectedChanges":{"screens":[{"name":"Delete","layout":"Shell","screenTemplate":"Confirm","slotContent":{"actions":[{"id":"note","name":"note","componentName":"test:text","properties":{"text":"Cannot be undone"},"slots":{},"visibility":"Visible","isEnabled":true,"opacity":1,"size":{},"zIndex":0,"minimumSize":{},"maximumSize":{},"margin":{"left":0,"top":0,"right":0,"bottom":0},"horizontalAlignment":"Stretch","verticalAlignment":"Stretch"}]},"forms":[],"contributions":[]}]}},
     {"name":"removes a flow leaf of a layout","document":"base","scope":{"kind":"layout","name":"Shell"},"edits":[{"kind":"removeNode","nodeId":"element:brand"}],"steps":[{"edit":{"kind":"removeNode","nodeId":"element:brand"},"applied":true,"diagnostics":[]}],"expectedChanges":{"layouts":[{"name":"Shell","slots":[{"name":"header"},{"name":"content"}],"arrangement":{"root":{"kind":"Row","gap":8,"children":[{"slotName":"header"},{"slotName":"content"}]}}}]}},
     {"name":"edits a template whose layout cannot be found","document":"base","scope":{"kind":"screenTemplate","name":"Feature","layout":"Nope"},"edits":[{"kind":"setProperty","nodeId":"element:toolbar","path":"text","value":"X"}],"steps":[{"edit":{"kind":"setProperty","nodeId":"element:toolbar","path":"text","value":"X"},"applied":true,"diagnostics":[]}],"expectedChanges":{"screenTemplates":[{"name":"Module","fitsSlot":"content","slots":[{"name":"chrome"},{"name":"body"}],"content":{"chrome":[{"id":"navbar","name":"navbar","componentName":"test:navigationBar","properties":{"items":[{"id":"home","label":"Home","destination":{"screen":"Home"}}]},"slots":{},"visibility":"Visible","isEnabled":true,"opacity":1,"size":{},"zIndex":0,"minimumSize":{},"maximumSize":{},"margin":{"left":0,"top":0,"right":0,"bottom":0},"horizontalAlignment":"Stretch","verticalAlignment":"Stretch"}],"body":[]}},{"name":"Feature","fitsSlot":"Module.body","slots":[{"name":"main"}],"content":{"main":[]},"arrangement":{"root":{"kind":"Column","gap":8,"grow":1,"children":[{"kind":"Row","gap":4,"children":[{"slotName":"main"},{"content":{"id":"toolbar","name":"toolbar","componentName":"test:text","properties":{"text":"X"},"slots":{},"visibility":"Visible","isEnabled":true,"opacity":1,"size":{},"zIndex":0,"minimumSize":{},"maximumSize":{},"margin":{"left":0,"top":0,"right":0,"bottom":0},"horizontalAlignment":"Stretch","verticalAlignment":"Stretch"}}]},{"kind":"Grid","gap":2,"columns":3,"rows":2,"children":[{"span":2,"content":{"id":"wide","name":"wide","componentName":"test:text","properties":{},"slots":{},"visibility":"Visible","isEnabled":true,"opacity":1,"size":{},"zIndex":0,"minimumSize":{},"maximumSize":{},"margin":{"left":0,"top":0,"right":0,"bottom":0},"horizontalAlignment":"Stretch","verticalAlignment":"Stretch"}},{"content":{"id":"narrow","name":"narrow","componentName":"test:text","properties":{},"slots":{},"visibility":"Visible","isEnabled":true,"opacity":1,"size":{},"zIndex":0,"minimumSize":{},"maximumSize":{},"margin":{"left":0,"top":0,"right":0,"bottom":0},"horizontalAlignment":"Stretch","verticalAlignment":"Stretch"}}]}]}}}]}},
     {"name":"edits a template without naming its layout when the document has only one","document":"base","scope":{"kind":"screenTemplate","name":"Feature"},"edits":[{"kind":"setProperty","nodeId":"element:toolbar","path":"text","value":"X"}],"steps":[{"edit":{"kind":"setProperty","nodeId":"element:toolbar","path":"text","value":"X"},"applied":true,"diagnostics":[]}],"expectedChanges":{"screenTemplates":[{"name":"Module","fitsSlot":"content","slots":[{"name":"chrome"},{"name":"body"}],"content":{"chrome":[{"id":"navbar","name":"navbar","componentName":"test:navigationBar","properties":{"items":[{"id":"home","label":"Home","destination":{"screen":"Home"}}]},"slots":{},"visibility":"Visible","isEnabled":true,"opacity":1,"size":{},"zIndex":0,"minimumSize":{},"maximumSize":{},"margin":{"left":0,"top":0,"right":0,"bottom":0},"horizontalAlignment":"Stretch","verticalAlignment":"Stretch"}],"body":[]}},{"name":"Feature","fitsSlot":"Module.body","slots":[{"name":"main"}],"content":{"main":[]},"arrangement":{"root":{"kind":"Column","gap":8,"grow":1,"children":[{"kind":"Row","gap":4,"children":[{"slotName":"main"},{"content":{"id":"toolbar","name":"toolbar","componentName":"test:text","properties":{"text":"X"},"slots":{},"visibility":"Visible","isEnabled":true,"opacity":1,"size":{},"zIndex":0,"minimumSize":{},"maximumSize":{},"margin":{"left":0,"top":0,"right":0,"bottom":0},"horizontalAlignment":"Stretch","verticalAlignment":"Stretch"}}]},{"kind":"Grid","gap":2,"columns":3,"rows":2,"children":[{"span":2,"content":{"id":"wide","name":"wide","componentName":"test:text","properties":{},"slots":{},"visibility":"Visible","isEnabled":true,"opacity":1,"size":{},"zIndex":0,"minimumSize":{},"maximumSize":{},"margin":{"left":0,"top":0,"right":0,"bottom":0},"horizontalAlignment":"Stretch","verticalAlignment":"Stretch"}},{"content":{"id":"narrow","name":"narrow","componentName":"test:text","properties":{},"slots":{},"visibility":"Visible","isEnabled":true,"opacity":1,"size":{},"zIndex":0,"minimumSize":{},"maximumSize":{},"margin":{"left":0,"top":0,"right":0,"bottom":0},"horizontalAlignment":"Stretch","verticalAlignment":"Stretch"}}]}]}}}]}}

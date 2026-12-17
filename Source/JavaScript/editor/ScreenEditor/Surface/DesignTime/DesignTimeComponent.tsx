@@ -10,6 +10,7 @@ import { EditorLogoBox } from '../../DesignMode/Navigation/EditorLogoContext';
 import { overlayKinds } from './overlayKinds';
 import { bareNameOf, declarationComponents, sampleKeysInUse, withSampleProperties } from './designTimeSamples';
 import { DesignTimePlaceholder } from './DesignTimePlaceholder';
+import { isSyntheticSlotLabel } from '../../Templates/slotSections';
 import { DesignTimePlaceholderTone } from './DesignTimePlaceholderTone';
 import type { SurfaceStrings } from './SurfaceStrings';
 import { useRendersVisibleContent } from './useRendersVisibleContent';
@@ -54,7 +55,7 @@ export function designTimeComponent(registryKey: string, Component: ComponentTyp
         const generation = useRetryGeneration(props.element, failure !== undefined);
 
         return (
-            <span ref={probe} data-studio-element={props.element.id} style={{ display: 'contents' }} data-studio-sample={sampled.length > 0 ? sampled.join(' ') : undefined} title={sampled.length > 0 ? strings.sampleContent(sampled) : undefined}>
+            <span ref={probe} data-studio-element={props.element.id} data-studio-slot-label={isSyntheticSlotLabel(props.element) ? '' : undefined} style={{ display: 'contents' }} data-studio-sample={sampled.length > 0 ? sampled.join(' ') : undefined} title={sampled.length > 0 ? strings.sampleContent(sampled) : undefined}>
                 <ErrorBoundary
                     key={generation}
                     onError={error => setFailure(error instanceof Error ? error.message : String(error))}

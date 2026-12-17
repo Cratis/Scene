@@ -301,7 +301,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000021",
+    "id": "00000000-0000-4000-8000-000000000142",
     "name": "inputTextarea",
     "componentName": "InputTextarea",
     "properties": {
@@ -1066,7 +1066,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000156",
+    "id": "00000000-0000-4000-8000-000000000161",
     "name": "sidebar",
     "componentName": "Sidebar",
     "properties": {
@@ -1396,7 +1396,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000142",
+    "id": "00000000-0000-4000-8000-000000000147",
     "name": "progressBar",
     "componentName": "ProgressBar",
     "properties": {
@@ -1937,6 +1937,66 @@
   {
     "_derivedTypeId": "externalComponent",
     "id": "00000000-0000-4000-8000-000000000141",
+    "name": "inputText",
+    "componentName": "InputText",
+    "properties": {
+      "label": "inputText",
+      "canvas": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "slots": {},
+    "ZIndex": 0
+  },
+  {
+    "_derivedTypeId": "externalComponent",
+    "id": "00000000-0000-4000-8000-000000000143",
+    "name": "checkbox",
+    "componentName": "Checkbox",
+    "properties": {
+      "label": "checkbox",
+      "canvas": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "slots": {},
+    "ZIndex": 0
+  },
+  {
+    "_derivedTypeId": "externalComponent",
+    "id": "00000000-0000-4000-8000-000000000144",
+    "name": "inputNumber",
+    "componentName": "InputNumber",
+    "properties": {
+      "label": "inputNumber",
+      "canvas": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "slots": {},
+    "ZIndex": 0
+  },
+  {
+    "_derivedTypeId": "externalComponent",
+    "id": "00000000-0000-4000-8000-000000000145",
+    "name": "calendar",
+    "componentName": "DatePicker",
+    "properties": {
+      "label": "calendar",
+      "canvas": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    "slots": {},
+    "ZIndex": 0
+  },
+  {
+    "_derivedTypeId": "externalComponent",
+    "id": "00000000-0000-4000-8000-000000000146",
     "name": "message",
     "componentName": "Message",
     "properties": {
@@ -1951,7 +2011,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000143",
+    "id": "00000000-0000-4000-8000-000000000148",
     "name": "objectContentEditor",
     "componentName": "ObjectContentEditor",
     "properties": {
@@ -1966,7 +2026,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000144",
+    "id": "00000000-0000-4000-8000-000000000149",
     "name": "objectNavigationalBar",
     "componentName": "ObjectNavigationalBar",
     "properties": {
@@ -1981,7 +2041,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000145",
+    "id": "00000000-0000-4000-8000-000000000150",
     "name": "schemaEditor",
     "componentName": "SchemaEditor",
     "properties": {
@@ -1996,7 +2056,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000146",
+    "id": "00000000-0000-4000-8000-000000000151",
     "name": "timeMachine",
     "componentName": "TimeMachine",
     "properties": {
@@ -2011,7 +2071,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000147",
+    "id": "00000000-0000-4000-8000-000000000152",
     "name": "filterPanel",
     "componentName": "FilterPanel",
     "properties": {
@@ -2026,7 +2086,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000148",
+    "id": "00000000-0000-4000-8000-000000000153",
     "name": "toolbar",
     "componentName": "Toolbar",
     "properties": {
@@ -2041,7 +2101,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000149",
+    "id": "00000000-0000-4000-8000-000000000154",
     "name": "toolbarButton",
     "componentName": "ToolbarButton",
     "properties": {
@@ -2056,7 +2116,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000150",
+    "id": "00000000-0000-4000-8000-000000000155",
     "name": "toolbarGroup",
     "componentName": "ToolbarGroup",
     "properties": {
@@ -2071,7 +2131,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000151",
+    "id": "00000000-0000-4000-8000-000000000156",
     "name": "toolbarSeparator",
     "componentName": "ToolbarSeparator",
     "properties": {
@@ -2086,7 +2146,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000152",
+    "id": "00000000-0000-4000-8000-000000000157",
     "name": "appShell",
     "componentName": "AppShell",
     "properties": {
@@ -2101,7 +2161,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000153",
+    "id": "00000000-0000-4000-8000-000000000158",
     "name": "fullPageShell",
     "componentName": "FullPageShell",
     "properties": {
@@ -2116,7 +2176,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000154",
+    "id": "00000000-0000-4000-8000-000000000159",
     "name": "topbar",
     "componentName": "Topbar",
     "properties": {
@@ -2131,7 +2191,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000155",
+    "id": "00000000-0000-4000-8000-000000000160",
     "name": "bar",
     "componentName": "Bar",
     "properties": {
@@ -2146,7 +2206,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000157",
+    "id": "00000000-0000-4000-8000-000000000162",
     "name": "menu",
     "componentName": "Menu",
     "properties": {
@@ -2161,7 +2221,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000158",
+    "id": "00000000-0000-4000-8000-000000000163",
     "name": "menuItem",
     "componentName": "MenuItem",
     "properties": {
@@ -2176,7 +2236,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000159",
+    "id": "00000000-0000-4000-8000-000000000164",
     "name": "breadcrumb",
     "componentName": "Breadcrumb",
     "properties": {
@@ -2191,7 +2251,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000160",
+    "id": "00000000-0000-4000-8000-000000000165",
     "name": "footer",
     "componentName": "Footer",
     "properties": {
@@ -2206,7 +2266,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000161",
+    "id": "00000000-0000-4000-8000-000000000166",
     "name": "rightPanel",
     "componentName": "RightPanel",
     "properties": {
@@ -2221,7 +2281,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000162",
+    "id": "00000000-0000-4000-8000-000000000167",
     "name": "configPanel",
     "componentName": "ConfigPanel",
     "properties": {
@@ -2236,7 +2296,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000163",
+    "id": "00000000-0000-4000-8000-000000000168",
     "name": "pageHeader",
     "componentName": "PageHeader",
     "properties": {
@@ -2251,7 +2311,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000164",
+    "id": "00000000-0000-4000-8000-000000000169",
     "name": "mask",
     "componentName": "Mask",
     "properties": {
@@ -2266,7 +2326,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000165",
+    "id": "00000000-0000-4000-8000-000000000170",
     "name": "logo",
     "componentName": "Logo",
     "properties": {
@@ -2281,7 +2341,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000166",
+    "id": "00000000-0000-4000-8000-000000000171",
     "name": "userMenu",
     "componentName": "UserMenu",
     "properties": {
@@ -2296,7 +2356,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000167",
+    "id": "00000000-0000-4000-8000-000000000172",
     "name": "themeSwitcher",
     "componentName": "ThemeSwitcher",
     "properties": {
@@ -2311,7 +2371,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000168",
+    "id": "00000000-0000-4000-8000-000000000173",
     "name": "layoutModeSwitcher",
     "componentName": "LayoutModeSwitcher",
     "properties": {
@@ -2326,7 +2386,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000169",
+    "id": "00000000-0000-4000-8000-000000000174",
     "name": "emptyState",
     "componentName": "EmptyState",
     "properties": {
@@ -2341,7 +2401,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000170",
+    "id": "00000000-0000-4000-8000-000000000175",
     "name": "statCard",
     "componentName": "StatCard",
     "properties": {
@@ -2356,7 +2416,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000171",
+    "id": "00000000-0000-4000-8000-000000000176",
     "name": "trendChip",
     "componentName": "TrendChip",
     "properties": {
@@ -2371,7 +2431,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000172",
+    "id": "00000000-0000-4000-8000-000000000177",
     "name": "statusChip",
     "componentName": "StatusChip",
     "properties": {
@@ -2386,7 +2446,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000173",
+    "id": "00000000-0000-4000-8000-000000000178",
     "name": "chartWrapper",
     "componentName": "ChartWrapper",
     "properties": {
@@ -2401,7 +2461,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000174",
+    "id": "00000000-0000-4000-8000-000000000179",
     "name": "filterBuilder",
     "componentName": "FilterBuilder",
     "properties": {
@@ -2416,7 +2476,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000175",
+    "id": "00000000-0000-4000-8000-000000000180",
     "name": "columnChooser",
     "componentName": "ColumnChooser",
     "properties": {
@@ -2431,7 +2491,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000176",
+    "id": "00000000-0000-4000-8000-000000000181",
     "name": "savedViewsMenu",
     "componentName": "SavedViewsMenu",
     "properties": {
@@ -2446,7 +2506,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000177",
+    "id": "00000000-0000-4000-8000-000000000182",
     "name": "checklistSection",
     "componentName": "ChecklistSection",
     "properties": {
@@ -2461,7 +2521,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000178",
+    "id": "00000000-0000-4000-8000-000000000183",
     "name": "activityFeed",
     "componentName": "ActivityFeed",
     "properties": {
@@ -2476,7 +2536,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000179",
+    "id": "00000000-0000-4000-8000-000000000184",
     "name": "avatarStack",
     "componentName": "AvatarStack",
     "properties": {
@@ -2491,7 +2551,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000180",
+    "id": "00000000-0000-4000-8000-000000000185",
     "name": "fileUploader",
     "componentName": "FileUploader",
     "properties": {
@@ -2506,7 +2566,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000181",
+    "id": "00000000-0000-4000-8000-000000000186",
     "name": "approvalChainStepper",
     "componentName": "ApprovalChainStepper",
     "properties": {
@@ -2521,7 +2581,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000182",
+    "id": "00000000-0000-4000-8000-000000000187",
     "name": "orgTree",
     "componentName": "OrgTree",
     "properties": {
@@ -2536,7 +2596,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000183",
+    "id": "00000000-0000-4000-8000-000000000188",
     "name": "permissionMatrix",
     "componentName": "PermissionMatrix",
     "properties": {
@@ -2551,7 +2611,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000184",
+    "id": "00000000-0000-4000-8000-000000000189",
     "name": "dataList",
     "componentName": "DataList",
     "properties": {
@@ -2566,7 +2626,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000185",
+    "id": "00000000-0000-4000-8000-000000000190",
     "name": "tabSet",
     "componentName": "TabSet",
     "properties": {
@@ -2581,7 +2641,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000186",
+    "id": "00000000-0000-4000-8000-000000000191",
     "name": "subNavigation",
     "componentName": "SubNavigation",
     "properties": {
@@ -2596,7 +2656,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000187",
+    "id": "00000000-0000-4000-8000-000000000192",
     "name": "dialogFrame",
     "componentName": "DialogFrame",
     "properties": {
@@ -2611,7 +2671,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000188",
+    "id": "00000000-0000-4000-8000-000000000193",
     "name": "actionButton",
     "componentName": "ActionButton",
     "properties": {
@@ -2626,7 +2686,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000189",
+    "id": "00000000-0000-4000-8000-000000000194",
     "name": "notice",
     "componentName": "Notice",
     "properties": {
@@ -2641,7 +2701,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000190",
+    "id": "00000000-0000-4000-8000-000000000195",
     "name": "bulkBar",
     "componentName": "BulkBar",
     "properties": {
@@ -2656,7 +2716,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000191",
+    "id": "00000000-0000-4000-8000-000000000196",
     "name": "globalSearch",
     "componentName": "GlobalSearch",
     "properties": {
@@ -2671,7 +2731,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000192",
+    "id": "00000000-0000-4000-8000-000000000197",
     "name": "notificationsButton",
     "componentName": "NotificationsButton",
     "properties": {
@@ -2686,7 +2746,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000193",
+    "id": "00000000-0000-4000-8000-000000000198",
     "name": "indicatorButton",
     "componentName": "IndicatorButton",
     "properties": {
@@ -2701,7 +2761,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000194",
+    "id": "00000000-0000-4000-8000-000000000199",
     "name": "kanbanBoard",
     "componentName": "KanbanBoard",
     "properties": {
@@ -2716,7 +2776,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000195",
+    "id": "00000000-0000-4000-8000-000000000200",
     "name": "wizardProgress",
     "componentName": "WizardProgress",
     "properties": {
@@ -2731,7 +2791,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000196",
+    "id": "00000000-0000-4000-8000-000000000201",
     "name": "formScreenBody",
     "componentName": "FormScreenBody",
     "properties": {
@@ -2746,7 +2806,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000197",
+    "id": "00000000-0000-4000-8000-000000000202",
     "name": "calendarGrid",
     "componentName": "CalendarGrid",
     "properties": {
@@ -2761,7 +2821,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000198",
+    "id": "00000000-0000-4000-8000-000000000203",
     "name": "timelineGrid",
     "componentName": "TimelineGrid",
     "properties": {
@@ -2776,7 +2836,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000199",
+    "id": "00000000-0000-4000-8000-000000000204",
     "name": "inboxList",
     "componentName": "InboxList",
     "properties": {
@@ -2791,7 +2851,7 @@
   },
   {
     "_derivedTypeId": "externalComponent",
-    "id": "00000000-0000-4000-8000-000000000200",
+    "id": "00000000-0000-4000-8000-000000000205",
     "name": "arcPageHeader",
     "componentName": "ArcPageHeader",
     "properties": {
@@ -2806,7 +2866,7 @@
   },
   {
     "_derivedTypeId": "StudioLayout.Stack",
-    "id": "00000000-0000-4000-8000-000000000203",
+    "id": "00000000-0000-4000-8000-000000000208",
     "name": "stack",
     "componentName": "Stack",
     "properties": {
@@ -2819,7 +2879,7 @@
       "children": [
         {
           "_derivedTypeId": "PrimeReact.Button",
-          "id": "00000000-0000-4000-8000-000000000201",
+          "id": "00000000-0000-4000-8000-000000000206",
           "name": "Save",
           "componentName": "Button",
           "properties": {
@@ -2834,7 +2894,7 @@
         },
         {
           "_derivedTypeId": "externalComponent",
-          "id": "00000000-0000-4000-8000-000000000202",
+          "id": "00000000-0000-4000-8000-000000000207",
           "name": "Title",
           "componentName": "Text",
           "properties": {
@@ -2853,7 +2913,7 @@
   },
   {
     "_derivedTypeId": "StudioLayout.Row",
-    "id": "00000000-0000-4000-8000-000000000206",
+    "id": "00000000-0000-4000-8000-000000000211",
     "name": "row",
     "componentName": "Row",
     "properties": {
@@ -2866,7 +2926,7 @@
       "children": [
         {
           "_derivedTypeId": "PrimeReact.Button",
-          "id": "00000000-0000-4000-8000-000000000204",
+          "id": "00000000-0000-4000-8000-000000000209",
           "name": "Save",
           "componentName": "Button",
           "properties": {
@@ -2881,7 +2941,7 @@
         },
         {
           "_derivedTypeId": "externalComponent",
-          "id": "00000000-0000-4000-8000-000000000205",
+          "id": "00000000-0000-4000-8000-000000000210",
           "name": "Title",
           "componentName": "Text",
           "properties": {
@@ -2900,7 +2960,7 @@
   },
   {
     "_derivedTypeId": "StudioLayout.Grid",
-    "id": "00000000-0000-4000-8000-000000000209",
+    "id": "00000000-0000-4000-8000-000000000214",
     "name": "grid",
     "componentName": "Grid",
     "properties": {
@@ -2913,7 +2973,7 @@
       "children": [
         {
           "_derivedTypeId": "PrimeReact.Button",
-          "id": "00000000-0000-4000-8000-000000000207",
+          "id": "00000000-0000-4000-8000-000000000212",
           "name": "Save",
           "componentName": "Button",
           "properties": {
@@ -2928,7 +2988,7 @@
         },
         {
           "_derivedTypeId": "externalComponent",
-          "id": "00000000-0000-4000-8000-000000000208",
+          "id": "00000000-0000-4000-8000-000000000213",
           "name": "Title",
           "componentName": "Text",
           "properties": {
@@ -2947,7 +3007,7 @@
   },
   {
     "_derivedTypeId": "StudioLayout.Container",
-    "id": "00000000-0000-4000-8000-000000000212",
+    "id": "00000000-0000-4000-8000-000000000217",
     "name": "container",
     "componentName": "Container",
     "properties": {
@@ -2960,7 +3020,7 @@
       "children": [
         {
           "_derivedTypeId": "PrimeReact.Button",
-          "id": "00000000-0000-4000-8000-000000000210",
+          "id": "00000000-0000-4000-8000-000000000215",
           "name": "Save",
           "componentName": "Button",
           "properties": {
@@ -2975,7 +3035,7 @@
         },
         {
           "_derivedTypeId": "externalComponent",
-          "id": "00000000-0000-4000-8000-000000000211",
+          "id": "00000000-0000-4000-8000-000000000216",
           "name": "Title",
           "componentName": "Text",
           "properties": {
@@ -2994,7 +3054,7 @@
   },
   {
     "_derivedTypeId": "StudioLayout.Wrap",
-    "id": "00000000-0000-4000-8000-000000000215",
+    "id": "00000000-0000-4000-8000-000000000220",
     "name": "wrap",
     "componentName": "Wrap",
     "properties": {
@@ -3007,7 +3067,7 @@
       "children": [
         {
           "_derivedTypeId": "PrimeReact.Button",
-          "id": "00000000-0000-4000-8000-000000000213",
+          "id": "00000000-0000-4000-8000-000000000218",
           "name": "Save",
           "componentName": "Button",
           "properties": {
@@ -3022,7 +3082,7 @@
         },
         {
           "_derivedTypeId": "externalComponent",
-          "id": "00000000-0000-4000-8000-000000000214",
+          "id": "00000000-0000-4000-8000-000000000219",
           "name": "Title",
           "componentName": "Text",
           "properties": {
@@ -3041,7 +3101,7 @@
   },
   {
     "_derivedTypeId": "StudioLayout.Canvas",
-    "id": "00000000-0000-4000-8000-000000000218",
+    "id": "00000000-0000-4000-8000-000000000223",
     "name": "canvas",
     "componentName": "Canvas",
     "properties": {
@@ -3054,7 +3114,7 @@
       "children": [
         {
           "_derivedTypeId": "PrimeReact.Button",
-          "id": "00000000-0000-4000-8000-000000000216",
+          "id": "00000000-0000-4000-8000-000000000221",
           "name": "Save",
           "componentName": "Button",
           "properties": {
@@ -3069,7 +3129,7 @@
         },
         {
           "_derivedTypeId": "externalComponent",
-          "id": "00000000-0000-4000-8000-000000000217",
+          "id": "00000000-0000-4000-8000-000000000222",
           "name": "Title",
           "componentName": "Text",
           "properties": {

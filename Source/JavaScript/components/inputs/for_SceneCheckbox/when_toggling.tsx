@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { cleanup, fireEvent, screen } from '@testing-library/react';
-import { renderInput } from '../given';
+import { renderInput } from '../for_inputs/given';
 
 describe('when toggling a checkbox', () => {
     afterEach(cleanup);
