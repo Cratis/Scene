@@ -347,7 +347,7 @@ static class SceneOutletItems
         }
 
         var screen = SceneJson.String(target, "screen");
-        if (screen is not null && (feature is null || !SceneJson.IsIdentifier(screen)))
+        if (!CanNameScreen(feature, screen))
         {
             gaps.Member($"{scope} target", "screen", "a screen is named by its name inside a feature");
             return null;
@@ -355,6 +355,8 @@ static class SceneOutletItems
 
         return new NavigationTargetSyntax(module, feature, SourceLocation.Start) { Screen = screen };
     }
+
+    static bool CanNameScreen(string? feature, string? screen) => screen is null || (feature is not null && SceneJson.IsIdentifier(screen));
 
     static JsonObject ButtonJson(ToolbarButtonSyntax button)
     {
