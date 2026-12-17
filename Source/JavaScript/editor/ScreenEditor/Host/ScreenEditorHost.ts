@@ -28,6 +28,10 @@ export interface ScreenEditorSubject {
     // The template being authored; absent when editing a screen.
     authoringTemplate?: string;
 
+    // What kind of template `authoringTemplate` starts as when nothing is stored: a screen template (the default) or a dialog template. A stored document
+    // decides the kind by what it holds under that name.
+    authoringKind?: 'screenTemplate' | 'dialogTemplate';
+
     // The template a screen is built from, when it has one.
     screenTemplate?: string;
 

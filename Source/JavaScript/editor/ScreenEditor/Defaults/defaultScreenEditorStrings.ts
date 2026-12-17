@@ -268,6 +268,8 @@ export const defaultScreenEditorStrings: ScreenEditorStrings = {
             unnamed: 'Unnamed dialog template',
             newTemplateName: 'DetailsDialog',
             removeBlocked: 'This dialog template is used by a destination and cannot be removed.',
+            authoringLabel: 'Dialog template',
+            displayNameField: 'Display name',
         },
         commandForm: {
             label: 'Command form',

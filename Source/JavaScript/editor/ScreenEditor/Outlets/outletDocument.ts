@@ -68,14 +68,18 @@ export function withRefinement(document: SceneDocument, level: OutletEditingLeve
     }));
 }
 
-// The document with a template's outlets replaced: what a template offers, with its defaults (6b).
+// The document with a template's outlets replaced: what a template offers, with its defaults (6b). The name decides whether it is a screen template or a
+// dialog template, a screen template winning a name that both hold.
 export function withTemplateOutlets(document: SceneDocument, template: string, outlets: readonly Outlet[]): SceneDocument {
+    const replace = <T extends { name: string; outlets?: Outlet[] }>(candidate: T): T => {
+        if (candidate.name !== template) return candidate;
+        const { outlets: _, ...rest } = candidate;
+        return (outlets.length > 0 ? { ...rest, outlets: [...outlets] } : rest) as T;
+    };
+    const ownedByScreenTemplate = document.screenTemplates.some(candidate => candidate.name === template);
     return {
         ...document,
-        screenTemplates: document.screenTemplates.map(candidate => {
-            if (candidate.name !== template) return candidate;
-            const { outlets: _, ...rest } = candidate;
-            return outlets.length > 0 ? { ...rest, outlets: [...outlets] } : rest;
-        }),
+        screenTemplates: document.screenTemplates.map(replace),
+        ...(document.dialogTemplates && !ownedByScreenTemplate ? { dialogTemplates: document.dialogTemplates.map(replace) } : {}),
     };
 }

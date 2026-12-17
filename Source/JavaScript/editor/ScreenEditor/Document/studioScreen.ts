@@ -36,6 +36,11 @@ export function createTemplateDocument(name: string, root: SceneElement, fitsSlo
     };
 }
 
+// A document holding one dialog template with a single content slot and nothing in it - what the dialog template list adds.
+export function createDialogTemplateDocument(name: string): SceneDocument {
+    return { ...emptyDocument(), dialogTemplates: [{ name, slots: [{ name: contentSlot }], behaviors: [] }] };
+}
+
 // The root of the authored screen, or of the named template.
 export function authoredRoot(document: SceneDocument, template?: string): Panel | undefined {
     const content = template === undefined

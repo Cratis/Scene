@@ -57,6 +57,13 @@ function withDialogTemplate(chain: readonly OutletLevel[], dialogTemplate: Dialo
     return [...chain.slice(0, at), { kind: OutletLevelKind.Template, name: dialogTemplate.name, outlets }, ...chain.slice(at)];
 }
 
+// The outlets of a dialog template being authored, as that template alone offers them: no screen sits below it, so nothing refines them and no level of the
+// chain can be edited - whatever `Screen` the document also holds is not part of it.
+export const dialogTemplateChain = (dialogTemplate: DialogTemplate): OutletChain => ({
+    chain: [{ kind: OutletLevelKind.Template, name: dialogTemplate.name, outlets: dialogTemplateOutlets(dialogTemplate) }],
+    contributors: [],
+});
+
 // The levels an outlet of the screen can be edited at, from the top down: the module and the features the screen sits in, and the screen itself.
 export const editingLevelsOf = (chain: readonly OutletLevel[]): OutletEditingLevel[] =>
     chain
