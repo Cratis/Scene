@@ -198,6 +198,22 @@ export const Display: Story = {
     },
 };
 
+/** The input components - text, text area, number, date and checkbox - with PrimeReact's property vocabulary. */
+export const Inputs: Story = {
+    args: {
+        element: component('profile', 'Cratis.Components:page', { title: 'Customer', showTitle: true, panel: true }, {
+            content: [
+                component('name', 'Cratis.Components:inputText', { value: 'Ada Lovelace', ariaLabel: 'Name' }),
+                component('notes', 'Cratis.Components:inputTextarea', { placeholder: 'Notes', rows: 3, ariaLabel: 'Notes' }),
+                component('credit', 'Cratis.Components:inputNumber', { value: 12500, min: 0, max: 100000, ariaLabel: 'Credit limit' }),
+                component('since', 'Cratis.Components:calendar', { value: '2024-03-14', ariaLabel: 'Customer since' }),
+                component('newsletter', 'Cratis.Components:checkbox', { label: 'Subscribe to the newsletter', checked: true }),
+                component('tier', 'Cratis.Components:dropdown', { options: ['Bronze', 'Silver', 'Gold'], placeholder: 'Tier' }),
+            ],
+        }),
+    },
+};
+
 /**
  * A Scene theme driving `@cratis/components` through the token bridge.
  *

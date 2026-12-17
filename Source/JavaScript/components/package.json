@@ -69,7 +69,7 @@
     "devDependencies": {
         "@cratis/arc": "25.18.0",
         "@cratis/arc.react": "25.18.0",
-        "@cratis/components": "4.63.2",
+        "@cratis/components": "4.85.5",
         "@cratis/scene.engine": "1.0.0",
         "@cratis/scene.model": "1.0.0",
         "@cratis/scene.react": "1.0.0",
@@ -84,7 +84,7 @@
     "peerDependencies": {
         "@cratis/arc": ">=22.19.1 <26",
         "@cratis/arc.react": ">=22.19.1 <26",
-        "@cratis/components": "^4.63.2",
+        "@cratis/components": "^4.85.5",
         "@cratis/fundamentals": "^7.19.2",
         "react": "^19.0.0",
         "react-dom": "^19.0.0"
