@@ -1,10 +1,10 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import type { SceneDocument } from '@cratis/scene.model';
+import type { SceneDocument, SceneElement } from '@cratis/scene.model';
 import { createExternalComponent } from '../../Document/createExternalComponent';
-import { everyElementId } from '../../Selection/sceneTree';
-import { isSlotLabel, isSlotSection, slotSectionId } from '../slotSections';
+import { childrenOfElement, everyElementId } from '../../Selection/sceneTree';
+import { isSectionIn, isSyntheticSlotLabel, slotSectionId } from '../slotSections';
 import { ownTemplateElement } from '../ownTemplateElement';
 
 const grid = {
@@ -15,13 +15,15 @@ const grid = {
 };
 const textOf = (...templates: unknown[]) => JSON.stringify({ layouts: [], screenTemplates: templates, dialogTemplates: [], screens: [], exposures: [], instanceContributions: [] } as unknown as SceneDocument);
 
+const labelsIn = (elements: readonly SceneElement[]): SceneElement[] => elements.flatMap(element => [...(isSyntheticSlotLabel(element) ? [element] : []), ...labelsIn(childrenOfElement(element))]);
+
 describe('when drawing an own template that declares slots', () => {
     const element = ownTemplateElement(textOf(grid), 'grid-id');
     const ids = element ? everyElementId([element]) : [];
 
     it('should draw what the template puts in its slots', () => ids.should.include.members(['grid-title', 'grid-cards']));
-    it('should draw every slot in a section of its own', () => ids.filter(isSlotSection).should.have.members(['header', 'filters', 'products'].map(slotSectionId)));
-    it('should not name the slots - a preview draws what is in them', () => ids.filter(isSlotLabel).should.be.empty);
+    it('should draw every slot in a section of its own', () => ids.filter(id => isSectionIn([element!], id)).should.have.members(['header', 'filters', 'products'].map(slotSectionId)));
+    it('should not name the slots - a preview draws what is in them', () => (element ? labelsIn([element]) : []).should.be.empty);
 });
 
 describe('when drawing an own template that declares only the content slot', () => {

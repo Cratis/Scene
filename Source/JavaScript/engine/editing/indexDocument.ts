@@ -121,6 +121,8 @@ class Indexer {
     private slotsAvailableTo(screen: Screen): Slot[] {
         const template = screen.screenTemplate === undefined ? undefined : this.document.screenTemplates.find(candidate => candidate.name === screen.screenTemplate);
         if (template) return template.slots;
+        const dialog = screen.screenTemplate === undefined ? undefined : this.document.dialogTemplates.find(candidate => candidate.name === screen.screenTemplate);
+        if (dialog) return dialog.slots;
         return this.document.layouts.find(candidate => candidate.name === screen.layout)?.slots ?? [];
     }
 

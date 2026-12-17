@@ -20,6 +20,7 @@ export * from './InspectedCollectionItem';
 export * from './InspectedProperty';
 export * from './NodeInspection';
 export * from './SceneEditKind';
+export * from './SetOutletDefaultsEdit';
 export * from './SetPropertyEdit';
 export * from './ResetPropertyEdit';
 export * from './ChangeLayoutTypeEdit';

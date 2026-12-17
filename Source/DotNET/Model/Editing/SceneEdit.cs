@@ -24,4 +24,5 @@ namespace Cratis.Scene.Model.Editing;
 [JsonDerivedType(typeof(EditCollectionItemEdit), "editCollectionItem")]
 [JsonDerivedType(typeof(ExposePropertyEdit), "exposeProperty")]
 [JsonDerivedType(typeof(UnexposePropertyEdit), "unexposeProperty")]
+[JsonDerivedType(typeof(SetOutletDefaultsEdit), "setOutletDefaults")]
 public abstract record SceneEdit;

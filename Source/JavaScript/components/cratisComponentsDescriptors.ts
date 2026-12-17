@@ -116,6 +116,64 @@ const tagProperties: PropertyDescriptor[] = [
     { path: 'icon', label: 'Icon', group: 'Content', valueType: PropertyValueType.Icon, editorKind: 'icon' },
 ];
 
+const contentProperty = (path: string, label: string, valueType: PropertyValueType, description?: string): PropertyDescriptor =>
+    ({ path, label, group: 'Content', valueType, ...(description === undefined ? {} : { description }) });
+
+const ariaLabelProperty: PropertyDescriptor = {
+    path: 'ariaLabel', label: 'Accessible name', group: 'Accessibility', valueType: PropertyValueType.String,
+    description: 'The name assistive technology announces when there is no visible label.',
+};
+const disabledProperty: PropertyDescriptor = { path: 'disabled', label: 'Disabled', group: 'State', valueType: PropertyValueType.Boolean, default: false };
+
+const inputTextProperties: PropertyDescriptor[] = [
+    contentProperty('value', 'Value', PropertyValueType.String, 'The text the field starts with.'),
+    contentProperty('placeholder', 'Placeholder', PropertyValueType.String),
+    ariaLabelProperty,
+    disabledProperty,
+    { path: 'readOnly', label: 'Read only', group: 'State', valueType: PropertyValueType.Boolean, default: false },
+    { path: 'invalid', label: 'Invalid', group: 'State', valueType: PropertyValueType.Boolean, default: false },
+];
+
+const inputTextareaProperties: PropertyDescriptor[] = [
+    contentProperty('value', 'Value', PropertyValueType.String, 'The text the field starts with.'),
+    contentProperty('placeholder', 'Placeholder', PropertyValueType.String),
+    { path: 'rows', label: 'Rows', group: 'Presentation', valueType: PropertyValueType.Number, default: 4 },
+    { path: 'cols', label: 'Columns', group: 'Presentation', valueType: PropertyValueType.Number },
+    ariaLabelProperty,
+    disabledProperty,
+];
+
+const checkboxProperties: PropertyDescriptor[] = [
+    contentProperty('label', 'Label', PropertyValueType.String, 'The text beside the box; it also names the checkbox.'),
+    { path: 'checked', label: 'Checked', group: 'State', valueType: PropertyValueType.Boolean, default: false },
+    ariaLabelProperty,
+    disabledProperty,
+];
+
+const inputNumberProperties: PropertyDescriptor[] = [
+    contentProperty('value', 'Value', PropertyValueType.Number, 'The number the field starts with.'),
+    contentProperty('placeholder', 'Placeholder', PropertyValueType.String),
+    { path: 'min', label: 'Minimum', group: 'Constraints', valueType: PropertyValueType.Number },
+    { path: 'max', label: 'Maximum', group: 'Constraints', valueType: PropertyValueType.Number },
+    { path: 'step', label: 'Step', group: 'Constraints', valueType: PropertyValueType.Number, default: 1 },
+    { path: 'locale', label: 'Locale', group: 'Presentation', valueType: PropertyValueType.String, description: 'A BCP 47 tag that decides grouping and decimal separators.' },
+    { path: 'minFractionDigits', label: 'Minimum fraction digits', group: 'Presentation', valueType: PropertyValueType.Number },
+    { path: 'maxFractionDigits', label: 'Maximum fraction digits', group: 'Presentation', valueType: PropertyValueType.Number },
+    { path: 'showButtons', label: 'Show buttons', group: 'Presentation', valueType: PropertyValueType.Boolean, default: false },
+    ariaLabelProperty,
+    disabledProperty,
+];
+
+const calendarProperties: PropertyDescriptor[] = [
+    contentProperty('value', 'Value', PropertyValueType.String, 'The ISO date the field starts with.'),
+    contentProperty('placeholder', 'Placeholder', PropertyValueType.String),
+    { path: 'dateFormat', label: 'Date format', group: 'Presentation', valueType: PropertyValueType.String },
+    { path: 'showIcon', label: 'Show icon', group: 'Presentation', valueType: PropertyValueType.Boolean, default: true },
+    { path: 'showTime', label: 'Show time', group: 'Presentation', valueType: PropertyValueType.Boolean, default: false },
+    ariaLabelProperty,
+    disabledProperty,
+];
+
 const avatarProperties: PropertyDescriptor[] = [
     { path: 'label', label: 'Label', group: 'Content', valueType: PropertyValueType.String, description: 'The initials shown without an image, and the image\'s alternative text.' },
     { path: 'image', label: 'Image', group: 'Content', valueType: PropertyValueType.String, description: 'The URL of a picture; the label shows while there is none.' },
@@ -163,6 +221,11 @@ const describedCratisComponents: ComponentDescriptor[] = [
     },
     { component: key('toolbarButton'), displayName: 'Toolbar button', properties: toolbarButtonProperties },
     { component: key('tag'), displayName: 'Tag', properties: tagProperties },
+    { component: key('inputText'), displayName: 'Text input', properties: inputTextProperties },
+    { component: key('inputTextarea'), displayName: 'Text area', properties: inputTextareaProperties },
+    { component: key('checkbox'), displayName: 'Checkbox', properties: checkboxProperties },
+    { component: key('inputNumber'), displayName: 'Number input', properties: inputNumberProperties },
+    { component: key('calendar'), displayName: 'Date picker', properties: calendarProperties },
     { component: key('avatar'), displayName: 'Avatar', properties: avatarProperties },
     { component: key('message'), displayName: 'Message', properties: messageProperties },
     { component: key('progressBar'), displayName: 'Progress bar', properties: progressBarProperties },

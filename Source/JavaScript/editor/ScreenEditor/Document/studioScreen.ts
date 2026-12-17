@@ -40,12 +40,20 @@ export function createTemplateDocument(name: string, root: SceneElement, fitsSlo
 export function authoredRoot(document: SceneDocument, template?: string): Panel | undefined {
     const content = template === undefined
         ? document.screens.find(screen => screen.name === screenName)?.slotContent
-        : document.screenTemplates.find(candidate => candidate.name === template)?.content;
+        : (document.screenTemplates.find(candidate => candidate.name === template) ?? (document.dialogTemplates ?? []).find(candidate => candidate.name === template))?.content;
     return content?.[contentSlot]?.[0] as Panel | undefined;
 }
 
-// The scope an author edits in: the screen itself, or - when authoring a template - that template.
-export function editingScope(template?: string, authoringTemplate = false): EditingScope {
+// What kind of template a name is in the document: a screen template wins a name that both kinds hold.
+export function templateKindOf(document: Pick<SceneDocument, 'screenTemplates' | 'dialogTemplates'>, name: string | undefined): EditingScopeKind.ScreenTemplate | EditingScopeKind.DialogTemplate | undefined {
+    if (name === undefined) return undefined;
+    if (document.screenTemplates.some(template => template.name === name)) return EditingScopeKind.ScreenTemplate;
+    return (document.dialogTemplates ?? []).some(template => template.name === name) ? EditingScopeKind.DialogTemplate : undefined;
+}
+
+// The scope an author edits in: the screen itself, or - when authoring a template - that template (a dialog template when `kind` says so).
+export function editingScope(template?: string, authoringTemplate = false, kind: EditingScopeKind.ScreenTemplate | EditingScopeKind.DialogTemplate = EditingScopeKind.ScreenTemplate): EditingScope {
+    if (authoringTemplate && template !== undefined && kind === EditingScopeKind.DialogTemplate) return { kind: EditingScopeKind.DialogTemplate, name: template };
     return authoringTemplate && template !== undefined
         ? { kind: EditingScopeKind.ScreenTemplate, name: template, layout: studioLayout.name }
         : { kind: EditingScopeKind.Screen, name: screenName };

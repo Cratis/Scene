@@ -13,7 +13,7 @@ import type { ScreenEditorFileUpload } from './ScreenEditorFileUpload';
 import type { ColorToken, EditorReference, EditorSlice } from '../PropertyEditors/Registry/PropertyEditorProps';
 import type { PropertyEditorRegistry } from '../PropertyEditors/Registry/PropertyEditorRegistry';
 
-// What the editor is asked to open: a role's screen on a slice, or a screen template.
+// What the editor is asked to open: a role's screen on a slice, or a screen or dialog template.
 export interface ScreenEditorSubject {
 
     // The saved Scene document as stored (text). Without one, the subject opens as a new, empty screen document.

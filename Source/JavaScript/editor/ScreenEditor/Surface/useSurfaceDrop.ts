@@ -8,6 +8,7 @@ import type { ScreenEditorController } from '../Host/ScreenEditorController';
 import { Ownership } from '../Structure/Ownership';
 import { StructureEditRejection } from '../Structure/StructureEditRejection';
 import { surfaceMoveEdit } from '../Structure/surfaceMoveEdit';
+import { slotLabelAttribute } from '../Templates/slotSections';
 import type { PlacedRegion } from './dropRegionRects';
 import { tableDropAt } from './columnAt';
 import { surfaceOrigin } from './elementRect';
@@ -19,6 +20,14 @@ import { resolveDropTarget, type ResolvedDrop } from './resolveDropTarget';
 function pointOnSurface(root: HTMLElement, event: { clientX: number; clientY: number }) {
     const origin = surfaceOrigin(root);
     return { left: (event.clientX - origin.left) / (origin.scaleX ?? 1), top: (event.clientY - origin.top) / (origin.scaleY ?? 1) };
+}
+
+// A slot label is not document content. If it received the event, hit the containing section instead.
+function dropHitId(target: HTMLElement): string | undefined {
+    const hit = target.closest<HTMLElement>('[data-scene-id], [data-studio-element]');
+    if (!hit) return undefined;
+    if (!hit.hasAttribute(slotLabelAttribute)) return hit.dataset.sceneId ?? hit.dataset.studioElement;
+    return hit.parentElement?.closest<HTMLElement>('[data-scene-kind="Panel"]')?.dataset.sceneId;
 }
 
 export interface DragFeedback {
@@ -91,8 +100,7 @@ export function useSurfaceDrop(surface: RefObject<HTMLDivElement | null>, measur
     const resolve = (event: DragEvent): DragFeedback => {
         const point = pointOnSurface(surface.current!, event);
         const drop = resolveDropTarget(measureNow(), point.left, point.top);
-        const hit = (event.target as HTMLElement).closest<HTMLElement>('[data-scene-id], [data-studio-element]');
-        const hitId = hit?.dataset.sceneId ?? hit?.dataset.studioElement;
+        const hitId = dropHitId(event.target as HTMLElement);
         const locked = !!hitId && controller.ownershipOf(hitId) !== Ownership.Local;
         if (!drop || locked) return { denied: true };
 

@@ -11,7 +11,7 @@
 
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { applyEdit, createDescriptorCatalog } from './Source/JavaScript/engine/dist/esm/index.js';
+import { applyEdit, createDescriptorCatalog, screenNodeId, slotNodeId } from './Source/JavaScript/engine/dist/esm/index.js';
 
 const frame = () => ({
     visibility: 'Visible', isEnabled: true, opacity: 1, size: {}, zIndex: 0, minimumSize: {}, maximumSize: {},
@@ -83,6 +83,23 @@ function frameOfShell() {
 }
 
 const homeItem = { id: 'home', values: { label: 'Home', destination: { screen: 'Home' } } };
+
+documents.dialogs = {
+    layouts: [{ ...frameOfShell(), outlets: [{ name: 'toolbar', kind: 'actions', defaults: [{ kind: 'button', id: 'save', title: 'Save' }] }] }],
+    screenTemplates: [
+        { name: 'Module', fitsSlot: 'content', slots: [{ name: 'body' }], outlets: [{ name: 'toolbar', kind: 'actions', defaults: [] }] },
+    ],
+    dialogTemplates: [
+        {
+            name: 'Confirm', slots: [{ name: 'header' }, { name: 'body' }, { name: 'actions' }],
+            content: { body: [component('question', 'test:text', { text: 'Sure?' })] },
+            outlets: [{ name: 'actions', kind: 'actions', defaults: [{ kind: 'button', id: 'ok', title: 'OK' }] }],
+        },
+    ],
+    screens: [{ name: 'Delete', layout: 'Shell', screenTemplate: 'Confirm', slotContent: {}, forms: [], contributions: [] }],
+    exposures: [{ owner: 'Confirm', properties: [{ component: 'question', path: 'text' }] }],
+    instanceContributions: [],
+};
 
 documents.base = {
     layouts: [frameOfShell()],
@@ -443,6 +460,29 @@ add('refuses to withdraw what is not exposed', 'base', moduleScope, { kind: 'une
 add('refuses to withdraw for an owner that is not being edited', 'base', moduleScope, { kind: 'unexposeProperty', owner: 'Feature', component: 'navbar', path: 'items' });
 add('refuses to withdraw from an owner that declared nothing', 'base', layoutScope, { kind: 'unexposeProperty', owner: 'Shell', component: 'brand', path: 'text' });
 add('exposes then withdraws again', 'base', moduleScope, [{ kind: 'exposeProperty', owner: 'Module', property: { component: 'navbar', path: 'density' } }, { kind: 'unexposeProperty', owner: 'Module', component: 'navbar', path: 'density' }]);
+
+// ---- Outlet defaults and dialog instances
+const dialogScope = { kind: 'dialogTemplate', name: 'Confirm' };
+const deleteScope = { kind: 'screen', name: 'Delete' };
+const defaults = (owner, outlet, items) => ({ kind: 'setOutletDefaults', owner, outlet, defaults: items });
+const button = (id, title) => ({ kind: 'button', id, title });
+add('replaces the default actions of a dialog template', 'dialogs', dialogScope, defaults('Confirm', 'actions', [button('cancel', 'Cancel'), button('ok', 'OK')]));
+add('sets grouped toolbar defaults on a screen template', 'dialogs', moduleScope, defaults('Module', 'toolbar', [
+    button('save', 'Save'),
+    { kind: 'separator', id: 'divider' },
+    { kind: 'group', id: 'more', title: 'More', items: [{ kind: 'menuEntry', id: 'archive', title: 'Archive' }] },
+]));
+add('clears the defaults of a layout outlet', 'dialogs', layoutScope, defaults('Shell', 'toolbar', []));
+add('refuses to set the defaults of an inherited outlet', 'dialogs', deleteScope, defaults('Confirm', 'actions', []));
+add('refuses to set defaults on an unknown outlet', 'dialogs', dialogScope, defaults('Confirm', 'footer', []));
+add('refuses to put a tab in an outlet of actions', 'dialogs', dialogScope, defaults('Confirm', 'actions', [{ kind: 'tab', id: 'pricing', title: 'Pricing', shows: 'Pricing' }]));
+add('refuses to nest a group within an outlet action group', 'dialogs', dialogScope, defaults('Confirm', 'actions', [
+    { kind: 'group', id: 'more', title: 'More', items: [{ kind: 'group', id: 'extra', title: 'Extra', items: [] }] },
+]));
+add('refuses duplicate ids in an outlet', 'dialogs', dialogScope, defaults('Confirm', 'actions', [button('ok', 'OK'), button('ok', 'Accept')]));
+add('sets a value exposed by the dialog template the screen is drawn from', 'dialogs', deleteScope, { kind: 'setInstanceValue', component: 'question', path: 'text', value: 'Delete it?' });
+add('inserts a node in an empty slot offered by the dialog template', 'dialogs', deleteScope, insert(
+    slotNodeId(screenNodeId('Delete'), 'actions'), { element: component('note', 'test:text', { text: 'Cannot be undone' }) }));
 
 // ---- Edits on a layout and with a scope the chain cannot place
 add('removes a flow leaf of a layout', 'base', layoutScope, remove('element:brand'));
