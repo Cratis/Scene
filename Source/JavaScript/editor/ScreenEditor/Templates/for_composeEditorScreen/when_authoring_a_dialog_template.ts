@@ -51,19 +51,29 @@ describe('when authoring a dialog template that has only a content slot', () => 
     it('should draw the content slot as a section to drop into', () => composition.entry!.should.equal(slotSectionId('content')));
 });
 
-describe('when authoring a dialog template that has an outlet of actions', () => {
-    const composition = composeEditorScreen(documentOf({ ...confirm(), outlets: [{ name: 'actions', kind: OutletKind.Actions, defaults: [] }] }), 'Confirm');
-    const row = composition.chrome[0] as unknown as { componentName: string; properties: { name: string; kind: string } };
+const rowOf = (composition: ReturnType<typeof composeEditorScreen>) =>
+    composition.chrome[0] as unknown as { id: string; componentName: string; properties: { name: string; kind: string } };
+
+describe('when authoring a dialog template that declares its outlet of actions as something else', () => {
+    const composition = composeEditorScreen(documentOf({ ...confirm(), outlets: [{ name: 'actions', kind: OutletKind.Navigation, defaults: [] }] }), 'Confirm');
+    const row = rowOf(composition);
 
     it('should draw the row after the slots', () => composition.roots[composition.roots.length - 1].id.should.equal(dialogActionsChromeId));
-    it('should draw it as the outlet of actions', () => [row.componentName, row.properties.name, row.properties.kind].should.deep.equal(['core:outletItems', 'actions', 'actions']));
+    it('should draw it as the outlet the dialog template declares', () => [row.componentName, row.properties.name, row.properties.kind].should.deep.equal(['core:outletItems', 'actions', OutletKind.Navigation]));
     it('should not count it as the template\'s own', () => composition.own.some(element => element.id === dialogActionsChromeId).should.be.false);
 });
 
 describe('when authoring a dialog template that declares no outlet of actions', () => {
-    const composition = composeEditorScreen(documentOf(confirm()), 'Confirm');
+    const row = rowOf(composeEditorScreen(documentOf(confirm()), 'Confirm'));
 
-    it('should still draw the standard row, as the dialog offers it', () => composition.chrome.map(element => element.id).should.deep.equal([dialogActionsChromeId]));
+    it('should draw the standard row, as the dialog offers it', () => [row.id, row.properties.name, row.properties.kind].should.deep.equal([dialogActionsChromeId, 'actions', OutletKind.Actions]));
+});
+
+describe('when authoring a dialog template in a document whose screen is also stored', () => {
+    const document = documentOf({ ...confirm(), outlets: [{ name: 'actions', kind: OutletKind.Tabs, defaults: [] }] });
+    const row = rowOf(composeEditorScreen({ ...document, screens: document.screens.map(screen => ({ ...screen, fits: ['dialog'] as never })) }, 'Confirm'));
+
+    it('should draw the row of the dialog template, not of the screen', () => row.properties.kind.should.equal(OutletKind.Tabs));
 });
 
 describe('when dropping a component into a slot of a dialog template', () => {

@@ -232,8 +232,9 @@ export interface ScreenEditorStrings {
             removeBlocked: string;
 
             // The dialog template being authored: its heading, and the label of its display name field.
-            authoringLabel: string;
-            displayNameField: string;
+            // Optional, so a host's own strings keep working; the English ones stand in.
+            authoringLabel?: string;
+            displayNameField?: string;
         };
         commandForm: {
             label: string;

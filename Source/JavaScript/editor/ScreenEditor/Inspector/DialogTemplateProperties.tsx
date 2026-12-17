@@ -1,8 +1,9 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import type { DialogTemplate } from '@cratis/scene.model';
-import { contentSlot } from '../Document/studioScreen';
+import { EditingScopeKind, type DialogTemplate } from '@cratis/scene.model';
+import { defaultScreenEditorStrings } from '../Defaults/defaultScreenEditorStrings';
+import { contentSlot, templateKindOf } from '../Document/studioScreen';
 import type { ScreenEditorController } from '../Host/ScreenEditorController';
 import type { ScreenEditorStrings } from './ScreenEditorStrings';
 import { SlotListEditor } from './SlotListEditor';
@@ -25,17 +26,22 @@ export const DialogTemplateProperties = ({ controller, strings, disabled, templa
     const text = strings.properties.dialogTemplates;
     const slotText = strings.properties.slots;
     const outletStrings = (strings.designMode ?? defaultDesignModeStrings).outlets;
+    // A screen template wins a name that both kinds hold, so what is written here would not be what the canvas draws.
+    if (templateKindOf(controller.document, name) !== EditingScopeKind.DialogTemplate) return null;
     const template = (controller.document.dialogTemplates ?? []).find(candidate => candidate.name === name);
     if (!template) return null;
+    const fallback = defaultScreenEditorStrings.properties.dialogTemplates;
+    const heading = text.authoringLabel ?? fallback.authoringLabel!;
+    const displayNameLabel = text.displayNameField ?? fallback.displayNameField!;
 
     const replace = (change: (current: DialogTemplate) => DialogTemplate, label: string) =>
         controller.setDialogTemplates((controller.document.dialogTemplates ?? []).map(candidate => candidate.name === name ? change(candidate) : candidate), label);
 
     return (
         <section className='studio-editor-properties__templates'>
-            <strong>{text.authoringLabel}</strong>
+            <strong>{heading}</strong>
             <label>
-                <span>{text.displayNameField}</span>
+                <span>{displayNameLabel}</span>
                 <input
                     value={template.displayName ?? ''}
                     disabled={disabled}
@@ -46,7 +52,7 @@ export const DialogTemplateProperties = ({ controller, strings, disabled, templa
                             const { displayName: _, ...rest } = candidate;
                             return event.target.value ? { ...rest, displayName: event.target.value } : rest;
                         }),
-                    }), text.displayNameField)}
+                    }), displayNameLabel)}
                 />
             </label>
             <SlotListEditor
