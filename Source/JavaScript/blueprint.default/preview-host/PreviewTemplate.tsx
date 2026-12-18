@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import type { FlowArrangement } from '@cratis/scene.model';
 import { evaluateFlowArrangement } from '@cratis/scene.engine';
-import { CoreTable, type ComponentRegistry, type RegisteredComponentProps } from '@cratis/scene.react';
+import type { ComponentRegistry, type RegisteredComponentProps } from '@cratis/scene.react';
 import { FlowArrangementView } from './FlowArrangementView';
 import { ScreenplayTable } from './ScreenplayTable';
 import { useSizeClass } from './useSizeClass';
@@ -45,8 +45,19 @@ export const previewComponents: ComponentRegistry = {
     [previewTemplateComponent]: PreviewTemplate,
 };
 
-/** Keep host overrides while giving default Screenplay tables the blueprint's list presentation. */
+/**
+ * Gives a registry Scene's own list presentation for `core:table`: the query-tone table, which falls back to the core table
+ * when a table names no tone field. Scene's previews build their registries from the core components, so they pass them
+ * through this to keep that table; a host that registers its own `core:table` simply does not.
+ */
+export function withPreviewTable(registry: ComponentRegistry): ComponentRegistry {
+    return { ...registry, 'core:table': ScreenplayTable };
+}
+
+/**
+ * Keep host overrides, filling in the Screenplay table only when the host registered nothing for `core:table`.
+ * A host that registers the core table (or any other) deliberately keeps it.
+ */
 export function previewRegistry(host: ComponentRegistry): ComponentRegistry {
-    const table = host['core:table'];
-    return { ...previewComponents, ...host, 'core:table': table === undefined || table === CoreTable ? ScreenplayTable : table };
+    return { ...previewComponents, ...host, 'core:table': host['core:table'] ?? ScreenplayTable };
 }
