@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { crashReportUrl } from '../crashReport';
+import { crashReportRequest, crashReportUrl } from '../crashReport';
 
 describe('when building a report with secret fields', () => {
     const cases = [
@@ -14,8 +14,12 @@ describe('when building a report with secret fields', () => {
 
     cases.forEach(({ format, message, secrets }) => {
         describe(`with ${format}`, () => {
-            const url = new URL(crashReportUrl(new Error(message), { surface: 'The preview' }));
+            const error = new Error(message);
+            const context = { surface: 'The preview' };
+            const url = new URL(crashReportUrl(error, context));
+            const { details } = crashReportRequest(error, context);
 
+            it('should not expose a secret in the technical detail', () => details.should.not.match(secrets));
             ['title', 'body'].forEach(field => {
                 it(`should not expose a secret in the ${field}`, () => url.searchParams.get(field)!.should.not.match(secrets));
             });
