@@ -59,8 +59,9 @@ export interface ShellPreference {
     writeTemplate(subject: ShellSubject, shown: boolean): void;
 
     // How a dialog template is framed on the canvas, per user. Optional, so a host's own preference keeps compiling: without them the dialog is the default.
-    readPresentation?(subject: ShellSubject): DialogPresentation | undefined;
-    writePresentation?(subject: ShellSubject, presentation: DialogPresentation): void;
+    // `name` is the template's own name: each dialog template is remembered apart. Without it the choice is kept for the subject kind alone.
+    readPresentation?(subject: ShellSubject, name?: string): DialogPresentation | undefined;
+    writePresentation?(subject: ShellSubject, presentation: DialogPresentation, name?: string): void;
 }
 
 const prefix = 'studio.screenEditor.showApplicationShell.v1';
@@ -80,7 +81,8 @@ export const browserShellPreferenceStorage = (): ShellPreferenceStorage | undefi
 const kindOf = (subject: ShellSubject) => subject === ShellSubject.DialogTemplate ? 'dialog' : subject === ShellSubject.Screen ? 'screen' : subject === ShellSubject.DialogScreen ? 'dialogScreen' : 'template';
 const keyOf = (subject: ShellSubject) => `${prefix}:${kindOf(subject)}`;
 const templateKeyOf = (subject: ShellSubject) => `${templatePrefix}:${kindOf(subject)}`;
-const presentationKeyOf = (subject: ShellSubject) => `${presentationPrefix}:${kindOf(subject)}`;
+// Keyed by the subject's own value and the template's name, never by `kindOf`, which gives a screen template and the shell the same answer.
+const presentationKeyOf = (subject: ShellSubject, name?: string) => `${presentationPrefix}:${subject}:${name === undefined ? '' : encodeURIComponent(name)}`;
 
 export function createShellPreference(storage: ShellPreferenceStorage | undefined = browserShellPreferenceStorage()): ShellPreference {
     const readKey = (key: string) => {
@@ -93,10 +95,10 @@ export function createShellPreference(storage: ShellPreferenceStorage | undefine
         write: (subject, shown) => writeKey(keyOf(subject), shown),
         readTemplate: subject => readKey(templateKeyOf(subject)),
         writeTemplate: (subject, shown) => writeKey(templateKeyOf(subject), shown),
-        readPresentation: subject => {
-            const stored = storage ? attempt(() => storage.getItem(presentationKeyOf(subject))) : undefined;
+        readPresentation: (subject, name) => {
+            const stored = storage ? attempt(() => storage.getItem(presentationKeyOf(subject, name))) : undefined;
             return stored === DialogPresentation.Dialog || stored === DialogPresentation.Drawer ? stored : undefined;
         },
-        writePresentation: (subject, presentation) => { if (storage) attempt(() => storage.setItem(presentationKeyOf(subject), presentation)); },
+        writePresentation: (subject, presentation, name) => { if (storage) attempt(() => storage.setItem(presentationKeyOf(subject, name), presentation)); },
     };
 }
