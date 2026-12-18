@@ -17,6 +17,7 @@ const connectionKeys = ['Password', 'Pwd', 'User Id', 'User ID', 'Uid', 'Account
 const schemes = ['mongodb', 'mongodb+srv', 'postgres', 'postgresql', 'redis', 'amqp', 'https'];
 const homePrefixes = ['/Users/', '/home/', 'C:\\Users\\', 'C:/Users/'];
 const address = 'sample.user+reports@example.test';
+const affixedAssignments = ['DB_PASSWORD=', 'AWS_SECRET_ACCESS_KEY=', 'sessionToken=', 'secretKey=', 'passphrase=', 'MY_API_KEY: '];
 
 const cases = [
     ...credentialKeys.flatMap(key => [': ', ' : '].map(separator => ({
@@ -25,6 +26,30 @@ const cases = [
         secret: fixtureValue,
         kept: 'Request failed:',
     }))),
+    ...[
+        { assignment: 'password: ', suffix: '' },
+        { assignment: 'password: ', suffix: '; status=failed' },
+        { assignment: 'password: ', suffix: ', status: failed' },
+        { assignment: 'password: ', suffix: '} status: failed' },
+        { assignment: 'Password=', suffix: '' },
+    ].map(({ assignment, suffix }) => ({
+        format: `an unquoted multi-word ${assignment.trim()} value followed by ${suffix[0] ?? 'a line ending'}`,
+        text: `${assignment}first middle last${suffix}`,
+        secret: 'last',
+        kept: `${assignment}[redacted]${suffix}`,
+    })),
+    ...affixedAssignments.map(assignment => ({
+        format: `a credential field written as ${assignment.trim()}`,
+        text: `${assignment}${fixtureValue}; status=failed`,
+        secret: fixtureValue,
+        kept: `${assignment}[redacted]; status=failed`,
+    })),
+    ...['PRIVATE KEY', 'ENCRYPTED PRIVATE KEY', 'RSA PRIVATE KEY', 'OPENSSH PRIVATE KEY'].map(label => ({
+        format: `a ${label} PEM block`,
+        text: `privateKey: -----BEGIN ${label}-----\n${fixtureValue}\nSecondLine\n-----END ${label}-----`,
+        secret: fixtureValue,
+        kept: 'privateKey: [redacted-pem]',
+    })),
     ...jsonKeys.map(key => ({
         format: `a JSON ${key} field`,
         text: JSON.stringify({ [key]: fixtureValue, status: 'failed' }),
@@ -85,6 +110,12 @@ const cases = [
         secret: address,
         kept: 'Report for [redacted-email] failed.',
     },
+    ...['', ' is unavailable', ': access denied'].map(suffix => ({
+        format: `a home directory without a trailing slash followed by ${suffix || 'the line ending'}`,
+        text: `/Users/ExampleUser${suffix}`,
+        secret: 'ExampleUser',
+        kept: `/Users/[user]${suffix}`,
+    })),
     ...homePrefixes.map(prefix => {
         const suffix = prefix.endsWith('\\') ? '\\src\\app.js' : '/src/app.js';
         return {
@@ -95,6 +126,27 @@ const cases = [
         };
     }),
 ];
+
+describe('when redacting personal data around ordinary stack frames and package versions', () => {
+    const references = [
+        '    at passwordField (src/tokenizer.ts:12:34)',
+        '    at render (.pnpm/react-dom@18.3.1_x/react-dom.js:12:34)',
+        '@cratis/arc@1.2.3',
+        'node_modules/.pnpm/a@1.0.0/',
+    ];
+    const redacted = redactSecrets([...references, `Report for ${address}`].join('\n'));
+
+    references.forEach(reference => {
+        it(`should keep ${reference.trim()}`, () => redacted.should.contain(reference));
+    });
+    it('should still remove the email address', () => redacted.should.not.contain(address));
+});
+
+describe('when the home directory is at the very end of the report', () => {
+    const redacted = redactSecrets('Failed to read /Users/ExampleUser');
+
+    it('should omit the user name while keeping the path prefix', () => redacted.should.equal('Failed to read /Users/[user]'));
+});
 
 describe('when an empty credential is followed by a new line', () => {
     const redacted = redactSecrets(`Request failed: token : \n${frame}`);

@@ -22,10 +22,11 @@ describe('when building the report request', () => {
         request.summary.should.contain('Component: FeatureHeaderCell');
         request.summary.should.contain('Error: TypeError');
     });
-    it('should point to the clipboard for the full detail', () => request.summary.should.contain('clipboard'));
+    it('should omit clipboard instructions from the request summary', () => request.summary.should.not.contain('clipboard'));
+    it('should point to the clipboard for the full detail in the default issue form', () => url.searchParams.get('body')!.should.contain('clipboard'));
     it('should use the same title and summary to prefill the issue form', () => {
         url.searchParams.get('title')!.should.equal(request.title);
-        url.searchParams.get('body')!.should.equal(request.summary);
+        url.searchParams.get('body')!.should.contain(request.summary);
     });
 
     const freeText = ['Cannot render', context.template, context.screen, context.details.Target, email, credential];

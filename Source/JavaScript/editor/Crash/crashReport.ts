@@ -24,24 +24,63 @@ export const crashReportIssuesUrl = 'https://github.com/Cratis/StudioIssues/issu
 
 const horizontalSpace = String.raw`[^\S\r\n\u2028\u2029]*`;
 const keyBoundary = String.raw`(?<![\w.-])`;
-const assignment = `${horizontalSpace}[:=]${horizontalSpace}`;
-const equals = `${horizontalSpace}=${horizontalSpace}`;
-const passwordKey = 'password|passwd|pwd';
-const credentialKey = `(?:(?:access|id|refresh)[ _-]?)?token|(?:client[ _-]?)?secret|${passwordKey}|(?:x-)?api[ _-]?key|private[ _-]?key|connection[ _-]?string|credentials`;
+const credentialKey = 'token|secret|password|passwd|pwd|passphrase|api[ _-]?key|private[ _-]?key|connection[ _-]?string|credentials';
 const sasKey = 'shared[ _-]?access[ _-]?signature';
 const connectionKey = `user[ _-]?(?:id|name)|uid|account[ _-]?key|shared[ _-]?access[ _-]?key(?:[ _-]?name)?|${sasKey}`;
-const equalsOnlyKey = `${connectionKey}|key|sig|signature|code`;
+const fieldStart = String.raw`${keyBoundary}(["']?)((?:(?:access|id|refresh)[ _-]?)?token|(?:client[ _-]?)?secret|${credentialKey}|${connectionKey}|[\w-]+)\1${horizontalSpace}([:=])${horizontalSpace}`;
+const credentialWord = new RegExp(`(?:^|[ _-])(?:${credentialKey})(?=$|[ _-])`, 'i');
+const compactCredential = /^(?:(?:access|id|refresh)token|clientsecret)$/i;
+const connectionField = new RegExp(`^(?:${connectionKey})$`, 'i');
+const sasField = new RegExp(`^${sasKey}$`, 'i');
+const queryField = /^(?:key|sig|signature|code)$/i;
+const headerField = /^(?:authorization|cookie|set-cookie|x-principal[\w-]*)$/i;
+const quotedValue = /"(?:\\[^\r\n\u2028\u2029]|[^"\\\r\n\u2028\u2029])*"|'(?:\\[^\r\n\u2028\u2029]|[^'\\\r\n\u2028\u2029])*'/y;
+const unquotedValue = /[^;,}\r\n\u2028\u2029]+/y;
+const queryValue = /[^\s&;"'#,}\])]+/y;
+const privateKeyPem = /-----BEGIN ((?:[A-Z0-9]+ )*PRIVATE KEY)-----(?:(?!-----BEGIN )[\s\S])*?-----END \1-----/g;
 
-const quotedOrBare = (keys: string) => `(?:${keys}|"(?:${keys})"|'(?:${keys})')`;
-const headerKey = String.raw`authorization|cookie|set-cookie|x-principal[\w-]*`;
-const quotedAssignment = `${quotedOrBare(`${credentialKey}|${headerKey}`)}${assignment}|${quotedOrBare(equalsOnlyKey)}${equals}`;
-const quotedValue = (quote: string) => String.raw`${quote}(?:\\[^\r\n\u2028\u2029]|[^${quote}\\\r\n\u2028\u2029])*${quote}`;
-const connectionField = `${horizontalSpace}(?:${connectionKey}|${passwordKey})${equals}`;
-const connectionValue = String.raw`(?!\s)[^&;"'\r\n\u2028\u2029]+`;
+function isCredentialKey(key: string): boolean {
+    const words = key.replace(/([A-Z])([A-Z][a-z])/g, '$1_$2').replace(/([a-z0-9])([A-Z])/g, '$1_$2');
+    return compactCredential.test(key) || credentialWord.test(words);
+}
+
+function fieldValue(text: string, field: RegExpExecArray): { length: number; replacement: string } | undefined {
+    const [, , key, separator] = field;
+    const isConnectionField = separator === '=' && connectionField.test(key);
+    const isQueryField = separator === '=' && queryField.test(key);
+    const canBeUnquoted = isCredentialKey(key) || isConnectionField || isQueryField;
+    if (!canBeUnquoted && !headerField.test(key)) return undefined;
+
+    const start = field.index + field[0].length;
+    quotedValue.lastIndex = start;
+    const quoted = quotedValue.exec(text)?.[0];
+    if (quoted) return { length: quoted.length, replacement: `${quoted[0]}[redacted]${quoted[0]}` };
+    if (!canBeUnquoted) return undefined;
+
+    // Keep other query parameters, except where ampersands are part of a SAS value.
+    const inQuery = text[field.index - 1] === '?' || text[field.index - 1] === '&';
+    const pattern = isQueryField || (inQuery && !sasField.test(key)) ? queryValue : unquotedValue;
+    pattern.lastIndex = start;
+    const value = pattern.exec(text)?.[0];
+    return value && value.trim() !== '[redacted-pem]' ? { length: value.length, replacement: '[redacted]' } : undefined;
+}
+
+function redactCredentialFields(text: string): string {
+    const fields = new RegExp(fieldStart, 'gi');
+    const parts: string[] = [];
+    let copiedThrough = 0;
+    // Classify keys before consuming their values; an ordinary label can precede a sensitive field.
+    for (let field = fields.exec(text); field; field = fields.exec(text)) {
+        const value = fieldValue(text, field);
+        if (!value) continue;
+        parts.push(text.slice(copiedThrough, fields.lastIndex), value.replacement);
+        fields.lastIndex += value.length;
+        copiedThrough = fields.lastIndex;
+    }
+    return parts.length ? parts.join('') + text.slice(copiedThrough) : text;
+}
 
 const redactions: readonly [RegExp, string][] = [
-    // Match entire quoted values before passes that could swallow a closing quote.
-    [new RegExp(String.raw`${keyBoundary}(${quotedAssignment})(?=(["']))(?:${quotedValue('"')}|${quotedValue("'")})`, 'gi'), '$1$2[redacted]$2'],
     [/(?<![\w+.-])([a-z][a-z0-9+.-]*:\/\/)[^:\s/@?#"'<>]*:[^\s/@?#"'<>]*@/gi, '$1[redacted]@'],
     [/\bBearer[^\S\r\n\u2028\u2029]+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]'],
     [/\bBasic[^\S\r\n\u2028\u2029]+[A-Za-z0-9+/]+={0,2}/gi, 'Basic [redacted]'],
@@ -49,15 +88,9 @@ const redactions: readonly [RegExp, string][] = [
     // Indented header continuations belong to the cookie, but JavaScript stack frames do not.
     [/\b(cookie|set-cookie)[^\S\r\n\u2028\u2029]*[:=][^\r\n\u2028\u2029]*(?:(?:\r\n|[\r\n\u2028\u2029])[ \t]+(?![ \t]|at[ \t])[^\r\n\u2028\u2029]*)*/gi, '$1: [redacted]'],
     [/\b(authorization|x-principal[\w-]*)[^\S\r\n\u2028\u2029]*[:=][^\S\r\n\u2028\u2029]*[^\s,;]+(?:[^\S\r\n\u2028\u2029]+[^\s,;]+)?/gi, '$1: [redacted]'],
-    // A SAS value can itself have ampersand-separated fields; it is not an ordinary query value.
-    [new RegExp(String.raw`${keyBoundary}(${sasKey}${equals})(?:SharedAccessSignature[^\S\r\n\u2028\u2029]+)?[^\s;"',}\])]+`, 'gi'), '$1[redacted]'],
-    // Allow spaces inside semicolon-delimited values, scanning only from field boundaries.
-    [new RegExp(`(^${connectionField})${connectionValue}(?=;)`, 'gim'), '$1[redacted]'],
-    [new RegExp(`(;${connectionField})${connectionValue}`, 'gi'), '$1[redacted]'],
-    [new RegExp(String.raw`${keyBoundary}((?:${credentialKey})${assignment}|(?:${equalsOnlyKey})${equals})(?!\[redacted\])[^\s&;"'#,}\])]+`, 'gi'), '$1[redacted]'],
     [/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b/g, '[redacted-key]'],
-    [/(\/(?:Users|home)\/|\b[a-z]:[\\/]Users[\\/])[^\\/\r\n\u2028\u2029]+(?=[\\/])/gi, '$1[user]'],
-    [/(?<![\p{L}\p{M}\p{N}._%+'-])[\p{L}\p{M}\p{N}._%+'-]+@[\p{L}\p{M}\p{N}-]+(?:\.[\p{L}\p{M}\p{N}-]+)+/gu, '[redacted-email]'],
+    [/(\/(?:Users|home)\/|\b[a-z]:[\\/]Users[\\/])(?:[^\\/:\r\n\u2028\u2029]+(?=[\\/])|[^\\/:\s]+(?=\s|:|$))/gi, '$1[user]'],
+    [/(?<![\p{L}\p{M}\p{N}._%+'-])[\p{L}\p{M}\p{N}._%+'-]+@[\p{L}\p{M}\p{N}-]+(?:\.[\p{L}\p{M}\p{N}-]+)*\.\p{L}{2,}(?![\p{L}\p{M}\p{N}_-]|\.[\p{L}\p{M}\p{N}-])/gu, '[redacted-email]'],
 ];
 
 /**
@@ -67,7 +100,8 @@ const redactions: readonly [RegExp, string][] = [
  * @returns The text with the secrets replaced.
  */
 export function redactSecrets(text: string): string {
-    return redactions.reduce((current, [pattern, replacement]) => current.replace(pattern, replacement), text);
+    const redacted = redactCredentialFields(text.replace(privateKeyPem, '[redacted-pem]'));
+    return redactions.reduce((current, [pattern, replacement]) => current.replace(pattern, replacement), redacted);
 }
 
 /**
@@ -142,7 +176,7 @@ export interface CrashReportRequest {
     /** The issue title. */
     title: string;
 
-    /** The summary for the issue URL: what stopped, the error type and where to find the technical detail. */
+    /** A summary of what stopped and the error type, without filing or clipboard instructions. */
     summary: string;
 
     /** The full technical detail, redacted. */
@@ -152,8 +186,10 @@ export interface CrashReportRequest {
 /** Turns a report into the address that opens it for filing. */
 export type CrashReportLinkBuilder = (request: CrashReportRequest) => string;
 
-const issueFormLink = (request: CrashReportRequest): string =>
-    `${crashReportIssuesUrl}?title=${encodeURIComponent(request.title)}&body=${encodeURIComponent(request.summary)}&labels=${encodeURIComponent('bug')}`;
+const issueFormLink = (request: CrashReportRequest): string => {
+    const body = `${request.summary}\n\nThe full technical detail was copied to the clipboard by "Report this error": paste it below.`;
+    return `${crashReportIssuesUrl}?title=${encodeURIComponent(request.title)}&body=${encodeURIComponent(body)}&labels=${encodeURIComponent('bug')}`;
+};
 
 let linkBuilder: CrashReportLinkBuilder = issueFormLink;
 
@@ -189,8 +225,6 @@ export function crashReportRequest(error: unknown, context: CrashContext, compon
         `${context.surface} stopped with an error.`,
         ...(component ? [`Component: ${component}`] : []),
         `Error: ${errorType ?? 'Error'}`,
-        '',
-        'The full technical detail was copied to the clipboard by "Report this error": paste it below.',
     ].join('\n'));
     return { title, summary, details: describeCrash(error, context, componentStack) };
 }

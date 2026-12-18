@@ -21,6 +21,7 @@ describe('when building the report address', () => {
         request!.summary.should.not.contain('StorefrontShell');
         request!.summary.should.contain('Component: IndicatorButton');
     });
+    it('should not tell the host dialog that the technical detail was copied', () => request!.summary.should.not.contain('clipboard'));
     it('should read the component out of the first line of the stack', () => componentOfStack(stack)!.should.equal('IndicatorButton'));
     it('should read none from an empty stack', () => (componentOfStack('') === undefined).should.be.true);
 });
