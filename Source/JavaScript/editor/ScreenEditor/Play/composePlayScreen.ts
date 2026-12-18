@@ -33,13 +33,13 @@ export interface PlayScreen {
 //
 // A screen that opens as a dialog or a drawer is composed as that popup: its own content, with no page template around it (a popup opens over the page,
 // it is not part of it), with the dialog's button row after it, as the editor draws it - unless the screen's template or layout declares its own outlet of
-// actions, which then draws the row. The application's shell is never composed here; the host that draws the popup puts it on a neutral backdrop (`dialog`).
-export function composePlayScreen(document: SceneDocument, catalog: DescriptorCatalog, knownDialogTemplates: readonly DialogTemplate[] = [], pageTemplateNames: readonly string[] = [], opensOverPage = false, screenTemplates: readonly ScreenTemplate[] = [], layouts: readonly Layout[] = []): PlayScreen {
-    const dialog = dialogFrameOf(document, knownDialogTemplates, pageTemplateNames, opensOverPage);
-    const dialogActions = dialog !== undefined && showsDialogActions(document, screenTemplates, layouts, opensOverPage, knownDialogTemplates);
-    const composition = composeEditorScreen(document, undefined, { dialogActions });
-    const outlets = screenOutletChain({ document, screen: screenName, templates: screenTemplates, layouts, ...(dialogActions ? { dialogTemplate: dialogTemplateOf(document, knownDialogTemplates) } : {}) });
-    const chain = resolveTemplateChain(document, { kind: EditingScopeKind.Screen, name: screenName });
+// actions, which then draws the row. `screen` names the screen to play when it is not the authored one called `Screen`; the document is always the whole, unmodified one. The application's shell is never composed here; the host that draws the popup puts it on a neutral backdrop (`dialog`).
+export function composePlayScreen(document: SceneDocument, catalog: DescriptorCatalog, knownDialogTemplates: readonly DialogTemplate[] = [], pageTemplateNames: readonly string[] = [], opensOverPage = false, screenTemplates: readonly ScreenTemplate[] = [], layouts: readonly Layout[] = [], screen: string = screenName): PlayScreen {
+    const dialog = dialogFrameOf(document, knownDialogTemplates, pageTemplateNames, opensOverPage, screen);
+    const dialogActions = dialog !== undefined && showsDialogActions(document, screenTemplates, layouts, opensOverPage, knownDialogTemplates, screen);
+    const composition = composeEditorScreen(document, undefined, { dialogActions, screen });
+    const outlets = screenOutletChain({ document, screen, templates: screenTemplates, layouts, ...(dialogActions ? { dialogTemplate: dialogTemplateOf(document, knownDialogTemplates, screen) } : {}) });
+    const chain = resolveTemplateChain(document, { kind: EditingScopeKind.Screen, name: screen });
     const configuration = document.instanceContributions.length > 0
         ? resolveEffectiveConfiguration(chain, document.instanceContributions, catalog)
         : undefined;

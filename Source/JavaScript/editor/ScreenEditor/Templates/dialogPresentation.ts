@@ -6,9 +6,13 @@ import { screenName } from '../Document/studioScreen';
 import { dialogTemplateNamesOf, displayedFitsOf } from './displayedFits';
 import { dialogTitleOf } from './dialogTitle';
 
-// How a screen that is not a page opens: over the page as a dialog, or from its edge as a drawer.
+/** How a screen that is not a page opens: over the page as a dialog, or from its edge as a drawer. */
 export enum DialogPresentation {
+
+    /** Over the page, as a centred dialog. */
     Dialog = 'dialog',
+
+    /** From the edge of the page, as a drawer. */
     Drawer = 'drawer',
 }
 
@@ -40,14 +44,15 @@ export function screenPresentationOf(screen: Pick<Screen, 'fits' | 'screenTempla
 }
 
 // The frame a stored dialog template is drawn in when it is the subject being authored, or nothing when the document does not hold it.
-export function dialogTemplateFrameOf(document: Pick<SceneDocument, 'dialogTemplates'>, template: string): DialogFrameDescription | undefined {
+// It is a dialog unless the view says a drawer: the presentation is a view choice and is not stored on the template.
+export function dialogTemplateFrameOf(document: Pick<SceneDocument, 'dialogTemplates'>, template: string, presentation: DialogPresentation = DialogPresentation.Dialog): DialogFrameDescription | undefined {
     const found = (document.dialogTemplates ?? []).find(candidate => candidate.name === template);
-    return found ? { presentation: DialogPresentation.Dialog, template: found.name, title: found.displayName ?? found.name } : undefined;
+    return found ? { presentation, template: found.name, title: found.displayName ?? found.name } : undefined;
 }
 
 // The frame the authored screen of the document is drawn in, or nothing when it is a page.
-export function dialogFrameOf(document: SceneDocument, known: readonly DialogTemplate[] = [], pageTemplateNames: readonly string[] = [], opensOverPage = false): DialogFrameDescription | undefined {
-    const screen = document.screens.find(candidate => candidate.name === screenName);
+export function dialogFrameOf(document: SceneDocument, known: readonly DialogTemplate[] = [], pageTemplateNames: readonly string[] = [], opensOverPage = false, screenId = screenName): DialogFrameDescription | undefined {
+    const screen = document.screens.find(candidate => candidate.name === screenId);
     if (!screen) return undefined;
     const templates = dialogTemplatesIn(document, known);
     const presentation = screenPresentationOf(screen, [...document.screenTemplates.map(template => template.name), ...pageTemplateNames], opensOverPage, dialogTemplateNamesOf(document, known));

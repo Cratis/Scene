@@ -57,7 +57,7 @@ export const DialogTemplateProperties = ({ controller, strings, disabled, templa
             </label>
             <SlotListEditor
                 slots={template.slots}
-                primarySlot={template.slots[0]?.name ?? contentSlot}
+                primarySlot={contentSlot}
                 hint={strings.properties.templates.slotsHint}
                 disabled={disabled}
                 strings={slotText}

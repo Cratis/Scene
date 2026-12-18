@@ -43,13 +43,25 @@ export interface EditorCompositionOptions {
 
     // Draw the dialog's button row after the screen's content, as the outlet of actions it is, so it can be edited where it is drawn.
     dialogActions?: boolean;
+
+    // Draw the slots of the template being authored without the name of each slot, as a preview draws them - only what is in them.
+    unlabelledSections?: boolean;
+
+    // What kind of template `authoredTemplate` is, when the caller knows. It then decides both the scope the template is composed in and which list the template's
+    // content is read from, so a screen template and a dialog template that share a name are not mixed. Not given, a screen template wins the name.
+    templateKind?: EditingScopeKind.ScreenTemplate | EditingScopeKind.DialogTemplate;
+
+    // The screen to compose, when not the authored one called `Screen`. Used to play a named screen of a document that holds several.
+    screen?: string;
 }
 
 export function composeEditorScreen(document: SceneDocument, authoredTemplate?: string, options?: EditorCompositionOptions): EditorComposition {
-    const screen = document.screens.find(candidate => candidate.name === screenName);
+    const screenId = options?.screen ?? screenName;
+    const screen = document.screens.find(candidate => candidate.name === screenId);
+    const kind = options?.templateKind ?? templateKindOf(document, authoredTemplate);
     const scope = authoredTemplate !== undefined
-        ? editingScope(authoredTemplate, true, templateKindOf(document, authoredTemplate))
-        : editingScope(undefined);
+        ? editingScope(authoredTemplate, true, kind)
+        : { ...editingScope(undefined), name: screenId } as EditingScope;
 
     const chain = resolveTemplateChain(document, scope);
     const templates = chain.levels.filter(level => level.kind === SceneNodeKind.ScreenTemplate || level.kind === SceneNodeKind.DialogTemplate).map(level => level.owner);
@@ -57,13 +69,15 @@ export function composeEditorScreen(document: SceneDocument, authoredTemplate?: 
     const roots: SceneElement[] = [];
     let entry: string | undefined;
     for (const name of templates) {
-        const template = document.screenTemplates.find(candidate => candidate.name === name) ?? (document.dialogTemplates ?? []).find(candidate => candidate.name === name);
+        const template = name === authoredTemplate && options?.templateKind !== undefined
+            ? (options.templateKind === EditingScopeKind.DialogTemplate ? document.dialogTemplates ?? [] : document.screenTemplates).find(candidate => candidate.name === name)
+            : document.screenTemplates.find(candidate => candidate.name === name) ?? (document.dialogTemplates ?? []).find(candidate => candidate.name === name);
         if (!template) continue;
 
         // The template being authored that declares slots of its own is drawn slot by slot, in its arrangement, so it opens as the shape it is.
         // A dialog template is always drawn that way, so even one that holds only a content slot has a place to drop into.
         if (name === authoredTemplate && (needsSlotSections(template) || scope.kind === EditingScopeKind.DialogTemplate)) {
-            const sections = slotSectionsOf(template);
+            const sections = slotSectionsOf(template, options?.unlabelledSections !== true);
             roots.push(...sections.elements);
             entry = sections.entry;
             continue;

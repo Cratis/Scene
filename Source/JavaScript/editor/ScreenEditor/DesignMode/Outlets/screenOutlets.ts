@@ -16,7 +16,7 @@ import { createOutletDesign, type OutletDesign } from './createOutletDesign';
 import type { OutletBindingContext } from './outletBindings';
 import { sameLevel, type OutletEditingLevel } from '../../Outlets/outletDocument';
 import type { OutletStrings } from './OutletStrings';
-import { declaredOutletsOf, dialogTemplateChain, editingLevelsOf, screenOutletChain } from '../../Outlets/screenOutletChain';
+import { declaredOutletsOf, dialogTemplateChain, dialogTemplateEditingLevel, editingLevelsOf, screenOutletChain } from '../../Outlets/screenOutletChain';
 
 // The outlets of the screen being edited: the levels they resolve through, the levels they can be edited at, the level being edited, and each outlet as
 // that level sees it - shared by the surface's chrome, its frames and the inspector, so all three say the same.
@@ -74,9 +74,9 @@ export function actionPropertiesOf(catalog: DescriptorCatalog): PropertyDescript
 export function screenOutletsOf(inputs: ScreenOutletsInputs): ScreenOutlets {
     const { document, catalog, strings } = inputs;
     const outlets = inputs.authoringDialogTemplate ? dialogTemplateChain(inputs.authoringDialogTemplate) : screenOutletChain({ document, screen: screenName, ...(inputs.path ? { path: inputs.path } : {}), ...(inputs.templates ? { templates: inputs.templates } : {}), ...(inputs.layouts ? { layouts: inputs.layouts } : {}), ...(inputs.dialogTemplate ? { dialogTemplate: inputs.dialogTemplate } : {}) });
-    const levels = editingLevelsOf(outlets.chain);
+    const levels = inputs.authoringDialogTemplate ? [dialogTemplateEditingLevel(inputs.authoringDialogTemplate)] : editingLevelsOf(outlets.chain);
     const screenLevel = levels.find(candidate => candidate.kind === OutletLevelKind.Screen);
-    const level = levels.find(candidate => sameLevel(candidate, inputs.requestedLevel)) ?? screenLevel;
+    const level = levels.find(candidate => sameLevel(candidate, inputs.requestedLevel)) ?? screenLevel ?? levels[0];
     const binding: OutletBindingContext = {
         queries: queriesOfScreen(document, inputs.queries),
         screens: inputs.screens,
