@@ -2,12 +2,12 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { OutletItemKind, OutletKind, OutletMode, type ComponentDesignModeDescriptor, type OutletItem, type OutletRefinement, type OutletSubject, type SceneDocument } from '@cratis/scene.model';
-import { OutletDiagnosticCode, OutletItemSource, OutletRemoval, effectiveOutlet, type EffectiveOutlet, type OutletChain } from '@cratis/scene.engine';
+import { OutletDiagnosticCode, OutletItemSource, OutletLevelKind, OutletRemoval, effectiveOutlet, type EffectiveOutlet, type OutletChain } from '@cratis/scene.engine';
 import { inheritedReasonRule } from '../designModeRules';
 import { DesignModeItemSourceKind, designModeActions, type DesignModeChoice, type DesignModeItem, type DesignModeItemSource, type DesignModePlan, type DesignModeReadOnlyAction, type DesignModeRejection } from '../designModeTypes';
 import { bindingActionsOf, bindingChange, bindingChips, bindingProperty, isUnbound, type OutletBindingContext } from './outletBindings';
 import { addActionOf, outletDesignModeOf } from './outletDesignModes';
-import { refinementAt, withRefinement, type OutletEditingLevel } from '../../Outlets/outletDocument';
+import { refinementAt, sameLevel, withRefinement, withTemplateOutlets, type OutletEditingLevel } from '../../Outlets/outletDocument';
 import { addOutletSubItem, changeOutletItem, duplicateOutletItem, findOutletItem, moveOutletItem, removeOutletItem, siblingsOfOutletItem } from './outletItemOps';
 import { chainAt } from '../../Outlets/screenOutletChain';
 import type { OutletStrings } from './OutletStrings';
@@ -84,8 +84,13 @@ export function createOutletDesign(inputs: OutletDesignInputs): OutletDesign | u
     if (effective.diagnostics.some(diagnostic => diagnostic.code === OutletDiagnosticCode.UnknownOutlet) || !effective.kind) return undefined;
     const kind = effective.kind;
 
-    const current = refinementAt(document, level, outlet);
-    const own = current?.items ?? [];
+    // A template level is edited as the template declares it: the items it owns are the outlet's defaults, which is what a screen below it inherits.
+    const declaring = level.kind === OutletLevelKind.Template ? scoped.chain.find(candidate => sameLevel(candidate, level)) : undefined;
+    const templateOutlets = declaring?.outlets;
+    const templateOutlet = templateOutlets?.find(candidate => candidate.name === outlet);
+    const ownsDefaults = templateOutlet !== undefined;
+    const current = ownsDefaults ? undefined : refinementAt(document, level, outlet);
+    const own = ownsDefaults ? templateOutlet.defaults ?? [] : current?.items ?? [];
     const hidden = current?.hide ?? [];
     const mode = levelModeOf(effective.mode);
     const problemsOf = (id: string) => effective.diagnostics.filter(diagnostic => diagnostic.item === id).map(diagnostic => ({ code: diagnostic.code, message: diagnostic.message }));
@@ -112,7 +117,9 @@ export function createOutletDesign(inputs: OutletDesignInputs): OutletDesign | u
         childrenOf(item).forEach(child => describe(child, provenance, editable, item.id));
     };
     effective.items.forEach(entry => {
-        const editable = entry.provenance.source === OutletItemSource.Own && entry.editable && ownTop.includes(entry.item.id);
+        const editable = ownTop.includes(entry.item.id) && (ownsDefaults
+            ? entry.provenance.source === OutletItemSource.Default && entry.provenance.owner === level.name
+            : entry.provenance.source === OutletItemSource.Own && entry.editable);
         describe(entry.item, { owner: entry.provenance.owner, level: entry.provenance.level, source: entry.provenance.source }, editable);
     });
     const removed: DesignModeItem[] = effective.removed.map(entry => ({
@@ -138,13 +145,15 @@ export function createOutletDesign(inputs: OutletDesignInputs): OutletDesign | u
         return next.items || next.hide || next.mode !== undefined ? next : undefined;
     };
     const plan = (label: string, refinement: OutletRefinement | undefined, select?: DesignModePlan['select'], more: Partial<DesignModePlan> = {}): DesignModePlan => ({
-        label, edits: [], documentChange: changed => withRefinement(changed, level, outlet, refinement), ...(select ? { select } : {}), ...more,
+        label, edits: [], documentChange: changed => templateOutlets
+            ? withTemplateOutlets(changed, level.name, templateOutlets.map(candidate => candidate.name === outlet ? { ...candidate, defaults: refinement?.items ?? [] } : candidate))
+            : withRefinement(changed, level, outlet, refinement), ...(select ? { select } : {}), ...more,
     });
 
     // Adding to an outlet the level inherits untouched makes it extend: inheriting keeps the items above unchanged and ignores a level's own.
-    const extendingIfInherited = (): Partial<OutletRefinement> => mode === 'inherit' ? { mode: OutletMode.Extends } : {};
+    const extendingIfInherited = (): Partial<OutletRefinement> => mode === 'inherit' && !ownsDefaults ? { mode: OutletMode.Extends } : {};
     const withItems = (label: string, next: OutletItem[], select: string | null, more: Partial<DesignModePlan> = {}) => {
-        const switching = mode === 'inherit' && next.length > own.length;
+        const switching = mode === 'inherit' && !ownsDefaults && next.length > own.length;
         return plan(label, refined({ items: next, ...extendingIfInherited() }), { itemId: select }, { ...more, ...(switching ? { notice: strings.extendsNotice } : {}) });
     };
 
@@ -170,11 +179,13 @@ export function createOutletDesign(inputs: OutletDesignInputs): OutletDesign | u
 
     const hide = (item: DesignModeItem): DesignModePlan | DesignModeRejection => {
         if (!item.readOnly) return { rejected: 'ownItem' };
+        if (ownsDefaults) return { rejected: 'templateLevel' };
         if (hidden.includes(item.id)) return { rejected: 'alreadyHidden' };
         return plan('Hide', refined({ hide: [...hidden, item.id], ...extendingIfInherited() }), { itemId: null });
     };
 
     const bringBack = (item: DesignModeItem): DesignModePlan | DesignModeRejection => {
+        if (ownsDefaults) return { rejected: 'templateLevel' };
         if (hidden.includes(item.id)) return plan('Bring back', refined({ hide: hidden.filter(id => id !== item.id) }), { itemId: item.id });
         if (item.removal === 'overridden') {
             const original = effective.removed.find(entry => entry.item.id === item.id)?.item;
@@ -185,6 +196,7 @@ export function createOutletDesign(inputs: OutletDesignInputs): OutletDesign | u
     };
 
     const setMode = (next: OutletLevelMode, copy = false): DesignModePlan | DesignModeRejection => {
+        if (ownsDefaults) return { rejected: 'templateLevel' };
         if (next === mode) return { rejected: 'sameMode' };
         if (next === 'inherit') return plan('Inherit', undefined, { itemId: null });
         if (next === 'extend') return plan('Extend', refined({ mode: OutletMode.Extends }));
@@ -194,7 +206,7 @@ export function createOutletDesign(inputs: OutletDesignInputs): OutletDesign | u
 
     const readOnlyActions = (item: DesignModeItem): readonly DesignModeReadOnlyAction[] => {
         if (item.removal) return [{ id: 'bringBack', label: strings.bringBack, plan: () => bringBack(item) }];
-        if (item.parentId !== undefined) return [];
+        if (item.parentId !== undefined || ownsDefaults) return [];
         return [{ id: 'hide', label: strings.hide, plan: () => hide(item) }];
     };
 
