@@ -119,6 +119,7 @@ export * from './ScreenEditor/Play/PlayScreen';
 export * from './ScreenEditor/Play/composePlayScreen';
 export * from './ScreenEditor/Play/PlayDialogTemplate';
 export * from './ScreenEditor/Play/composeDialogTemplatePlay';
+export { DialogPresentation } from './ScreenEditor/Templates/dialogPresentation';
 export * from './ScreenEditor/Properties/propertyEdits';
 export * from './ScreenEditor/Properties/toPropertyGroups';
 export * from './ScreenEditor/PropertyEditors/Registry';
