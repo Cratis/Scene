@@ -14,17 +14,17 @@ export const dialogActionsChromeId = 'dialog-actions-chrome';
 export const defaultDialogTemplateName = 'FormDialog';
 
 // Whether the screen opens as a dialog or a drawer - which both close with the button row - as what the editor displays it fits says (`displayedFitsOf`).
-export function screenFitsDialog(document: SceneDocument, pageTemplateNames: readonly string[] = [], opensOverPage = false, known?: readonly DialogTemplate[]): boolean {
-    const screen = document.screens.find(candidate => candidate.name === screenName);
+export function screenFitsDialog(document: SceneDocument, pageTemplateNames: readonly string[] = [], opensOverPage = false, known?: readonly DialogTemplate[], screenId = screenName): boolean {
+    const screen = document.screens.find(candidate => candidate.name === screenId);
     return screen !== undefined && screenPresentationOf(screen, [...document.screenTemplates.map(template => template.name), ...pageTemplateNames], opensOverPage, dialogTemplateNamesOf(document, known)) !== undefined;
 }
 
 // The dialog template whose button row the screen draws: the one the screen names - the document's own, else a blueprint's among `known` - else the
 // document's form dialog, else its first dialog template, else the standard one every dialog and drawer has - its `actions` outlet with Cancel and
 // Submit - which the document does not need to carry.
-export function dialogTemplateOf(document: SceneDocument, known: readonly DialogTemplate[] = []): DialogTemplate {
+export function dialogTemplateOf(document: SceneDocument, known: readonly DialogTemplate[] = [], screenId = screenName): DialogTemplate {
     const templates = document.dialogTemplates ?? [];
-    const named = document.screens.find(candidate => candidate.name === screenName)?.screenTemplate;
+    const named = document.screens.find(candidate => candidate.name === screenId)?.screenTemplate;
     const chosen = named === undefined ? undefined : [...templates, ...known].find(candidate => candidate.name === named);
     return chosen ?? templates.find(candidate => candidate.name === defaultDialogTemplateName) ?? templates[0] ?? { name: defaultDialogTemplateName, slots: [] };
 }
@@ -36,9 +36,9 @@ export function dialogActionsOutletOf(template: DialogTemplate): Outlet | undefi
 
 // Whether the screen draws the dialog's button row: it is a dialog or a drawer, and the layout and the screen template it sits in declare no outlet called
 // `actions` of their own - then that outlet is theirs, and the row would be a second one under the same name.
-export function showsDialogActions(document: SceneDocument, templates: readonly ScreenTemplate[] = [], layouts: readonly Layout[] = [], opensOverPage = false, known?: readonly DialogTemplate[]): boolean {
-    if (!screenFitsDialog(document, pageTemplateNamesOf(document, [{ screenTemplates: [...templates] }]), opensOverPage, known)) return false;
-    const screen = document.screens.find(candidate => candidate.name === screenName);
+export function showsDialogActions(document: SceneDocument, templates: readonly ScreenTemplate[] = [], layouts: readonly Layout[] = [], opensOverPage = false, known?: readonly DialogTemplate[], screenId = screenName): boolean {
+    if (!screenFitsDialog(document, pageTemplateNamesOf(document, [{ screenTemplates: [...templates] }]), opensOverPage, known, screenId)) return false;
+    const screen = document.screens.find(candidate => candidate.name === screenId);
     const template = screen?.screenTemplate ? [...document.screenTemplates, ...templates].find(candidate => candidate.name === screen.screenTemplate) : undefined;
     const layout = screen?.layout ? [...document.layouts, ...layouts].find(candidate => candidate.name === screen.layout) : undefined;
     return ![...(template?.outlets ?? []), ...(layout?.outlets ?? [])].some(outlet => outlet.name === dialogActionsOutletName);

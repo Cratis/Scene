@@ -29,6 +29,10 @@ export interface PlayScreenViewProps {
 
     // Whether the screen's slice is opened over a page (a State Change slice's), which is what makes a screen that states no fit a dialog. Not knowing, it is a page.
     opensOverPage?: boolean;
+
+    // The screen of the document to play, when not the authored one called `Screen`. The document is the whole one - the screen's own configuration, refinements
+    // and the outlets its siblings contribute stay as they are. Not given, it is `Screen`.
+    screen?: string;
 }
 
 // The attributes that make the wrapper the backdrop of the popup the screen opens as.
@@ -41,14 +45,14 @@ const popup = (dialog: DialogFrameDescription) => {
 // resolution, with the configuration the templates were given - and with none of the editor's chrome: no selection, no
 // drop targets, no fading of inherited content. Icons are drawn by the adapters of the profile's icon libraries, the same ones
 // the editor draws them with. Interactions run when an interaction scope is provided around it.
-export const PlayScreenView = ({ document, runtime, resolveBinding, registry = runtime.registry, opensOverPage = false }: PlayScreenViewProps) => {
+export const PlayScreenView = ({ document, runtime, resolveBinding, registry = runtime.registry, opensOverPage = false, screen }: PlayScreenViewProps) => {
     const knownDialogTemplates = useMemo(() => blueprintDialogTemplatesOf(runtime.bundles), [runtime.bundles]);
     const pageTemplateNames = useMemo(() => pageTemplateNamesOf(undefined, runtime.bundles), [runtime.bundles]);
     const screenTemplates = useMemo(() => runtime.bundles.flatMap(bundle => bundle.screenTemplates ?? []), [runtime.bundles]);
     const layouts = useMemo(() => runtime.bundles.flatMap(bundle => bundle.layouts ?? []), [runtime.bundles]);
     const { element, configuration, dialog, outlets } = useMemo(
-        () => composePlayScreen(document, runtime.catalog, knownDialogTemplates, pageTemplateNames, opensOverPage, screenTemplates, layouts),
-        [document, runtime.catalog, knownDialogTemplates, pageTemplateNames, opensOverPage, screenTemplates, layouts]);
+        () => composePlayScreen(document, runtime.catalog, knownDialogTemplates, pageTemplateNames, opensOverPage, screenTemplates, layouts, screen),
+        [document, runtime.catalog, knownDialogTemplates, pageTemplateNames, opensOverPage, screenTemplates, layouts, screen]);
     const resolved = useMemo(() => resolveElementComponentNames(element, runtime.compositionProfile, runtime.packages), [element, runtime.compositionProfile, runtime.packages]);
     const theme = useMemo(() => profileTheme(runtime), [runtime]);
     const view = <SceneElementView element={resolved} registry={registry} resolveBinding={resolveBinding} configuration={configuration} />;

@@ -71,7 +71,7 @@ export const ScreenEditorToolbar = ({ controller, strings, window: state, shell,
                     {readOnly ? strings.readOnly : controller.isDirty ? strings.unsavedChanges : strings.allChangesSaved}
                 </span>
             )}
-            <ViewportControls windowSize={state.size} available={state.available} strings={strings} onResize={state.setSize} showPresets={showViewportPresets} showSize={showViewportSize} shell={shell.available ? { shown: shell.shown, toggle: shell.toggle } : undefined} opensAs={shell.dialog ? (shell.dialog.presentation === DialogPresentation.Drawer ? strings.opensAsDrawer : strings.opensAsDialog) : undefined} template={shell.template.available ? shell.template : undefined} />
+            <ViewportControls windowSize={state.size} available={state.available} strings={strings} onResize={state.setSize} showPresets={showViewportPresets} showSize={showViewportSize} shell={shell.available ? { shown: shell.shown, toggle: shell.toggle } : undefined} opensAs={shell.dialog ? (shell.dialog.presentation === DialogPresentation.Drawer ? strings.opensAsDrawer : strings.opensAsDialog) : undefined} presentation={shell.presentation} template={shell.template.available ? shell.template : undefined} />
             {onPreview && (
                 <IconButton icon={<FaEye aria-hidden='true' />} aria-label={strings.previewScreen} title={strings.previewScreen} variant='ghost' size='small' data-studio-preview-screen='' onClick={() => onPreview(controller.document, shell.dialog !== undefined)} />
             )}
