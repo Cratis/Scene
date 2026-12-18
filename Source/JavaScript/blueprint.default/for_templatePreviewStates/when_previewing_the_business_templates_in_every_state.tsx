@@ -13,7 +13,7 @@ import { provideBrowserApis, renderPreview } from './given';
 const dataTemplates = [
     { screen: 'Dashboard', kind: 'dashboard', record: 'ORD-4192' },
     { screen: 'CrudList', kind: 'list and CRUD', record: 'Bamboo Watch' },
-    { screen: 'MasterDetail', kind: 'master/detail', record: 'Fabrikam' },
+    { screen: 'MasterDetail', kind: 'master/detail', record: 'Fabrikam', empty: 'No customers match the search' },
     { screen: 'UserManagement', kind: 'user administration', record: 'chidi@contoso.com' },
     { screen: 'ModuleWorkspace', kind: 'nested workspace', record: undefined },
 ];
@@ -24,30 +24,30 @@ describe('when previewing the business templates in every state', () => {
 
     for (const template of dataTemplates.filter(candidate => candidate.record)) {
         describe(`and the template is the ${template.kind}`, () => {
-            it('should render the seeded records through the PrimeReact table when populated', () => {
+            it('should render the seeded records through the list when populated', () => {
                 renderPreview(template.screen, TemplatePreviewState.Populated);
                 screen.getAllByText(template.record!).length.should.be.greaterThan(0);
                 (screen.queryByRole('alert') === null).should.equal(true);
                 (document.querySelector('[data-scene-unresolved-component]') === null).should.equal(true);
             });
 
-            it('should keep the headers and show the empty message when empty', () => {
+            it('should show the empty message in place of the records when empty', () => {
                 renderPreview(template.screen, TemplatePreviewState.Empty);
                 (screen.queryByText(template.record!) === null).should.equal(true);
-                screen.getAllByRole('columnheader').length.should.be.greaterThan(0);
+                screen.getAllByText(template.empty ?? 'Nothing to show yet').length.should.be.greaterThan(0);
                 (document.querySelector('[data-scene-unresolved-component]') === null).should.equal(true);
             });
 
             it('should announce that it is loading and show no stale records', () => {
                 renderPreview(template.screen, TemplatePreviewState.Loading);
-                screen.getAllByRole('status').some(status => status.textContent === 'Loading…').should.equal(true);
+                screen.getAllByRole('status').some(status => status.textContent === 'Loading').should.equal(true);
                 (screen.queryByText(template.record!) === null).should.equal(true);
                 document.querySelectorAll('[aria-busy="true"]').length.should.be.greaterThan(0);
             });
 
             it('should announce the error in place of the records', () => {
                 renderPreview(template.screen, TemplatePreviewState.Error);
-                screen.getAllByRole('alert').map(alert => alert.textContent).should.include(previewErrorMessage);
+                screen.getAllByRole('alert').some(alert => alert.textContent?.includes(previewErrorMessage)).should.equal(true);
                 (screen.queryByText(template.record!) === null).should.equal(true);
             });
 

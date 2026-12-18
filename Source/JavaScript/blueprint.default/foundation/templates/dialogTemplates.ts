@@ -3,7 +3,7 @@
 
 import { Behavior, DialogTemplate, ExternalComponent, InteractionActionKind, InteractionTriggerKind } from '@cratis/scene.model';
 import { panel } from '../../gallery/elements';
-import { defaultBlueprintTemplateProvenance } from '../../templateProvenance';
+import { cratisComponentsTemplateProvenance, defaultBlueprintTemplateProvenance } from '../../templateProvenance';
 import { component, foundationTemplateProvenance, fromQuery, thumbnailOf } from './templateParts';
 
 /** What a Cancel or Close control does: close the dialog the screen opened it from, in Scene, in Stage and in the preview alike. */
@@ -14,10 +14,11 @@ export const closingDialog = <T extends ExternalComponent>(element: T): T => ({ 
 
 /**
  * The provenance, type and category every foundation dialog carries. A dialog built from the foundation and core components needs no component library; one that
- * uses PrimeReact widgets (`needsPrimeReact`) declares the packages it requires.
+ * uses PrimeReact widgets (`needsPrimeReact`) declares the packages it requires; one that needs only the Cratis.Components inputs
+ * (`needsCratisComponentsOnly`) declares just that. `needsPrimeReact` wins when both are set.
  */
-export const dialogMetadata = (name: string, needsPrimeReact = false) =>
-    ({ ...(needsPrimeReact ? defaultBlueprintTemplateProvenance : foundationTemplateProvenance), type: 'Dialog', category: 'Foundation / Dialog', thumbnail: thumbnailOf(name) });
+export const dialogMetadata = (name: string, needsPrimeReact = false, needsCratisComponentsOnly = false) =>
+    ({ ...(needsPrimeReact ? defaultBlueprintTemplateProvenance : needsCratisComponentsOnly ? cratisComponentsTemplateProvenance : foundationTemplateProvenance), type: 'Dialog', category: 'Foundation / Dialog', thumbnail: thumbnailOf(name) });
 
 /** One action of the foundation, by the id it is known by. */
 export const actionButton = (id: string, properties: Record<string, unknown>): ExternalComponent => component(id, 'actionButton', properties);

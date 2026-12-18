@@ -59,6 +59,7 @@ export function documentWithChrome(document: SceneDocument, chrome: readonly Sce
 
 // The dialog's button row, drawn after the screen's content as the outlet it is. It is chrome - not in the document - so the surface and the outlet design
 // mode treat it as any outlet of actions the screen's template declares. The thumbnail and the preview of a dialog draw it too (`composePlayScreen`).
-export function dialogActionsChrome(): SceneElement {
-    return createExternalComponent(dialogActionsChromeId, 'Dialog actions', outletItemsComponentName, { name: dialogActionsOutletName, kind: 'actions', items: [] });
+// When the dialog template being authored declares the outlet itself, the row is drawn as that outlet.
+export function dialogActionsChrome(outlet?: Outlet): SceneElement {
+    return createExternalComponent(dialogActionsChromeId, 'Dialog actions', outletItemsComponentName, { name: dialogActionsOutletName, kind: outlet?.kind ?? 'actions', items: [] });
 }

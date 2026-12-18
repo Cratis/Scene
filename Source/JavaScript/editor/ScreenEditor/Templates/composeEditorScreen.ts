@@ -1,13 +1,13 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { EditingScopeKind, SceneNodeKind, type Panel, type SceneDocument, type SceneElement } from '@cratis/scene.model';
+import { EditingScopeKind, SceneNodeKind, type EditingScope, type Panel, type SceneDocument, type SceneElement } from '@cratis/scene.model';
 import { resolveTemplateChain } from '@cratis/scene.engine';
 import { LayoutItem } from '../Layouts/LayoutItem';
 import { createPanel } from '../Document/createPanel';
 import { contentSlot, editingScope, screenName, templateKindOf } from '../Document/studioScreen';
 import { formStandIns, nativeStandIns, type FormStandInSource, type NativeEntry } from './nativeStandIns';
-import { dialogActionsChrome } from './dialogActionsChrome';
+import { dialogActionsChrome, dialogActionsOutletOf } from './dialogActionsChrome';
 import { needsSlotSections, slotSectionsOf } from './slotSections';
 
 export const compositionId = 'composition';
@@ -94,10 +94,18 @@ export function composeEditorScreen(document: SceneDocument, authoredTemplate?: 
     }
 
     const own = roots.slice(templateRoots);
-    const chrome = authoredTemplate === undefined && options?.dialogActions ? [dialogActionsChrome()] : [];
+    const chrome = chromeOf(document, authoredTemplate, scope.kind, options);
     roots.push(...chrome);
 
     return { element: createPanel(LayoutItem.Stack, compositionId, 'Composition', roots), roots, own, chrome, templates, ...(entry ? { entry } : {}) };
+}
+
+// What is drawn after the content and is not in the document: a screen that opens as a dialog draws its button row, and a dialog template being authored
+// draws the outlet of actions it offers, so that row can be edited where it is drawn.
+function chromeOf(document: SceneDocument, authoredTemplate: string | undefined, kind: EditingScope['kind'], options?: EditorCompositionOptions): SceneElement[] {
+    if (authoredTemplate === undefined) return options?.dialogActions ? [dialogActionsChrome()] : [];
+    const dialog = kind === EditingScopeKind.DialogTemplate ? (document.dialogTemplates ?? []).find(candidate => candidate.name === authoredTemplate) : undefined;
+    return dialog ? [dialogActionsChrome(dialogActionsOutletOf(dialog))] : [];
 }
 
 // The commands that elements already on the canvas name (a placed command form's `command`), so a form is not drawn twice.

@@ -4,7 +4,7 @@
 import { resolveScreenTemplates } from '@cratis/scene.engine';
 import type { SceneDocument, ScreenTemplate } from '@cratis/scene.model';
 import { createPanel } from '../Document/createPanel';
-import { createScreenDocument, createTemplateDocument, screenRootId, templateRootId } from '../Document/studioScreen';
+import { createDialogTemplateDocument, createScreenDocument, createTemplateDocument, screenRootId, templateRootId } from '../Document/studioScreen';
 import { withScreenAsPrimary } from '../Document/screenSelection';
 import { readSceneDocument, type SceneDocumentProblem } from '../Document/readSceneDocument';
 import { withLevelOutlets, type LevelRefinements } from '../DesignMode/Outlets/levelOutlets';
@@ -100,6 +100,7 @@ function selectedAncestry(selected: string, templates: Map<string, ScreenTemplat
 }
 
 function blankDocument(subject: ScreenEditorSubject): SceneDocument {
+    if (subject.authoringTemplate !== undefined && subject.authoringKind === 'dialogTemplate') return createDialogTemplateDocument(subject.authoringTemplate);
     if (subject.authoringTemplate !== undefined) {
         return createTemplateDocument(subject.authoringTemplate, createPanel(LayoutItem.Stack, templateRootId, 'Template'));
     }

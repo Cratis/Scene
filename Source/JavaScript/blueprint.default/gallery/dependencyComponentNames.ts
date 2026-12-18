@@ -59,7 +59,10 @@ export const primeReactComponentNames: string[] = [
  * *structure*; an application replaces a seeded table with a real `dataPage` bound to a query, and that is
  * the point at which the Arc-bound composites earn their place.
  */
-export const cratisComponentsNames: string[] = ['dataPage', 'observableDataTable', 'commandDialog', 'dialog'];
+export const cratisComponentsNames: string[] = [
+    'dataPage', 'observableDataTable', 'commandDialog', 'dialog',
+    'tag', 'avatar', 'message', 'progressBar', 'inputText', 'inputTextarea', 'checkbox', 'inputNumber', 'calendar', 'dropdown',
+];
 
 /** The names `core` guarantees, regardless of which packages a profile lists. */
 export const coreComponentNames: string[] = ['text', 'button', 'card'];
