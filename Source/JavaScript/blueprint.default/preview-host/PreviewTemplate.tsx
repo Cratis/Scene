@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import type { FlowArrangement } from '@cratis/scene.model';
 import { evaluateFlowArrangement } from '@cratis/scene.engine';
-import type { ComponentRegistry, type RegisteredComponentProps } from '@cratis/scene.react';
+import type { ComponentRegistry, RegisteredComponentProps } from '@cratis/scene.react';
 import { FlowArrangementView } from './FlowArrangementView';
 import { ScreenplayTable } from './ScreenplayTable';
 import { useSizeClass } from './useSizeClass';
