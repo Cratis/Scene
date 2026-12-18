@@ -82,7 +82,8 @@ const kindOf = (subject: ShellSubject) => subject === ShellSubject.DialogTemplat
 const keyOf = (subject: ShellSubject) => `${prefix}:${kindOf(subject)}`;
 const templateKeyOf = (subject: ShellSubject) => `${templatePrefix}:${kindOf(subject)}`;
 // Keyed by the subject's own value and the template's name, never by `kindOf`, which gives a screen template and the shell the same answer.
-const presentationKeyOf = (subject: ShellSubject, name?: string) => `${presentationPrefix}:${subject}:${name === undefined ? '' : encodeURIComponent(name)}`;
+// JSON keeps an omitted name apart from an empty one, and takes any name as it is.
+const presentationKeyOf = (subject: ShellSubject, name?: string) => `${presentationPrefix}:${JSON.stringify([subject, name ?? null])}`;
 
 export function createShellPreference(storage: ShellPreferenceStorage | undefined = browserShellPreferenceStorage()): ShellPreference {
     const readKey = (key: string) => {

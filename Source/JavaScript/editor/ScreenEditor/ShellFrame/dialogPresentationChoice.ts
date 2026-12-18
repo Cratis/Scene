@@ -13,7 +13,7 @@ export interface DialogPresentationChoice {
 
 export function createDialogPresentationChoice(preference: ShellPreference): DialogPresentationChoice {
     const session = new Map<string, DialogPresentation>();
-    const keyOf = (subject: ShellSubject, template: string | undefined) => `${subject}:${template ?? ''}`;
+    const keyOf = (subject: ShellSubject, template: string | undefined) => JSON.stringify([subject, template ?? null]);
     const current = (subject: ShellSubject, template: string | undefined) => session.get(keyOf(subject, template)) ?? preference.readPresentation?.(subject, template) ?? DialogPresentation.Dialog;
     return {
         current,

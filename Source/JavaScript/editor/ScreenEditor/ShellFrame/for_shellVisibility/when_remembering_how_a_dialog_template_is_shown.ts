@@ -39,3 +39,18 @@ describe('when nothing usable is remembered about how a dialog template is shown
     it('should not fail writing to a storage that cannot be written', () => (() => unreadable.writePresentation!(ShellSubject.DialogTemplate, DialogPresentation.Drawer, 'Confirm')).should.not.throw());
     it('should ignore a stored value it does not know', () => (createShellPreference({ getItem: () => 'sideways', setItem: () => undefined }).readPresentation!(ShellSubject.DialogTemplate, 'Confirm') === undefined).should.be.true);
 });
+
+describe('when remembering how templates with unusual names are shown', () => {
+    const preference = storeOf();
+    const loneSurrogate = 'Confirm\uD800';
+    preference.writePresentation!(ShellSubject.DialogTemplate, DialogPresentation.Drawer, '');
+    preference.writePresentation!(ShellSubject.DialogTemplate, DialogPresentation.Drawer, loneSurrogate);
+    preference.writePresentation!(ShellSubject.ScreenTemplate, DialogPresentation.Drawer, 'Layout');
+    preference.writePresentation!(ShellSubject.TheShell, DialogPresentation.Dialog, 'Layout');
+
+    it('should keep a template with an empty name apart from no name', () => (preference.readPresentation!(ShellSubject.DialogTemplate) === undefined).should.be.true);
+    it('should remember the template with an empty name', () => preference.readPresentation!(ShellSubject.DialogTemplate, '')!.should.equal(DialogPresentation.Drawer));
+    it('should remember a name no URI can hold', () => preference.readPresentation!(ShellSubject.DialogTemplate, loneSurrogate)!.should.equal(DialogPresentation.Drawer));
+    it('should keep a screen template and the shell of the same name apart', () =>
+        [preference.readPresentation!(ShellSubject.ScreenTemplate, 'Layout'), preference.readPresentation!(ShellSubject.TheShell, 'Layout')].should.deep.equal([DialogPresentation.Drawer, DialogPresentation.Dialog]));
+});
