@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { OutletItemKind, OutletKind, OutletMode, type ComponentDesignModeDescriptor, type OutletItem, type OutletRefinement, type OutletSubject, type SceneDocument } from '@cratis/scene.model';
+import { OutletItemKind, OutletKind, OutletMode, type ComponentDesignModeDescriptor, type Outlet, type OutletItem, type OutletRefinement, type OutletSubject, type SceneDocument } from '@cratis/scene.model';
 import { OutletDiagnosticCode, OutletItemSource, OutletLevelKind, OutletRemoval, effectiveOutlet, type EffectiveOutlet, type OutletChain } from '@cratis/scene.engine';
 import { inheritedReasonRule } from '../designModeRules';
 import { DesignModeItemSourceKind, designModeActions, type DesignModeChoice, type DesignModeItem, type DesignModeItemSource, type DesignModePlan, type DesignModeReadOnlyAction, type DesignModeRejection } from '../designModeTypes';
@@ -73,6 +73,18 @@ const childrenOf = (item: OutletItem): readonly OutletItem[] => {
 export function declaresOutlet(outlets: OutletChain, outlet: string): boolean {
     return outlets.chain.some(level => (level.outlets ?? []).some(candidate => candidate.name === outlet));
 }
+
+// What the document's template declares - a screen template winning a name both hold, as `withTemplateOutlets` does - not what the chain presents, which adds
+// the standard actions outlet of a dialog template that declares none.
+const declaredOutletsOf = (document: SceneDocument, template: string): readonly Outlet[] =>
+    (document.screenTemplates.find(candidate => candidate.name === template) ?? (document.dialogTemplates ?? []).find(candidate => candidate.name === template))?.outlets ?? [];
+
+// The declared outlets with the outlet's defaults replaced. An outlet the template does not declare is the standard one the chain presents first: it is
+// kept, at the front, only once it is edited - the only way to record the change.
+const withDefaults = (declared: readonly Outlet[], outlet: Outlet, defaults: OutletItem[]): Outlet[] =>
+    declared.some(candidate => candidate.name === outlet.name)
+        ? declared.map(candidate => candidate.name === outlet.name ? { ...candidate, defaults } : candidate)
+        : [{ ...outlet, defaults }, ...declared];
 
 export function createOutletDesign(inputs: OutletDesignInputs): OutletDesign | undefined {
     const { document, outlet, level, newId, binding, strings } = inputs;
@@ -146,7 +158,7 @@ export function createOutletDesign(inputs: OutletDesignInputs): OutletDesign | u
     };
     const plan = (label: string, refinement: OutletRefinement | undefined, select?: DesignModePlan['select'], more: Partial<DesignModePlan> = {}): DesignModePlan => ({
         label, edits: [], documentChange: changed => templateOutlets
-            ? withTemplateOutlets(changed, level.name, templateOutlets.map(candidate => candidate.name === outlet ? { ...candidate, defaults: refinement?.items ?? [] } : candidate))
+            ? withTemplateOutlets(changed, level.name, withDefaults(declaredOutletsOf(changed, level.name), templateOutlet!, refinement?.items ?? []))
             : withRefinement(changed, level, outlet, refinement), ...(select ? { select } : {}), ...more,
     });
 

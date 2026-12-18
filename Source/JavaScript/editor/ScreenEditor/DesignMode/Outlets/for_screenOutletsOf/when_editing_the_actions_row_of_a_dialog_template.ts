@@ -14,7 +14,7 @@ const runtime = createScreenEditorRuntime([corePackage], { name: 'test', package
 const button = (id: string, title: string) => ({ kind: OutletItemKind.Button, id, title }) as OutletItem;
 const confirm: DialogTemplate = { name: 'Confirm', slots: [{ name: 'content' }], outlets: [{ name: 'actions', kind: OutletKind.Actions, defaults: [button('ok', 'Ok'), button('later', 'Later')] }] };
 
-const designOf = (document: SceneDocument) => screenOutletsOf({ document, catalog: runtime.catalog, authoringDialogTemplate: confirm, queries: [], screens: [], strings: defaultOutletStrings, newId: () => 'fresh' }).design('actions')!;
+const designOf = (document: SceneDocument, template: DialogTemplate = confirm, outlet = 'actions') => screenOutletsOf({ document, catalog: runtime.catalog, authoringDialogTemplate: template, queries: [], screens: [], strings: defaultOutletStrings, newId: () => 'fresh' }).design(outlet)!;
 const defaultsOf = (document: SceneDocument) => (document.dialogTemplates![0].outlets![0].defaults ?? []).map(item => (item as { title: string }).title);
 
 describe('when editing the actions row of a dialog template on the canvas', () => {
@@ -45,5 +45,24 @@ describe('when editing the actions row of a dialog template on the canvas', () =
         const design = designOf(document);
         const moved = carryOut(document, design.act(designModeActions.moveLater, design.items[0]));
         it('should reorder the defaults of the dialog template', () => defaultsOf(moved).should.deep.equal(['Later', 'Ok']));
+    });
+});
+
+describe('when editing a dialog template that declares a toolbar but no actions outlet', () => {
+    const toolbarOnly: DialogTemplate = { name: 'Confirm', slots: [{ name: 'content' }], outlets: [{ name: 'toolbar', kind: OutletKind.Actions, defaults: [button('print', 'Print')] }] };
+    const document = orderDialogDocument({ dialogTemplates: [toolbarOnly] });
+    const titlesOf = (changed: SceneDocument, name: string) => (changed.dialogTemplates![0].outlets!.find(outlet => outlet.name === name)?.defaults ?? []).map(item => (item as { title: string }).title);
+
+    describe('and adding an item to the toolbar', () => {
+        const added = carryOut(document, designOf(document, toolbarOnly, 'toolbar').add('addButton'));
+        it('should keep only the declared outlet', () => added.dialogTemplates![0].outlets!.map(outlet => outlet.name).should.deep.equal(['toolbar']));
+        it('should add the item to its defaults', () => titlesOf(added, 'toolbar').should.deep.equal(['Print', 'New button']));
+    });
+
+    describe('and adding an item to the standard actions row', () => {
+        const added = carryOut(document, designOf(document, toolbarOnly).add('addButton'));
+        it('should record an explicit actions outlet before the toolbar', () => added.dialogTemplates![0].outlets!.map(outlet => outlet.name).should.deep.equal(['actions', 'toolbar']));
+        it('should keep the standard defaults and add the item', () => titlesOf(added, 'actions').should.deep.equal(['Cancel', 'Submit', 'New button']));
+        it('should leave the toolbar as it was', () => titlesOf(added, 'toolbar').should.deep.equal(['Print']));
     });
 });
