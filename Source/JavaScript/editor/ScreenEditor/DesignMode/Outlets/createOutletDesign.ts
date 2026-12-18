@@ -98,8 +98,7 @@ export function createOutletDesign(inputs: OutletDesignInputs): OutletDesign | u
 
     // A template level is edited as the template declares it: the items it owns are the outlet's defaults, which is what a screen below it inherits.
     const declaring = level.kind === OutletLevelKind.Template ? scoped.chain.find(candidate => sameLevel(candidate, level)) : undefined;
-    const templateOutlets = declaring?.outlets;
-    const templateOutlet = templateOutlets?.find(candidate => candidate.name === outlet);
+    const templateOutlet = declaring?.outlets?.find(candidate => candidate.name === outlet);
     const ownsDefaults = templateOutlet !== undefined;
     const current = ownsDefaults ? undefined : refinementAt(document, level, outlet);
     const own = ownsDefaults ? templateOutlet.defaults ?? [] : current?.items ?? [];
@@ -157,8 +156,8 @@ export function createOutletDesign(inputs: OutletDesignInputs): OutletDesign | u
         return next.items || next.hide || next.mode !== undefined ? next : undefined;
     };
     const plan = (label: string, refinement: OutletRefinement | undefined, select?: DesignModePlan['select'], more: Partial<DesignModePlan> = {}): DesignModePlan => ({
-        label, edits: [], documentChange: changed => templateOutlets
-            ? withTemplateOutlets(changed, level.name, withDefaults(declaredOutletsOf(changed, level.name), templateOutlet!, refinement?.items ?? []))
+        label, edits: [], documentChange: changed => templateOutlet
+            ? withTemplateOutlets(changed, level.name, withDefaults(declaredOutletsOf(changed, level.name), templateOutlet, refinement?.items ?? []))
             : withRefinement(changed, level, outlet, refinement), ...(select ? { select } : {}), ...more,
     });
 
