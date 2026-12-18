@@ -17,7 +17,9 @@ const empty = (name: string, kind: PackageKind): ScenePackageBundle => ({
     components: {},
 });
 const borrowsPrimeReact = (template: ScreenTemplate) => template.metadata?.compatibility?.packages?.some(requirement => requirement.name === 'PrimeReact') ?? false;
-const foundation = galleryScreenTemplates.filter(template => !borrowsPrimeReact(template));
+const requiresComponents = (template: ScreenTemplate) => template.metadata?.compatibility?.packages?.some(requirement => requirement.name === 'Cratis.Components') ?? false;
+const foundation = galleryScreenTemplates.filter(template => !borrowsPrimeReact(template) && !requiresComponents(template));
+const componentsOnly = galleryScreenTemplates.filter(template => !borrowsPrimeReact(template) && requiresComponents(template));
 const borrowing = galleryScreenTemplates.filter(borrowsPrimeReact);
 
 const resolve = (packages: string[]) => resolvePackageHost({
@@ -54,8 +56,16 @@ describe('when choosing the default or the widget mode', () => {
             const profile = { name: 'App', targetPlatform: 'web' as const, packages: ['core', 'Cratis.Components', defaultBlueprintName] };
             const catalog = { ...galleryComponentCatalog };
             delete catalog.PrimeReact;
-            const names = new Set(JSON.stringify(foundation).match(/"componentName":"[^"]+"/g)?.map(match => match.slice(17, -1)));
+            const names = new Set(JSON.stringify([...foundation, ...componentsOnly]).match(/"componentName":"[^"]+"/g)?.map(match => match.slice(17, -1)));
             [...names].filter(name => resolveComponentName(name, profile, catalog) === undefined).should.deep.equal([]);
+        });
+
+        it('should offer every Cratis.Components-only template as compatible once the profile has Cratis.Components', () => {
+            const withComponents = resolve(['Cratis.Components', 'Cratis.Blueprint.Default']);
+            componentsOnly.length.should.be.greaterThan(0);
+            const entries = withComponents.templates.filter(entry => entry.package === defaultBlueprintName && componentsOnly.some(template => template.name === entry.name));
+            entries.map(entry => entry.name).sort().should.deep.equal(componentsOnly.map(template => template.name).sort());
+            entries.filter(entry => !entry.compatible).map(entry => entry.name).should.deep.equal([]);
         });
 
         for (const template of foundation) {

@@ -58,7 +58,7 @@ export const formDialogTemplate: DialogTemplate = {
     },
     displayName: 'Form dialog',
     description: 'A handful of fields captured without leaving the page underneath.',
-    metadata: dialogMetadata('FormDialog', true),
+    metadata: dialogMetadata('FormDialog', false, true),
 };
 
 /** Detail: a record shown over the list it came from. */

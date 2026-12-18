@@ -51,6 +51,18 @@ export const defaultBlueprintShellProvenance: Pick<TemplateMetadata, 'compatibil
     },
 };
 
+/**
+ * The provenance of gallery templates that need only `Cratis.Components`: their inputs and display components have counterparts there, and
+ * their tables are this blueprint's own list. They are offered when a profile has Cratis.Components, with or without PrimeReact.
+ */
+export const cratisComponentsTemplateProvenance: Pick<TemplateMetadata, 'compatibility' | 'attribution' | 'license' | 'licenseUrl'> = {
+    ...defaultBlueprintTemplateProvenance,
+    compatibility: {
+        scene: defaultBlueprintTemplateProvenance.compatibility!.scene,
+        packages: [{ name: 'Cratis.Components', versionRange: '^3.0.0' }],
+    },
+};
+
 /** The shell follows the Sakai arrangement without depending on its widget library. */
 export const sakaiShellProvenance: Pick<TemplateMetadata, 'compatibility' | 'attribution' | 'license' | 'licenseUrl'> = {
     ...defaultBlueprintShellProvenance,

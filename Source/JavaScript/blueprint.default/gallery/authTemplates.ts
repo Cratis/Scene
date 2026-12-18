@@ -7,7 +7,7 @@ import { SlotName } from '../layouts';
 import { TemplateSlotName } from './TemplateSlotName';
 import { button, card, externalComponent, text } from './elements';
 import { field, formActions } from './widgets';
-import { defaultBlueprintTemplateProvenance } from '../templateProvenance';
+import { cratisComponentsTemplateProvenance, defaultBlueprintTemplateProvenance } from '../templateProvenance';
 
 /**
  * The six screens that stand between someone and the application: sign in, register, forgotten password,
@@ -91,7 +91,7 @@ export const forgotPasswordTemplate: ScreenTemplate = {
     },
     displayName: 'Forgotten password',
     description: 'One field and one button - the whole point is that it asks for nothing else.',
-    metadata: { ...defaultBlueprintTemplateProvenance, category: 'Foundation / Auth' },
+    metadata: { ...cratisComponentsTemplateProvenance, category: 'Foundation / Auth' },
 };
 
 /** New password: the other end of the link. */

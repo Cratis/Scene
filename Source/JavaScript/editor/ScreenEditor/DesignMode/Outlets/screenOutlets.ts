@@ -16,7 +16,7 @@ import { createOutletDesign, type OutletDesign } from './createOutletDesign';
 import type { OutletBindingContext } from './outletBindings';
 import { sameLevel, type OutletEditingLevel } from '../../Outlets/outletDocument';
 import type { OutletStrings } from './OutletStrings';
-import { declaredOutletsOf, editingLevelsOf, screenOutletChain } from '../../Outlets/screenOutletChain';
+import { declaredOutletsOf, dialogTemplateChain, editingLevelsOf, screenOutletChain } from '../../Outlets/screenOutletChain';
 
 // The outlets of the screen being edited: the levels they resolve through, the levels they can be edited at, the level being edited, and each outlet as
 // that level sees it - shared by the surface's chrome, its frames and the inspector, so all three say the same.
@@ -37,6 +37,8 @@ export interface ScreenOutletsInputs {
     templates?: readonly ScreenTemplate[];
     layouts?: readonly Layout[];
     dialogTemplate?: DialogTemplate;
+    // The dialog template being authored: its outlets alone, with no level to edit them at, whatever screen the document also holds.
+    authoringDialogTemplate?: DialogTemplate;
     requestedLevel?: OutletEditingLevel;
     queries: readonly QueryCandidate[];
     // The State Change slices a hook can run; without them a hook's chips say only what it stores (StudioIssues#1331).
@@ -71,7 +73,7 @@ export function actionPropertiesOf(catalog: DescriptorCatalog): PropertyDescript
 
 export function screenOutletsOf(inputs: ScreenOutletsInputs): ScreenOutlets {
     const { document, catalog, strings } = inputs;
-    const outlets = screenOutletChain({ document, screen: screenName, ...(inputs.path ? { path: inputs.path } : {}), ...(inputs.templates ? { templates: inputs.templates } : {}), ...(inputs.layouts ? { layouts: inputs.layouts } : {}), ...(inputs.dialogTemplate ? { dialogTemplate: inputs.dialogTemplate } : {}) });
+    const outlets = inputs.authoringDialogTemplate ? dialogTemplateChain(inputs.authoringDialogTemplate) : screenOutletChain({ document, screen: screenName, ...(inputs.path ? { path: inputs.path } : {}), ...(inputs.templates ? { templates: inputs.templates } : {}), ...(inputs.layouts ? { layouts: inputs.layouts } : {}), ...(inputs.dialogTemplate ? { dialogTemplate: inputs.dialogTemplate } : {}) });
     const levels = editingLevelsOf(outlets.chain);
     const screenLevel = levels.find(candidate => candidate.kind === OutletLevelKind.Screen);
     const level = levels.find(candidate => sameLevel(candidate, inputs.requestedLevel)) ?? screenLevel;
@@ -104,13 +106,14 @@ export function useScreenOutlets(controller: ScreenEditorController, environment
     const layouts = useMemo(() => environment.runtime.bundles.flatMap(bundle => bundle.layouts ?? []), [environment.runtime.bundles]);
     const screens = useMemo(() => environment.destinations.map(destination => ({ id: destination.id, label: destination.label })), [environment.destinations]);
     const editingScreen = context.scope.kind === EditingScopeKind.Screen;
+    const authoredDialog = context.scope.kind === EditingScopeKind.DialogTemplate ? (document.dialogTemplates ?? []).find(candidate => candidate.name === context.scope.name) : undefined;
     const dialogTemplate = useMemo(
         () => editingScreen && showsDialogActions(document, templates, layouts, controller.opensOverPage, blueprintDialogTemplatesOf(environment.runtime.bundles)) ? dialogTemplateOf(document, blueprintDialogTemplatesOf(environment.runtime.bundles)) : undefined,
         [document, editingScreen, templates, layouts, environment.runtime.bundles, controller.opensOverPage]);
     return useMemo(() => screenOutletsOf({
-        document, catalog: context.catalog, templates, layouts, ...(dialogTemplate ? { dialogTemplate } : {}), queries: environment.queryCandidates, slices: environment.stateChangeSlices, screens, strings,
+        document, catalog: context.catalog, templates, layouts, ...(dialogTemplate ? { dialogTemplate } : {}), ...(authoredDialog ? { authoringDialogTemplate: authoredDialog } : {}), queries: environment.queryCandidates, slices: environment.stateChangeSlices, screens, strings,
         ...(path ? { path } : {}),
         ...(outletLevel ? { requestedLevel: outletLevel } : {}),
         ...(structure.modules.length > 0 ? { structure } : {}),
-    }), [document, context.catalog, templates, layouts, environment.queryCandidates, environment.stateChangeSlices, screens, strings, path, outletLevel, structure, dialogTemplate]);
+    }), [document, context.catalog, templates, layouts, environment.queryCandidates, environment.stateChangeSlices, screens, strings, path, outletLevel, structure, dialogTemplate, authoredDialog]);
 }

@@ -8,7 +8,7 @@ import { TemplateSlotName } from './TemplateSlotName';
 import { button, card, externalComponent, panel, text } from './elements';
 import { pageHeader } from './widgets';
 import { actionButton } from '../foundation/templates/dialogTemplates';
-import { defaultBlueprintTemplateProvenance, neutralGalleryTemplateProvenance } from '../templateProvenance';
+import { cratisComponentsTemplateProvenance, neutralGalleryTemplateProvenance } from '../templateProvenance';
 
 /**
  * The four screens that are not part of anyone's plan: a server error, a refusal, a wrong address, and the
@@ -39,7 +39,7 @@ export const errorTemplate: ScreenTemplate = {
     },
     displayName: 'Error',
     description: 'A server-side failure, said plainly, with a way onward.',
-    metadata: { ...defaultBlueprintTemplateProvenance, category: 'Foundation / State' },
+    metadata: { ...cratisComponentsTemplateProvenance, category: 'Foundation / State' },
 };
 
 /** Signed in, and still not allowed. */
@@ -62,7 +62,7 @@ export const accessDeniedTemplate: ScreenTemplate = {
     },
     displayName: 'Access denied',
     description: 'A refusal that distinguishes "not signed in" from "not allowed".',
-    metadata: { ...defaultBlueprintTemplateProvenance, category: 'Foundation / State' },
+    metadata: { ...cratisComponentsTemplateProvenance, category: 'Foundation / State' },
 };
 
 /** No such address. */
@@ -83,7 +83,7 @@ export const notFoundTemplate: ScreenTemplate = {
     },
     displayName: 'Not found',
     description: 'A wrong address, with a search box rather than a dead end.',
-    metadata: { ...defaultBlueprintTemplateProvenance, category: 'Foundation / State' },
+    metadata: { ...cratisComponentsTemplateProvenance, category: 'Foundation / State' },
 };
 
 /** The page that has to do the selling. */
