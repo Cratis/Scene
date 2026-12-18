@@ -16,9 +16,6 @@ export interface DialogTemplatePlayOptions {
 
     /** Whether the template opens as a dialog or as a drawer. A dialog when not given; it is a choice of the view and is not stored on the template. */
     presentation?: DialogPresentation;
-
-    /** The name of a page screen of the document to draw first, as the backdrop behind the popup. Used by the view; it does not change the composition. */
-    over?: string;
 }
 
 /**
@@ -31,7 +28,7 @@ export interface DialogTemplatePlayOptions {
  * @param document The document that holds the dialog template.
  * @param catalog The catalog of components, to resolve the configuration the template's levels gave them.
  * @param dialogTemplate The name of the dialog template.
- * @param options The presentation, and the screen to draw behind the popup.
+ * @param options The presentation. A screen to draw behind the popup is a choice of `PlayDialogTemplateView`, not of the composition.
  * @returns The screen to play, or `undefined` when the document holds no dialog template of that name.
  */
 export function composeDialogTemplatePlay(document: SceneDocument, catalog: DescriptorCatalog, dialogTemplate: string, options: DialogTemplatePlayOptions = {}): PlayScreen | undefined {
@@ -39,7 +36,7 @@ export function composeDialogTemplatePlay(document: SceneDocument, catalog: Desc
     const dialog = dialogTemplateFrameOf(document, dialogTemplate, options.presentation ?? DialogPresentation.Dialog);
     if (!template || !dialog) return undefined;
 
-    const composition = composeEditorScreen(document, dialogTemplate, { unlabelledSections: true });
+    const composition = composeEditorScreen(document, dialogTemplate, { unlabelledSections: true, templateKind: EditingScopeKind.DialogTemplate });
     const outlets = dialogTemplateChain(template);
     const chain = resolveTemplateChain(document, editingScope(dialogTemplate, true, EditingScopeKind.DialogTemplate));
     const configuration = document.instanceContributions.length > 0

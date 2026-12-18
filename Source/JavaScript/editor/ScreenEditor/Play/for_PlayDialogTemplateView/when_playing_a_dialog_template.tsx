@@ -50,3 +50,16 @@ describe('when playing a dialog template over a screen', () => {
 describe('when playing a dialog template the document does not hold', () => {
     it('should draw nothing', () => html({ dialogTemplate: 'Missing' }).should.equal(''));
 });
+
+describe('when playing a dialog template over a screen', () => {
+    const markup = html({ dialogTemplate: 'Confirm', over: 'Orders' });
+
+    it('should give the backdrop a stacking context of its own, below the popup', () => markup.includes('class="studio-play-dialog-backdrop" style="position:relative;z-index:0;isolation:isolate"').should.be.true);
+    it('should lay the popup over it, above', () => /class="studio-play-dialog"[^>]*style="[^"]*position:absolute;inset:0;z-index:1/.test(markup).should.be.true);
+});
+
+describe('when playing a dialog template over a screen the document does not hold', () => {
+    const markup = html({ dialogTemplate: 'Confirm', over: 'Missing' });
+
+    it('should draw the popup alone', () => [markup.includes('Are you sure'), markup.includes('studio-play-dialog-backdrop')].should.deep.equal([true, false]));
+});

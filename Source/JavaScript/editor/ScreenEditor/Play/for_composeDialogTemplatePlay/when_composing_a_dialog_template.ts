@@ -56,3 +56,14 @@ describe('when composing a dialog template that declares its own actions', () =>
 describe('when composing a dialog template the document does not hold', () => {
     it('should compose nothing', () => (composeDialogTemplatePlay(documentOf(confirm()), runtime.catalog, 'Missing') === undefined).should.be.true);
 });
+
+describe('when a screen template and a dialog template share a name', () => {
+    const document: SceneDocument = {
+        ...documentOf(confirm()),
+        screenTemplates: [{ name: 'Confirm', slots: [{ name: 'content' }], content: { content: [text('from-screen-template')] } }],
+    };
+    const ids = everyElementId([composeDialogTemplatePlay(document, runtime.catalog, 'Confirm')!.element]);
+
+    it('should draw the content of the dialog template', () => ids.should.include('second'));
+    it('should not draw the content of the screen template', () => ids.should.not.include('from-screen-template'));
+});
