@@ -14,3 +14,10 @@ describe('when framing a dialog template', () => {
     it('should title it by its name when it has no display name', () => dialogTemplateFrameOf(documentOf(), 'Confirm')!.title!.should.equal('Confirm'));
     it('should draw no frame for a template the document does not hold', () => (dialogTemplateFrameOf(documentOf(), 'Other') === undefined).should.be.true);
 });
+
+describe('when framing a dialog template and it is shown as a drawer', () => {
+    const frame = dialogTemplateFrameOf(documentOf('Are you sure'), 'Confirm', DialogPresentation.Drawer)!;
+
+    it('should frame it as a drawer', () => frame.presentation.should.equal(DialogPresentation.Drawer));
+    it('should still be titled by its display name', () => frame.title!.should.equal('Are you sure'));
+});

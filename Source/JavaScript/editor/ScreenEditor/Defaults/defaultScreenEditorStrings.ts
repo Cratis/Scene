@@ -79,6 +79,8 @@ export const defaultScreenEditorStrings: ScreenEditorStrings = {
     showTemplate: 'Show the template around this content',
     opensAsDialog: 'Opens as a dialog',
     opensAsDrawer: 'Opens as a drawer',
+    showAsDialog: 'Show as dialog',
+    showAsDrawer: 'Show as drawer',
     hideTemplate: 'Show only this content',
     shellPeeking: name => `Peeking ${name}`,
     shellPeekBack: 'Back (Esc)',

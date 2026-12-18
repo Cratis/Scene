@@ -3,7 +3,7 @@
 
 import { EditingScopeKind, type DialogTemplate, type SceneDocument } from '@cratis/scene.model';
 import { templateKindOf } from '../Document/studioScreen';
-import { dialogFrameOf } from '../Templates/dialogPresentation';
+import { DialogPresentation, dialogFrameOf } from '../Templates/dialogPresentation';
 
 // What is being edited, as far as the shell is concerned.
 export enum ShellSubject {
@@ -57,10 +57,16 @@ export interface ShellPreference {
     write(subject: ShellSubject, shown: boolean): void;
     readTemplate(subject: ShellSubject): boolean | undefined;
     writeTemplate(subject: ShellSubject, shown: boolean): void;
+
+    // How a dialog template is framed on the canvas, per user. Optional, so a host's own preference keeps compiling: without them the dialog is the default.
+    // `name` is the template's own name: each dialog template is remembered apart. Without it the choice is kept for the subject kind alone.
+    readPresentation?(subject: ShellSubject, name?: string): DialogPresentation | undefined;
+    writePresentation?(subject: ShellSubject, presentation: DialogPresentation, name?: string): void;
 }
 
 const prefix = 'studio.screenEditor.showApplicationShell.v1';
 const templatePrefix = 'studio.screenEditor.showTemplate.v1';
+const presentationPrefix = 'studio.screenEditor.dialogPresentation.v1';
 
 const attempt = <T>(action: () => T): T | undefined => {
     try {
@@ -75,6 +81,9 @@ export const browserShellPreferenceStorage = (): ShellPreferenceStorage | undefi
 const kindOf = (subject: ShellSubject) => subject === ShellSubject.DialogTemplate ? 'dialog' : subject === ShellSubject.Screen ? 'screen' : subject === ShellSubject.DialogScreen ? 'dialogScreen' : 'template';
 const keyOf = (subject: ShellSubject) => `${prefix}:${kindOf(subject)}`;
 const templateKeyOf = (subject: ShellSubject) => `${templatePrefix}:${kindOf(subject)}`;
+// Keyed by the subject's own value and the template's name, never by `kindOf`, which gives a screen template and the shell the same answer.
+// JSON keeps an omitted name apart from an empty one, and takes any name as it is.
+const presentationKeyOf = (subject: ShellSubject, name?: string) => `${presentationPrefix}:${JSON.stringify([subject, name ?? null])}`;
 
 export function createShellPreference(storage: ShellPreferenceStorage | undefined = browserShellPreferenceStorage()): ShellPreference {
     const readKey = (key: string) => {
@@ -87,5 +96,10 @@ export function createShellPreference(storage: ShellPreferenceStorage | undefine
         write: (subject, shown) => writeKey(keyOf(subject), shown),
         readTemplate: subject => readKey(templateKeyOf(subject)),
         writeTemplate: (subject, shown) => writeKey(templateKeyOf(subject), shown),
+        readPresentation: (subject, name) => {
+            const stored = storage ? attempt(() => storage.getItem(presentationKeyOf(subject, name))) : undefined;
+            return stored === DialogPresentation.Dialog || stored === DialogPresentation.Drawer ? stored : undefined;
+        },
+        writePresentation: (subject, presentation, name) => { if (storage) attempt(() => storage.setItem(presentationKeyOf(subject, name), presentation)); },
     };
 }

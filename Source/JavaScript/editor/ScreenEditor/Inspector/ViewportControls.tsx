@@ -3,7 +3,9 @@
 
 import type { ReactNode } from 'react';
 import { IconButton } from '@cratis/components/Common';
-import { FaDesktop, FaMobileAlt, FaThLarge, FaWindowMaximize } from 'react-icons/fa';
+import { FaColumns, FaDesktop, FaMobileAlt, FaThLarge, FaWindowMaximize, FaWindowRestore } from 'react-icons/fa';
+import { DialogPresentation } from '../Templates/dialogPresentation';
+import { defaultScreenEditorStrings } from '../Defaults/defaultScreenEditorStrings';
 import { detectViewportPreset } from '../Viewport/detectViewportPreset';
 import { resolveViewportSizeClass } from '../Viewport/resolveViewportSizeClass';
 import { toViewport, toWindowSize } from '../Viewport/toWindowSize';
@@ -36,6 +38,9 @@ export interface ViewportControlsProps {
     // drawn as itself, with no shell to show.
     opensAs?: string;
 
+    // How a dialog template is drawn, with the toggle to the other: offered while one is being authored. Not saved.
+    presentation?: { current: DialogPresentation; toggle: () => void };
+
     // The template the screen is built from, around the slice's own content: offered where the screen has one.
     template?: { shown: boolean; toggle: () => void };
     onResize: (size: ViewportSize) => void;
@@ -43,7 +48,7 @@ export interface ViewportControlsProps {
 
 // The desktop and mobile presets for the window chrome, with the size class Scene evaluates for the current size.
 // A preset only resizes the window; continuous resizing goes through exactly the same evaluation.
-export const ViewportControls = ({ windowSize, available, strings, shell, opensAs, template, onResize, showPresets = true, showSize = true }: ViewportControlsProps) => {
+export const ViewportControls = ({ windowSize, available, strings, shell, opensAs, presentation, template, onResize, showPresets = true, showSize = true }: ViewportControlsProps) => {
     const active = detectViewportPreset(windowSize, available);
     const viewport = toViewport(windowSize);
     const sizeClass = resolveViewportSizeClass(windowSize);
@@ -59,6 +64,9 @@ export const ViewportControls = ({ windowSize, available, strings, shell, opensA
             onClick={() => onResize(toWindowSize(viewportPresetSizes[viewportPreset], available))}
         />
     );
+
+    const toDrawer = presentation?.current !== DialogPresentation.Drawer;
+    const presentationLabel = toDrawer ? (strings.showAsDrawer ?? defaultScreenEditorStrings.showAsDrawer!) : (strings.showAsDialog ?? defaultScreenEditorStrings.showAsDialog!);
 
     return (
         <div className='studio-editor-viewport-controls' role='group' aria-label={strings.sizeClass(sizeClass.width, sizeClass.height)}>
@@ -77,6 +85,17 @@ export const ViewportControls = ({ windowSize, available, strings, shell, opensA
                 />
             )}
             {opensAs && <span className='studio-editor-viewport-controls__opens-as' data-studio-opens-as=''>{opensAs}</span>}
+            {presentation && (
+                <IconButton
+                    icon={toDrawer ? <FaColumns aria-hidden='true' /> : <FaWindowRestore aria-hidden='true' />}
+                    aria-label={presentationLabel}
+                    title={presentationLabel}
+                    variant='ghost'
+                    size='small'
+                    data-studio-presentation-toggle=''
+                    onClick={presentation.toggle}
+                />
+            )}
             {shell && (
                 <IconButton
                     icon={<FaWindowMaximize aria-hidden='true' />}
