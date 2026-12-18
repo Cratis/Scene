@@ -239,6 +239,8 @@ A host supplies the words as `properties.structured` and `properties.undescribed
 
 Play draws the same composition through the same renderer and name resolution, with the configuration the templates were given, and none of the editor's chrome. Icons are drawn by the adapters of the profile's icon libraries (`ScreenEditorRuntime.iconAdapters`), which Play and the editor both provide. `PlayScreenView` is the entry point. The editor and Play are specified to produce the same markup for the same document.
 
+`PlayDialogTemplateView` draws a dialog template of the document as the popup it opens as: its content in slot order, and the row of actions its outlet offers. Give it `over` to draw a page screen of the document behind the popup as its backdrop; the popup's body is still the template's own. `presentation` chooses a dialog or a drawer. The document is not rewritten. `composeDialogTemplatePlay(document, catalog, dialogTemplate, options)` is the composition behind it; it returns `undefined` when the document holds no dialog template of that name.
+
 
 ## UI profile
 

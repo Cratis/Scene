@@ -43,6 +43,9 @@ export interface EditorCompositionOptions {
 
     // Draw the dialog's button row after the screen's content, as the outlet of actions it is, so it can be edited where it is drawn.
     dialogActions?: boolean;
+
+    // Draw the slots of the template being authored without the name of each slot, as a preview draws them - only what is in them.
+    unlabelledSections?: boolean;
 }
 
 export function composeEditorScreen(document: SceneDocument, authoredTemplate?: string, options?: EditorCompositionOptions): EditorComposition {
@@ -63,7 +66,7 @@ export function composeEditorScreen(document: SceneDocument, authoredTemplate?: 
         // The template being authored that declares slots of its own is drawn slot by slot, in its arrangement, so it opens as the shape it is.
         // A dialog template is always drawn that way, so even one that holds only a content slot has a place to drop into.
         if (name === authoredTemplate && (needsSlotSections(template) || scope.kind === EditingScopeKind.DialogTemplate)) {
-            const sections = slotSectionsOf(template);
+            const sections = slotSectionsOf(template, options?.unlabelledSections !== true);
             roots.push(...sections.elements);
             entry = sections.entry;
             continue;
