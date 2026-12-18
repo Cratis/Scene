@@ -1,41 +1,67 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-/** What a boundary knows about the thing it guards - shown to the user and written into the report. */
+/** What a boundary knows about the thing it guards. Only the surface and a plain component identifier go into the prefilled issue. */
 export interface CrashContext {
-    /** What stopped, in the user's words: `The preview`, `The screen editor`, `Play`. */
+    /** A developer-supplied label for what stopped: `The preview`, `The screen editor`, `Play`. Included in the public issue URL. */
     surface: string;
 
-    /** The component that threw, when the boundary knows it. Otherwise it is read from React's component stack. */
+    /** The component that threw, when known. Otherwise it is read from React's component stack. Only plain identifiers appear in the issue summary. */
     component?: string | undefined;
 
-    /** The template being drawn or edited. */
+    /** The template being drawn or edited. Included in the technical detail, not the issue URL. */
     template?: string | undefined;
 
-    /** The screen being drawn or edited. */
+    /** The screen being drawn or edited. Included in the technical detail, not the issue URL. */
     screen?: string | undefined;
 
-    /** Anything else worth reading in the report (ids, node names). Never secrets: values are redacted anyway. */
+    /** Extra technical detail (ids, node names), not included in the issue URL. Never supply secrets. */
     details?: Readonly<Record<string, string | undefined>>;
 }
 
 /** Where the report is filed. */
 export const crashReportIssuesUrl = 'https://github.com/Cratis/StudioIssues/issues/new';
 
+const horizontalSpace = String.raw`[^\S\r\n\u2028\u2029]*`;
+const keyBoundary = String.raw`(?<![\w.-])`;
+const assignment = `${horizontalSpace}[:=]${horizontalSpace}`;
+const equals = `${horizontalSpace}=${horizontalSpace}`;
+const passwordKey = 'password|passwd|pwd';
+const credentialKey = `(?:(?:access|id|refresh)[ _-]?)?token|(?:client[ _-]?)?secret|${passwordKey}|(?:x-)?api[ _-]?key|private[ _-]?key|connection[ _-]?string|credentials`;
+const sasKey = 'shared[ _-]?access[ _-]?signature';
+const connectionKey = `user[ _-]?(?:id|name)|uid|account[ _-]?key|shared[ _-]?access[ _-]?key(?:[ _-]?name)?|${sasKey}`;
+const equalsOnlyKey = `${connectionKey}|key|sig|signature|code`;
+
+const quotedOrBare = (keys: string) => `(?:${keys}|"(?:${keys})"|'(?:${keys})')`;
+const headerKey = String.raw`authorization|cookie|set-cookie|x-principal[\w-]*`;
+const quotedAssignment = `${quotedOrBare(`${credentialKey}|${headerKey}`)}${assignment}|${quotedOrBare(equalsOnlyKey)}${equals}`;
+const quotedValue = (quote: string) => String.raw`${quote}(?:\\[^\r\n\u2028\u2029]|[^${quote}\\\r\n\u2028\u2029])*${quote}`;
+const connectionField = `${horizontalSpace}(?:${connectionKey}|${passwordKey})${equals}`;
+const connectionValue = String.raw`(?!\s)[^&;"'\r\n\u2028\u2029]+`;
+
 const redactions: readonly [RegExp, string][] = [
-    // Keep JSON values intact until this pass has seen their closing quotes.
-    [/("(?:access_?token|id_?token|refresh_?token|token|api_?key|secret|client_?secret|password|authorization|cookie|set-cookie)"[^\S\r\n\u2028\u2029]*:[^\S\r\n\u2028\u2029]*")(?:\\[^\r\n\u2028\u2029]|[^"\\\r\n\u2028\u2029])*(")/gi, '$1[redacted]$2'],
-    [/\bBearer[^\S\r\n\u2028\u2029]+[A-Za-z0-9._~+/=-]{8,}/gi, 'Bearer [redacted]'],
+    // Match entire quoted values before passes that could swallow a closing quote.
+    [new RegExp(String.raw`${keyBoundary}(${quotedAssignment})(?=(["']))(?:${quotedValue('"')}|${quotedValue("'")})`, 'gi'), '$1$2[redacted]$2'],
+    [/(?<![\w+.-])([a-z][a-z0-9+.-]*:\/\/)[^:\s/@?#"'<>]*:[^\s/@?#"'<>]*@/gi, '$1[redacted]@'],
+    [/\bBearer[^\S\r\n\u2028\u2029]+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]'],
+    [/\bBasic[^\S\r\n\u2028\u2029]+[A-Za-z0-9+/]+={0,2}/gi, 'Basic [redacted]'],
     [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/g, '[redacted-jwt]'],
     // Indented header continuations belong to the cookie, but JavaScript stack frames do not.
     [/\b(cookie|set-cookie)[^\S\r\n\u2028\u2029]*[:=][^\r\n\u2028\u2029]*(?:(?:\r\n|[\r\n\u2028\u2029])[ \t]+(?![ \t]|at[ \t])[^\r\n\u2028\u2029]*)*/gi, '$1: [redacted]'],
-    [/\b(authorization|x-api-key|x-principal[\w-]*)[^\S\r\n\u2028\u2029]*[:=][^\S\r\n\u2028\u2029]*[^\s,;]+(?:[^\S\r\n\u2028\u2029]+[^\s,;]+)?/gi, '$1: [redacted]'],
-    [/([?&;\s"'](?:access_?token|id_?token|refresh_?token|token|api_?key|apikey|key|secret|client_?secret|password|passwd|pwd|sig|signature|code)=)[^&\s"'#]+/gi, '$1[redacted]'],
+    [/\b(authorization|x-principal[\w-]*)[^\S\r\n\u2028\u2029]*[:=][^\S\r\n\u2028\u2029]*[^\s,;]+(?:[^\S\r\n\u2028\u2029]+[^\s,;]+)?/gi, '$1: [redacted]'],
+    // A SAS value can itself have ampersand-separated fields; it is not an ordinary query value.
+    [new RegExp(String.raw`${keyBoundary}(${sasKey}${equals})(?:SharedAccessSignature[^\S\r\n\u2028\u2029]+)?[^\s;"',}\])]+`, 'gi'), '$1[redacted]'],
+    // Allow spaces inside semicolon-delimited values, scanning only from field boundaries.
+    [new RegExp(`(^${connectionField})${connectionValue}(?=;)`, 'gim'), '$1[redacted]'],
+    [new RegExp(`(;${connectionField})${connectionValue}`, 'gi'), '$1[redacted]'],
+    [new RegExp(String.raw`${keyBoundary}((?:${credentialKey})${assignment}|(?:${equalsOnlyKey})${equals})(?!\[redacted\])[^\s&;"'#,}\])]+`, 'gi'), '$1[redacted]'],
     [/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b/g, '[redacted-key]'],
+    [/(\/(?:Users|home)\/|\b[a-z]:[\\/]Users[\\/])[^\\/\r\n\u2028\u2029]+(?=[\\/])/gi, '$1[user]'],
+    [/(?<![\p{L}\p{M}\p{N}._%+'-])[\p{L}\p{M}\p{N}._%+'-]+@[\p{L}\p{M}\p{N}-]+(?:\.[\p{L}\p{M}\p{N}-]+)+/gu, '[redacted-email]'],
 ];
 
 /**
- * Removes what must never leave the browser in a report: bearer tokens, JWTs, cookies, credentials in query strings or JSON, and well-known key shapes.
+ * Redacts recognized credentials, email addresses and home-directory user names from technical details.
  *
  * @param text Any text.
  * @returns The text with the secrets replaced.
@@ -51,7 +77,7 @@ export function redactSecrets(text: string): string {
  * @returns The component's name, or `undefined` when the stack names none.
  */
 export function componentOfStack(componentStack: string | null | undefined): string | undefined {
-    const match = /^\s*at\s+([A-Za-z_$][\w$.]*)/m.exec(componentStack ?? '');
+    const match = /^[ \t]*at[ \t]+([A-Za-z_$][\w$.]*)(?=[ \t]*\(|[ \t]*$)/m.exec(componentStack ?? '');
     return match?.[1];
 }
 
@@ -116,7 +142,7 @@ export interface CrashReportRequest {
     /** The issue title. */
     title: string;
 
-    /** The short summary: what stopped and the error text. */
+    /** The summary for the issue URL: what stopped, the error type and where to find the technical detail. */
     summary: string;
 
     /** The full technical detail, redacted. */
@@ -126,10 +152,8 @@ export interface CrashReportRequest {
 /** Turns a report into the address that opens it for filing. */
 export type CrashReportLinkBuilder = (request: CrashReportRequest) => string;
 
-const issueFormLink = (request: CrashReportRequest): string => {
-    const body = `${request.summary}\n\nThe full technical detail was copied to the clipboard by "Report this error": paste it below.`;
-    return `${crashReportIssuesUrl}?title=${encodeURIComponent(request.title)}&body=${encodeURIComponent(body)}&labels=${encodeURIComponent('bug')}`;
-};
+const issueFormLink = (request: CrashReportRequest): string =>
+    `${crashReportIssuesUrl}?title=${encodeURIComponent(request.title)}&body=${encodeURIComponent(request.summary)}&labels=${encodeURIComponent('bug')}`;
 
 let linkBuilder: CrashReportLinkBuilder = issueFormLink;
 
@@ -153,18 +177,21 @@ function shorten(text: string, limit: number): string {
     return text.slice(0, last >= 0xd800 && last <= 0xdbff ? limit - 1 : limit);
 }
 
+const plainIdentifier = (text: string | undefined): string | undefined =>
+    typeof text === 'string' && /^[A-Za-z_$][\w$]*$/.test(text) ? text : undefined;
+
 // What a report says - title, short summary and the full redacted technical detail.
 export function crashReportRequest(error: unknown, context: CrashContext, componentStack?: string | null): CrashReportRequest {
-    const failure = error instanceof Error ? error : new Error(String(error));
-    const component = context.component ?? componentOfStack(componentStack);
-    const title = shorten(wellFormed(redactSecrets(`${context.surface} crashed: ${failure.message}`).replace(/\s+/g, ' ')), 120);
-    const summary = wellFormed(redactSecrets([
+    const errorType = error instanceof Error ? plainIdentifier(error.name) : 'Error';
+    const component = plainIdentifier(context.component ?? componentOfStack(componentStack));
+    const title = shorten(wellFormed(`${context.surface} crashed${errorType ? `: ${errorType}` : ''}`.replace(/\s+/g, ' ')), 120);
+    const summary = wellFormed([
         `${context.surface} stopped with an error.`,
         ...(component ? [`Component: ${component}`] : []),
-        ...(context.template ? [`Template: ${context.template}`] : []),
-        ...(context.screen ? [`Screen: ${context.screen}`] : []),
-        `Error: ${failure.message}`,
-    ].join('\n')));
+        `Error: ${errorType ?? 'Error'}`,
+        '',
+        'The full technical detail was copied to the clipboard by "Report this error": paste it below.',
+    ].join('\n'));
     return { title, summary, details: describeCrash(error, context, componentStack) };
 }
 
