@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DestinationReference, SceneDocument } from '@cratis/scene.model';
-import { dialogFrameOf, dialogTemplateFrameOf, type DialogFrameDescription } from '../Templates/dialogPresentation';
+import { DialogPresentation, dialogFrameOf, dialogTemplateFrameOf, type DialogFrameDescription } from '../Templates/dialogPresentation';
 import { blueprintDialogTemplatesOf, pageTemplateNamesOf } from '../Templates/displayedFits';
 import type { ScreenEditorRuntime } from '../Runtime/screenEditorRuntime';
 import { composeShellFrame, effectiveShellFor, type ShellFrame } from './frameInShell';
@@ -23,6 +23,10 @@ export interface ShellState {
 
     // How the screen opens when it is a dialog or a drawer: the frame it is drawn in instead of the shell, for the window to say so.
     dialog?: DialogFrameDescription;
+
+    // Whether a dialog template is drawn as a dialog or as a drawer, and the toggle between the two: offered only while a dialog template is being authored.
+    // A view choice - nothing is written to the document.
+    presentation?: { current: DialogPresentation; toggle(): void };
 
     // The shell composed around a place for the screen; absent while it is hidden.
     frame?: ShellFrame;
@@ -46,15 +50,17 @@ export function useShellFrame(document: SceneDocument, runtime: ScreenEditorRunt
     const knownDialogTemplates = useMemo(() => blueprintDialogTemplatesOf(runtime.bundles), [runtime.bundles]);
     const pageTemplateNames = useMemo(() => pageTemplateNamesOf(undefined, runtime.bundles), [runtime.bundles]);
     const subject = shellSubjectOf(document, authoringTemplate, name, knownDialogTemplates, pageTemplateNames, opensOverPage);
+    const [chosenPresentation, setChosenPresentation] = useState<DialogPresentation | undefined>(() => preference.readPresentation?.(subject));
+    const presentation = chosenPresentation ?? DialogPresentation.Dialog;
     const dialog = useMemo(() => authoringTemplate === undefined
         ? dialogFrameOf(document, knownDialogTemplates, pageTemplateNames, opensOverPage)
-        : subject === ShellSubject.DialogTemplate ? dialogTemplateFrameOf(document, authoringTemplate) : undefined, [authoringTemplate, subject, document, knownDialogTemplates, pageTemplateNames, opensOverPage]);
+        : subject === ShellSubject.DialogTemplate ? dialogTemplateFrameOf(document, authoringTemplate, presentation) : undefined, [authoringTemplate, subject, presentation, document, knownDialogTemplates, pageTemplateNames, opensOverPage]);
     const [chosen, setChosen] = useState<boolean | undefined>(() => preference.read(subject));
     const [chosenTemplate, setChosenTemplate] = useState<boolean | undefined>(() => preference.readTemplate(subject));
     const [peeking, setPeeking] = useState<DestinationReference>();
 
     // The remembered answer is read again when the subject is another kind (a dialog template after a screen).
-    useEffect(() => { setChosen(preference.read(subject)); setChosenTemplate(preference.readTemplate(subject)); setPeeking(undefined); }, [preference, subject]);
+    useEffect(() => { setChosen(preference.read(subject)); setChosenTemplate(preference.readTemplate(subject)); setChosenPresentation(preference.readPresentation?.(subject)); setPeeking(undefined); }, [preference, subject]);
 
     const available = shellCanFrame(subject);
     const shown = available && (chosen ?? shellShownByDefault(subject));
@@ -73,10 +79,15 @@ export function useShellFrame(document: SceneDocument, runtime: ScreenEditorRunt
         setChosenTemplate(next);
         preference.writeTemplate(subject, next);
     }, [templateShown, subject, preference]);
+    const togglePresentation = useCallback(() => {
+        const next = presentation === DialogPresentation.Drawer ? DialogPresentation.Dialog : DialogPresentation.Drawer;
+        setChosenPresentation(next);
+        preference.writePresentation?.(subject, next);
+    }, [presentation, subject, preference]);
     const navigate = useCallback((destination: DestinationReference) => { if (canPeek(destination)) setPeeking(destination); }, []);
     const back = useCallback(() => setPeeking(undefined), []);
 
-    return { available, shown, toggle, ...(dialog ? { dialog } : {}), template: { available: templateAvailable, shown: templateShown, toggle: toggleTemplate }, frame, peeking: shown ? peeking : undefined, peekingName: peeking ? peekNameOf(peeking) : '', navigate: shown ? navigate : nothing, back };
+    return { available, shown, toggle, ...(dialog ? { dialog } : {}), ...(subject === ShellSubject.DialogTemplate ? { presentation: { current: presentation, toggle: togglePresentation } } : {}), template: { available: templateAvailable, shown: templateShown, toggle: toggleTemplate }, frame, peeking: shown ? peeking : undefined, peekingName: peeking ? peekNameOf(peeking) : '', navigate: shown ? navigate : nothing, back };
 }
 
 const defaultPreference = createShellPreference();

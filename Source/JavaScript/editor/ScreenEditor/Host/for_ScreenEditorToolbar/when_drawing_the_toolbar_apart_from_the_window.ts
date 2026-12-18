@@ -4,6 +4,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { defaultScreenEditorStrings } from '../../Defaults/defaultScreenEditorStrings';
+import { DialogPresentation } from '../../Templates/dialogPresentation';
 import { ScreenEditorToolbar, type ScreenEditorToolbarProps } from '../ScreenEditorWindow';
 
 const strings = defaultScreenEditorStrings;
@@ -36,4 +37,14 @@ describe('when the screen is open to be read', () => {
     const markup = draw({ readOnly: true });
 
     it('should offer no undo', () => markup.should.not.contain(`aria-label="${strings.undo}"`));
+});
+
+describe('when a dialog template is authored', () => {
+    const withPresentation = (current: DialogPresentation) => draw({ shell: { ...shell, presentation: { current, toggle: () => undefined } } as unknown as ScreenEditorToolbarProps['shell'] });
+
+    it('should offer the drawer while it is shown as a dialog', () => withPresentation(DialogPresentation.Dialog).should.contain(`aria-label="${strings.showAsDrawer}"`));
+    it('should offer the dialog while it is shown as a drawer', () => withPresentation(DialogPresentation.Drawer).should.contain(`aria-label="${strings.showAsDialog}"`));
+    it('should offer the host\'s own words when it supplies them', () => draw({ strings: { ...strings, showAsDrawer: 'Slide in' }, shell: { ...shell, presentation: { current: DialogPresentation.Dialog, toggle: () => undefined } } as unknown as ScreenEditorToolbarProps['shell'] }).should.contain('aria-label="Slide in"'));
+    it('should fall back to the defaults when the host\'s strings lack them', () => draw({ strings: { ...strings, showAsDrawer: undefined }, shell: { ...shell, presentation: { current: DialogPresentation.Dialog, toggle: () => undefined } } as unknown as ScreenEditorToolbarProps['shell'] }).should.contain('aria-label="Show as drawer"'));
+    it('should offer no toggle for any other subject', () => draw().should.not.contain('data-studio-presentation-toggle'));
 });

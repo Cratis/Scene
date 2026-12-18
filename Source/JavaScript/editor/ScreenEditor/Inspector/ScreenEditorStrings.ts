@@ -36,6 +36,10 @@ export interface ScreenEditorStrings {
     // What the title bar says of a screen that opens as a popup, in place of the shell toggle.
     opensAsDialog: string;
     opensAsDrawer: string;
+
+    // The toggle that draws a dialog template as a dialog or as a drawer on the canvas. Optional: a host's own strings keep compiling, and the defaults apply.
+    showAsDialog?: string;
+    showAsDrawer?: string;
     hideTemplate: string;
     shellPeeking: (name: string) => string;
     shellPeekBack: string;
