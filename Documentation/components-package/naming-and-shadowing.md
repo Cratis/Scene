@@ -1,6 +1,6 @@
 ---
 title: Naming and shadowing
-description: How Cratis Components names its components, and why table and dialog deliberately override the packages underneath it.
+description: How Cratis Components names its components, and why table, dialog and the display and input names deliberately override the packages underneath it.
 ---
 
 A screen writes `table`. Which `table` it gets is decided by the profile's package list, not by the screen —
@@ -18,7 +18,7 @@ and that is the whole reason component names are abstract.
 A screen can also qualify a name explicitly — `Cratis.Components.table` — which resolves directly against
 that package and bypasses priority entirely. An author naming the package has already disambiguated.
 
-## Two names are deliberate overrides
+## Some names are deliberate overrides
 
 Three packages in a typical profile declare `table`, and two declare `dialog`:
 
@@ -46,6 +46,10 @@ The overrides select different behavior, not just different styling:
   higher lets a screen request that query-bound behavior through the existing name.
 - **`dialog`** — PrimeReact's `Dialog` is a modal frame. This one resolves its result through Arc's dialog
   context, so a caller awaits a `DialogResult` instead of threading `visible` state and callbacks by hand.
+- **The display and input names** — `tag`, `avatar`, `message`, `progressBar`, `inputText`, `inputTextarea`,
+  `checkbox`, `inputNumber` and `calendar` take the same property names as the PrimeReact components of the
+  same name where those exist, so a screen keeps working while it gets the Cratis library's styling and
+  accessibility. Where a PrimeReact spelling differs, such as severity `warning`, it is accepted.
 
 ## `card` is deliberately *not* overridden
 
