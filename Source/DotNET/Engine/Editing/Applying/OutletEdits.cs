@@ -59,7 +59,7 @@ static class OutletEdits
 
         var defaults = (JsonArray)JsonNode.Parse(edit.Defaults.GetRawText())!;
         var ids = new List<string>();
-        var error = ValidateItemKinds(defaults, outlet, edit.Outlet, ids);
+        var error = ValidateItems(defaults, outlet, edit.Outlet, ids);
         if (error is not null)
         {
             diagnostics.Add(Finding.Error(DiagnosticCode.InvalidValue, error));
@@ -80,15 +80,15 @@ static class OutletEdits
     }
 
     /// <summary>
-    /// Checks the kinds before checking id uniqueness, collecting ids in document order.
+    /// Checks the kinds and required text before checking id uniqueness, collecting ids in document order.
     /// </summary>
     /// <param name="items">The defaults or the items in a group.</param>
     /// <param name="outlet">The outlet these items belong to.</param>
     /// <param name="outletName">The name of the outlet.</param>
     /// <param name="ids">The ids seen so far.</param>
     /// <param name="group">The containing group, when checking a group's items.</param>
-    /// <returns>The first kind error, if any.</returns>
-    static string? ValidateItemKinds(IEnumerable<JsonNode?> items, JsonObject outlet, string outletName, List<string> ids, string? group = null)
+    /// <returns>The first validation error, if any.</returns>
+    static string? ValidateItems(IEnumerable<JsonNode?> items, JsonObject outlet, string outletName, List<string> ids, string? group = null)
     {
         var outletKind = Data.Text(outlet, "kind");
         var knownOutlet = Enum.TryParse<OutletKind>(outletKind, ignoreCase: true, out var parsed) && OutletItemKinds.NameOf(parsed) == outletKind;
@@ -99,28 +99,33 @@ static class OutletEdits
             var named = id is { Length: > 0 } ? id : "(no id)";
             if (Data.Text(item, "kind") is not { } written || !_itemKinds.TryGetValue(written, out var kind))
             {
-                var described = Data.Has(item, "kind") ? $"the kind '{DescribeKindValue(Data.Get(item, "kind"))}'" : "no kind";
+                var described = Data.Has(item, "kind") ? $"the kind '{DescribeValue(Data.Get(item, "kind"))}'" : "no kind";
                 return $"The item '{named}' of the outlet '{outletName}' has {described}; an outlet item is a button, menu entry, separator, group, filter, tab, stat or navigation item";
             }
 
+            var name = OutletItemKinds.NameOf(kind);
             if (!allowed.Contains(kind))
             {
-                var name = OutletItemKinds.NameOf(kind);
-                var outletDescription = knownOutlet ? OutletItemKinds.Describe(parsed) : "nothing";
-                var outletKindName = Data.Has(outlet, "kind") ? DescribeKindValue(Data.Get(outlet, "kind")) : "undefined";
                 return group is null
-                    ? $"The {name} '{named}' cannot go in the {outletKindName} outlet '{outletName}', which takes {outletDescription}"
+                    ? DisallowedInOutlet($"{name} '{named}'", outlet, outletName, knownOutlet ? parsed : null)
                     : $"The {name} '{named}' cannot go in the group '{group}' of the outlet '{outletName}', which takes buttons, menu entries and separators";
             }
 
-            if (id is { Length: > 0 })
+            if (id is null or "")
             {
-                ids.Add(id);
+                return InvalidId(item, id, name, outletName);
             }
 
-            if (kind == OutletItemKind.Group && ValidateItemKinds(Data.List(item, "items"), outlet, outletName, ids, named) is { } error)
+            var missingField = OutletItemKinds.RequiredFields(kind).FirstOrDefault(field => Data.Text(item, field) is null);
+            if (missingField is not null)
             {
-                return error;
+                return $"The {name} '{id}' of the outlet '{outletName}' needs a '{missingField}' that is text";
+            }
+
+            ids.Add(id);
+            if (kind == OutletItemKind.Group && ValidateItems(Data.List(item, "items"), outlet, outletName, ids, id) is { } groupError)
+            {
+                return groupError;
             }
         }
 
@@ -128,21 +133,48 @@ static class OutletEdits
     }
 
     /// <summary>
+    /// Describes why an item cannot go in an outlet.
+    /// </summary>
+    /// <param name="itemName">The item kind and id as named in the message.</param>
+    /// <param name="outlet">The outlet as written.</param>
+    /// <param name="outletName">The name of the outlet.</param>
+    /// <param name="outletKind">The recognized outlet kind, if any.</param>
+    /// <returns>The placement error.</returns>
+    static string DisallowedInOutlet(string itemName, JsonObject outlet, string outletName, OutletKind? outletKind)
+    {
+        var description = outletKind is { } kind ? OutletItemKinds.Describe(kind) : "nothing";
+        var kindName = Data.Has(outlet, "kind") ? DescribeValue(Data.Get(outlet, "kind")) : "undefined";
+        return $"The {itemName} cannot go in the {kindName} outlet '{outletName}', which takes {description}";
+    }
+
+    /// <summary>
+    /// Describes a missing or non-text id.
+    /// </summary>
+    /// <param name="item">The item as written.</param>
+    /// <param name="id">The id when it is text.</param>
+    /// <param name="name">The name of the item kind.</param>
+    /// <param name="outletName">The name of the outlet.</param>
+    /// <returns>The id error.</returns>
+    static string InvalidId(JsonNode? item, string? id, string name, string outletName) => id is { Length: 0 } || !Data.Has(item, "id")
+        ? $"The {name} of the outlet '{outletName}' has no id; every outlet item needs one"
+        : $"The {name} '{DescribeValue(Data.Get(item, "id"))}' of the outlet '{outletName}' has an id that is not text";
+
+    /// <summary>
     /// Describes a JSON value with the same string conversion as the TypeScript diagnostic.
     /// </summary>
-    /// <param name="value">The value written as a kind.</param>
+    /// <param name="value">The value as written.</param>
     /// <returns>The description.</returns>
-    static string DescribeKindValue(JsonNode? value) => value switch
+    static string DescribeValue(JsonNode? value) => value switch
     {
         null => "null",
         JsonObject => "[object Object]",
-        JsonArray items => string.Join(',', items.Select(item => item is null ? string.Empty : DescribeKindValue(item))),
+        JsonArray items => string.Join(',', items.Select(item => item is null ? string.Empty : DescribeValue(item))),
         JsonValue number when number.GetValueKind() == JsonValueKind.Number => DescribeNumber(number.GetValue<double>()),
         _ => Data.AsText(value) ?? value.ToJsonString()
     };
 
     /// <summary>
-    /// Uses JavaScript's fixed-point range and unpadded exponents when describing an invalid numeric kind.
+    /// Uses JavaScript's fixed-point range and unpadded exponents when describing an invalid numeric value.
     /// </summary>
     /// <param name="number">The written number.</param>
     /// <returns>The number as used in the TypeScript diagnostic.</returns>

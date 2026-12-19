@@ -2,37 +2,49 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { DiagnosticCode, Outlet, OutletItemKind, SceneDiagnostic, SceneDocument, SceneNodeKind, SetOutletDefaultsEdit } from '@cratis/scene.model';
-import { describeOutletItemKinds, groupItemKinds, outletItemKindName, outletItemKinds } from '../outlets/outletItemKinds';
+import { describeOutletItemKinds, groupItemKinds, outletItemKindName, outletItemKinds, requiredOutletItemFields } from '../outlets/outletItemKinds';
 import { errorDiagnostic } from './diagnostics';
 import { EditSession } from './EditSession';
 import { cloneData } from './pathAccess';
 
 const itemKinds = Object.values(OutletItemKind);
 
-function validateItemKinds(items: unknown[], outlet: Outlet, ids: string[], group?: string): string | undefined {
+function validateItems(items: unknown[], outlet: Outlet, ids: string[], group?: string): string | undefined {
     const allowed = group === undefined ? outletItemKinds(outlet.kind) : groupItemKinds;
     for (const value of items) {
         const item = typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : undefined;
-        const id = typeof item?.id === 'string' && item.id.length > 0 ? item.id : undefined;
-        const named = id ?? '(no id)';
+        const id = item?.id;
+        const named = typeof id === 'string' && id.length > 0 ? id : '(no id)';
         const kind = itemKinds.find(candidate => candidate === item?.kind);
-        if (kind === undefined) {
+        if (item === undefined || kind === undefined) {
             const described = item?.kind === undefined ? 'no kind' : `the kind '${String(item.kind)}'`;
             return `The item '${named}' of the outlet '${outlet.name}' has ${described}; an outlet item is a button, menu entry, separator, group, filter, tab, stat or navigation item`;
         }
 
+        const name = outletItemKindName(kind);
         if (!allowed.includes(kind)) {
-            const name = outletItemKindName(kind);
             return group === undefined
                 ? `The ${name} '${named}' cannot go in the ${outlet.kind} outlet '${outlet.name}', which takes ${describeOutletItemKinds(outlet.kind)}`
                 : `The ${name} '${named}' cannot go in the group '${group}' of the outlet '${outlet.name}', which takes buttons, menu entries and separators`;
         }
 
-        if (id !== undefined) ids.push(id);
-        if (kind === OutletItemKind.Group && Array.isArray(item?.items)) {
-            const error = validateItemKinds(item.items, outlet, ids, named);
-            if (error !== undefined) return error;
+        if (id === '' || !Object.hasOwn(item, 'id')) {
+            return `The ${name} of the outlet '${outlet.name}' has no id; every outlet item needs one`;
         }
+        if (typeof id !== 'string') {
+            return `The ${name} '${String(id)}' of the outlet '${outlet.name}' has an id that is not text`;
+        }
+
+        const missingField = requiredOutletItemFields(kind).find(field => typeof item[field] !== 'string');
+        if (missingField !== undefined) {
+            return `The ${name} '${id}' of the outlet '${outlet.name}' needs a '${missingField}' that is text`;
+        }
+
+        ids.push(id);
+        const groupError = kind === OutletItemKind.Group && Array.isArray(item.items)
+            ? validateItems(item.items, outlet, ids, id)
+            : undefined;
+        if (groupError !== undefined) return groupError;
     }
 
     return undefined;
@@ -65,7 +77,7 @@ export function applySetOutletDefaults(session: EditSession, edit: SetOutletDefa
     }
 
     const ids: string[] = [];
-    const error = validateItemKinds(edit.defaults, outlet, ids);
+    const error = validateItems(edit.defaults, outlet, ids);
     if (error !== undefined) {
         diagnostics.push(errorDiagnostic(DiagnosticCode.InvalidValue, error));
         return;
