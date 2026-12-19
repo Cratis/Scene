@@ -102,6 +102,22 @@ static class SceneForms
     }
 
     /// <summary>
+    /// Leaves out the command response kind of each form submit that travels as `by &lt;name&gt;`: the forward conversion binds the
+    /// name to the response again from what the command returns, which a document alone does not declare.
+    /// </summary>
+    /// <param name="document">The Scene document to change.</param>
+    public static void ForgetResponseKindsCarriedByName(JsonObject document)
+    {
+        foreach (var form in SceneJson.Array(document, "screens").OfType<JsonObject>().SelectMany(screen => SceneJson.Array(screen, "forms").OfType<JsonObject>()))
+        {
+            if (ReadsCommandResponse(form["onSubmit"], out var action, out var path) && IsByReturnedField(action, path, FieldNames(form)))
+            {
+                ((JsonObject)SceneJson.Array(action, "arguments").OfType<JsonObject>().Single()["value"]!).Remove("kind");
+            }
+        }
+    }
+
+    /// <summary>
     /// What the import drops of a form's `on submit navigate to` - the forward conversion keeps only the screen and the parameter.
     /// </summary>
     internal static IReadOnlyList<string> UncarriedParts(FormSyntax form) =>
@@ -149,9 +165,7 @@ static class SceneForms
     /// </summary>
     static ScreenNavigateSyntax? ByCommandResponse(JsonNode? node, JsonObject action, string path, string owner, SceneScreenNames names, ISet<string> fields, SceneTransportGaps gaps)
     {
-        var arguments = SceneJson.Array(action, "arguments").OfType<JsonObject>().ToArray();
-        if (SceneJson.IsIdentifier(path) && !fields.Contains(path) && SceneJson.String(action, "screen") is { } screen && SceneJson.IsPath(screen) &&
-            SceneJson.String(arguments[0], "name") == path && arguments[0]["value"] is JsonObject value && value.All(entry => entry.Key is "path" or "kind"))
+        if (IsByReturnedField(action, path, fields) && SceneJson.String(action, "screen") is { } screen)
         {
             var candidate = new ScreenNavigateSyntax(names.ToScreenplay(screen), path, SourceLocation.Start);
             var expected = new JsonArray(Submit(candidate, names));
@@ -165,6 +179,11 @@ static class SceneForms
         gaps.Member(owner, "onSubmit", $"its navigation argument reads the command response ('{path}'), and Screenplay {ScreenplayVersion.Current} writes only `by <name>` of a returned record field that no form field shadows");
         return null;
     }
+
+    static bool IsByReturnedField(JsonObject action, string path, ISet<string> fields) =>
+        SceneJson.IsIdentifier(path) && !fields.Contains(path) && SceneJson.String(action, "screen") is { } screen && SceneJson.IsPath(screen) &&
+        SceneJson.Array(action, "arguments").OfType<JsonObject>().Single() is var argument && SceneJson.String(argument, "name") == path &&
+        argument["value"] is JsonObject value && value.All(entry => string.Equals(entry.Key, "path", StringComparison.Ordinal) || string.Equals(entry.Key, "kind", StringComparison.Ordinal));
 
     static ScreenNavigateSyntax? OnSubmit(JsonNode? node, string owner, SceneScreenNames names, ISet<string> fields, SceneTransportGaps gaps)
     {

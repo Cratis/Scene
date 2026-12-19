@@ -55,6 +55,10 @@ public static class SceneModuleExports
             }
 
             var original = SceneNative.WithoutResidue(parsed);
+            if (original is JsonObject carried)
+            {
+                SceneForms.ForgetResponseKindsCarriedByName(carried);
+            }
 
             // A document that states no navigation takes the application's: it has no opinion of its own to lose.
             if (original is JsonObject json && (SceneJson.Member(json, SceneNavigation.Member) is not { } stated || SceneDocumentCanonicalForm.Of(stated) == "{}"))

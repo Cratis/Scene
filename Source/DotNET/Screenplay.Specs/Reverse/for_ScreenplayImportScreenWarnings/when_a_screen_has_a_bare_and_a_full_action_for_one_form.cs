@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using Cratis.Screenplay;
-using Cratis.Screenplay.Diagnostics;
 
 namespace Cratis.Scene.Screenplay.Reverse.for_ScreenplayImportScreenWarnings;
 
