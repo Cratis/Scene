@@ -51,7 +51,7 @@ export const ShellNavigationSection = ({ controller, environment, strings }: She
 
     const slots = environment.navigation.slots ?? environment.propertyEditors?.slots ?? ['content'];
     const source = createRegionItemSource({
-        region, module: navigationModule, navigation, structure, newId: nextElementId, slots, startingLabel: 'New item',
+        region, module: navigationModule, navigation, structure, newId: nextElementId, slots, screens: controller.document.screens, startingLabel: 'New item',
         strings: { tagLong: design.tagLong, extendsNotice: design.extendsNotice, overrideHere: design.overrideHere, editAtApplication: design.editAtApplication, application: design.application, mainArea: 'Main area' },
     });
     const selected = source.items.find(candidate => candidate.id === itemId);

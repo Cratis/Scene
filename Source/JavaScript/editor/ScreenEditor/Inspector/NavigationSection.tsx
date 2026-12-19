@@ -53,7 +53,7 @@ export const NavigationSection = ({ controller, environment, strings, region: gi
 
     const slots = environment.navigation?.slots ?? environment.propertyEditors?.slots ?? ['content'];
     const source = createRegionItemSource({
-        region, module: navigationModule, navigation, structure, newId: nextElementId, slots, startingLabel: 'New item',
+        region, module: navigationModule, navigation, structure, newId: nextElementId, slots, screens: controller.document.screens, startingLabel: 'New item',
         strings: { tagLong: text.tagLong, extendsNotice: text.extendsNotice, overrideHere: text.overrideHere, editAtApplication: text.editAtApplication, application: text.application, mainArea: 'Main area' },
     });
     const moduleName = structure.modules.find(candidate => candidate.id === navigationModule)?.name ?? navigationModule;

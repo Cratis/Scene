@@ -82,8 +82,8 @@ export function useDesignMode({ controller, environment, strings, startingLabels
     // The items of a topbar or a sidebar: the navigation of the application as Scene resolves it for the module being edited.
     const regionSource = useCallback<NonNullable<DesignModeInputs['otherSource']>>(component => {
         const region = regionOf(component.componentName);
-        return region ? createRegionItemSource({ region, module: navigationModule, navigation, structure, newId: nextElementId, slots, startingLabel: startingLabels.item, strings: regionStringsOf(strings) }) : otherSource?.(component, selectedItemId);
-    }, [navigationModule, navigation, structure, slots, startingLabels, strings, otherSource, selectedItemId]);
+        return region ? createRegionItemSource({ region, module: navigationModule, navigation, structure, newId: nextElementId, slots, screens: document.screens, startingLabel: startingLabels.item, strings: regionStringsOf(strings) }) : otherSource?.(component, selectedItemId);
+    }, [navigationModule, navigation, structure, slots, document.screens, startingLabels, strings, otherSource, selectedItemId]);
 
     // The outlet an element draws, as the level being edited sees it (StudioIssues#1330).
     const screenOutlets = useScreenOutlets(controller, environment, strings.outlets);
