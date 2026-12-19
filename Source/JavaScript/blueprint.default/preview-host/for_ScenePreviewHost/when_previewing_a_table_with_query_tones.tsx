@@ -3,7 +3,7 @@
 
 import { render, screen, within } from '@testing-library/react';
 import { SceneElementView } from '@cratis/scene.react';
-import { previewRegistry } from '../PreviewTemplate';
+import { previewRegistry, withPreviewTable } from '../PreviewTemplate';
 import { element, registry, withPrime } from './given';
 
 describe('when previewing a table with query tones', () => {
@@ -16,7 +16,7 @@ describe('when previewing a table with query tones', () => {
         { number: 'future', dueState: null, dueStateTone: null },
     ] };
 
-    beforeEach(() => render(withPrime(<SceneElementView element={table} registry={previewRegistry(registry)} queryResults={queryResults} />)));
+    beforeEach(() => render(withPrime(<SceneElementView element={table} registry={previewRegistry(withPreviewTable(registry))} queryResults={queryResults} />)));
 
     it('should tint the overdue row and display the query status in words alongside its icon', () => {
         const row = screen.getByRole('row', { name: /past/ });

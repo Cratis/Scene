@@ -10,6 +10,7 @@ import { defaultBlueprintComponents } from '../defaultBlueprintComponents';
 import { ComponentState, foundationSamples } from '../foundation';
 import { defaultBlueprintName } from '../packageName';
 import { LayoutThemeProvider, defaultBlueprintThemes } from '../themes';
+import { withPreviewTable } from '../preview-host/PreviewTemplate';
 import { composeScreenElement } from './composeScreen';
 import { galleryCatalogFor, previewProfileFor } from './previewProfile';
 import { resolveElementComponentNames } from './resolveElementNames';
@@ -24,7 +25,7 @@ import { applyTemplatePreviewState } from './applyTemplatePreviewState';
  * *bundle* here would be circular - the bundle is assembled from the gallery this file belongs to. Registry
  * keys carry their package name, so merge order cannot cause a collision either way.
  */
-export const galleryPreviewRegistry: ComponentRegistry = { ...coreComponents, ...defaultBlueprintComponents };
+export const galleryPreviewRegistry: ComponentRegistry = withPreviewTable({ ...coreComponents, ...defaultBlueprintComponents });
 
 export interface GalleryScreenPreviewProps {
     /** The name of the gallery screen to boot. */
