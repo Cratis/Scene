@@ -4,6 +4,7 @@
 import { createDescriptorCatalog, resolveComponentName, toComponentCatalog, type DescriptorCatalog, type EffectiveIconCatalog, type PackageCatalog } from '@cratis/scene.engine';
 import type { ComponentDescriptor, UiProfile } from '@cratis/scene.model';
 import { componentRegistryKey, mergeIconAdapters, mergePackageRegistries, type ComponentRegistry, type DesignTimeHost, type IconAdapterRegistry, type ScenePackageBundle } from '@cratis/scene.react';
+import { withPreviewTable } from '@cratis/scene.blueprint.default';
 import { createDesignTimeHost } from './createDesignTimeHost';
 import { effectiveIconCatalogOf } from '../../Icons/effectiveIconCatalogOf';
 import type { ScreenEditorAppearance } from './ScreenEditorAppearance';
@@ -78,7 +79,7 @@ export function createScreenEditorRuntime(bundles: ScenePackageBundle[], profile
     return {
         id: nextRuntimeId++,
         bundles,
-        registry: mergePackageRegistries(bundles),
+        registry: withPreviewTable(mergePackageRegistries(bundles)),
         packages,
         descriptors,
         catalog: createDescriptorCatalog(descriptors),

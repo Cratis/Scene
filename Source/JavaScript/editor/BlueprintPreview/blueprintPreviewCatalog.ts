@@ -7,7 +7,7 @@ import { ComponentRegistry, ScenePackageBundle, corePackage, mergePackageRegistr
 import { cratisComponentsPackage } from '@cratis/scene.components';
 import { primeReactPackage } from '@cratis/scene.primereact';
 import { tailwindPackage } from '@cratis/scene.tailwind';
-import { defaultBlueprint } from '@cratis/scene.blueprint.default';
+import { defaultBlueprint, withPreviewTable } from '@cratis/scene.blueprint.default';
 import { componentsBlueprint } from '@cratis/scene.blueprint.components';
 import { approvalsBlueprint } from '@cratis/scene.blueprint.approvals';
 import { bookingsBlueprint } from '@cratis/scene.blueprint.bookings';
@@ -71,7 +71,7 @@ export const blueprintPreviewCatalog: ScenePackage[] = blueprintPreviewBundles.m
  * which package wins a *bare* name is decided later, by `resolveComponentName` walking the profile's
  * priority order.
  */
-export const blueprintPreviewRegistry: ComponentRegistry = mergePackageRegistries(blueprintPreviewBundles);
+export const blueprintPreviewRegistry: ComponentRegistry = withPreviewTable(mergePackageRegistries(blueprintPreviewBundles));
 
 /**
  * The component-name catalog `resolveComponentName` resolves against, keyed by package name.
