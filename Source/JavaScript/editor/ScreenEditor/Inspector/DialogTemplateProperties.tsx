@@ -11,6 +11,7 @@ import { OutletListEditor } from './OutletListEditor';
 import { defaultDesignModeStrings } from '../DesignMode/DesignModeStrings';
 import { withTemplateOutlets } from '../Outlets/outletDocument';
 import { nextElementId } from '../Host/nextElementId';
+import { withSlotChange } from './slotNames';
 
 export interface DialogTemplatePropertiesProps {
     controller: ScreenEditorController;
@@ -57,11 +58,13 @@ export const DialogTemplateProperties = ({ controller, strings, disabled, templa
             </label>
             <SlotListEditor
                 slots={template.slots}
+                // A dialog template need not have a `content` slot: the canvas draws one section per declared slot, so no slot is protected here,
+                // and removing the last one brings `content` back. `content` is still refused as a rename, so no slot can become the locked one.
                 primarySlot={contentSlot}
                 hint={strings.properties.templates.slotsHint}
                 disabled={disabled}
                 strings={slotText}
-                onChange={slots => replace(current => ({ ...current, slots: slots.length > 0 ? slots : [{ name: contentSlot }] }), slotText.label)}
+                onChange={(slots, change) => replace(current => withSlotChange({ ...current, slots: slots.length > 0 ? slots : [{ name: contentSlot }] }, change), slotText.label)}
             />
             <OutletListEditor
                 outlets={template.outlets ?? []}

@@ -225,6 +225,9 @@ export const defaultScreenEditorStrings: ScreenEditorStrings = {
             moveDown: 'Move down',
             unnamed: 'Unnamed slot',
             newSlotName: 'details',
+            emptyName: 'A slot needs a name.',
+            duplicateName: name => `A slot named ${name} already exists.`,
+            reservedName: name => `${name} is the slot a screen fills.`,
         },
         destination: {
             label: 'Destination',

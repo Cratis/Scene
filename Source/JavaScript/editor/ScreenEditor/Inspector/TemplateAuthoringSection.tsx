@@ -61,7 +61,7 @@ export const TemplateAuthoringSection = ({ controller, environment, strings, dis
                     hint={text.slotsHint}
                     disabled={disabled}
                     strings={strings.properties.slots}
-                    onChange={slots => controller.setScreenTemplateSlots(authoringTemplate, slots, strings.properties.slots.label)}
+                    onChange={(slots, change) => controller.setScreenTemplateSlots(authoringTemplate, slots, strings.properties.slots.label, change)}
                 />
                 <OutletListEditor
                     outlets={template.outlets ?? []}
