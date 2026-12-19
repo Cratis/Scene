@@ -74,4 +74,4 @@ The C# twins are `TemplateMetadataValidation.Validate` and `TemplateCatalog.Desc
 
 ## The built-in templates
 
-Both Cratis blueprints apply one provenance object to every template they ship: `defaultBlueprintTemplateProvenance` and `componentsBlueprintTemplateProvenance`. Their specs describe each blueprint's catalog against the shipped package versions and require every template to come out compatible. The default blueprint's `AppShell` layout and `Dashboard` template carry an attribution notice, because their arrangement follows PrimeTek's Sakai template.
+The default and components blueprints each apply one provenance object to every template they ship: `defaultBlueprintTemplateProvenance` and `componentsBlueprintTemplateProvenance`; each domain blueprint has its own (for example `ticketingTemplateProvenance`). Their specs describe each blueprint's catalog against the shipped package versions and require every template to come out compatible. The default blueprint's `AppShell` layout and `Dashboard` template carry an attribution notice, because their arrangement follows PrimeTek's Sakai template.
