@@ -1,3 +1,5 @@
+First, read the shared rules at `.cratis/ai/rules/general.md` from the repository root.
+
 # Scene — project context
 
 Describing a user interface without describing a platform — the UI model of
