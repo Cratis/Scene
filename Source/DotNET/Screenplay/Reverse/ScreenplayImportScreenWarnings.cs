@@ -156,8 +156,28 @@ public static class ScreenplayImportScreenWarnings
                 .Select(entry => Diagnostic.Warning(
                     ScreenplayImportDiagnosticCodes.ScreenConstructNotCarried,
                     $"module {module.Name}, form {entry.Form.Name}: its {string.Join(", ", entry.Parts)} {(entry.Parts.Count == 1 ? "was" : "were")} not added to the screen document.",
-                    entry.Form.Location))
+                    entry.Form.Location)),
+            .. typedScreens.SelectMany(screen => ForDuplicateAnchors(module.Name, screen, forms.Select(form => form.For).ToHashSet(StringComparer.Ordinal)))
         ];
+    }
+
+    /// <summary>
+    /// A bare `action C` folds into the form for C on import, and the export adds it back only when no other action names C, so
+    /// a fuller `action C` on the same screen leaves the bare anchor behind.
+    /// </summary>
+    static IEnumerable<Diagnostic> ForDuplicateAnchors(string module, ScreenSyntax screen, HashSet<string> formCommands)
+    {
+        var template = screen.Directives.OfType<ScreenTemplateReferenceSyntax>().FirstOrDefault();
+        var directives = template?.Slots.SelectMany(slot => slot.Directives) ?? screen.Directives;
+
+        return directives.OfType<ScreenActionSyntax>()
+            .Where(action => formCommands.Contains(action.Command))
+            .GroupBy(action => action.Command, StringComparer.Ordinal)
+            .Where(group => group.Any(SceneElementImport.IsBareAnchor) && group.Any(action => !SceneElementImport.IsBareAnchor(action)))
+            .Select(group => Diagnostic.Warning(
+                ScreenplayImportDiagnosticCodes.ScreenConstructNotCarried,
+                $"module {module}, screen {screen.Name}: action {group.Key} - its bare anchor beside a fuller action for the same command is not written back, because the form for {group.Key} already stands for it.",
+                group.First(SceneElementImport.IsBareAnchor).Location));
     }
 
     static IEnumerable<ScreenActionSyntax> ActionsIn(IEnumerable<ScreenDirectiveSyntax> directives, bool topLevel)
