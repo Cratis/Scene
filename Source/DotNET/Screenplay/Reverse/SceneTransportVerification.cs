@@ -33,6 +33,7 @@ static class SceneTransportVerification
         // The navigation is not part of what a skeleton module carries - it names the application's modules - and is proven on its own.
         var withoutNavigation = (JsonObject)source.DeepClone();
         withoutNavigation.Remove(SceneNavigation.Member);
+        SceneForms.ForgetResponseKindsCarriedByName(withoutNavigation);
         var document = SceneScreens.ToJson(role, reopened.Screens, reopened.Forms, reopened.Declarations, [], verbatim);
 
         // An outlet of navigation a layout declares reads back as the navigation it opens, which is proven on its own too.
