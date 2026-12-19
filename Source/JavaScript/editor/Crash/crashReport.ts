@@ -117,8 +117,9 @@ const providerKey = new RegExp(String.raw`\b(?:${[
 
 // Home folders with any run of separators (JSON-escaped backslashes, doubled slashes), on a drive or a network share (`\\server\homes$\name`).
 // A name followed by a separator may contain spaces; a name at the end of the path stops at the first character a path name cannot end with.
-// Matching starts only at the beginning of a separator run, so a long run of separators is scanned once.
-const homeFolder = /(?<![\\/])([\\/]+(?:users|homes?)\$?[\\/]+|(?<![\\/])[\\/]+profiles\$[\\/]+)(?:[^\\/:\r\n\u2028\u2029"'<>]+(?=[\\/])|[^\\/:\s"'<>()[\]{},;&?#]+)/gi;
+// Matching starts only at the beginning of a separator run, so a long run of separators is scanned once. An encoded separator (%2F, %5C) ends the
+// name, so the raw pass keeps the rest of the path.
+const homeFolder = /(?<![\\/])([\\/]+(?:users|homes?)\$?[\\/]+|(?<![\\/])[\\/]+profiles\$[\\/]+)(?:(?:(?!%(?:2f|5c))[^\\/:\r\n\u2028\u2029"'<>])+(?=[\\/]|%(?:2f|5c))|(?:(?!%(?:2f|5c))[^\\/:\s"'<>()[\]{},;&?#])+)/gi;
 
 // A per-user hidden share: `\\server\name$` or `//server/name$`.
 const hiddenUserShare = /((?<![\\/])(?:\\{2}|\\{4}|\/\/)[^\\/\s"']+[\\/]+)[^\\/\s"'$]+(?=\$)/g;
@@ -145,8 +146,8 @@ function redactOnce(text: string): string {
 
 const redactions: readonly [RegExp, string][] = [
     [/(?<![\w+.-])([a-z][a-z0-9+.-]*:\/\/)[^:\s/@?#"'<>]*:[^\s/@?#"'<>]*@/gi, '$1[redacted]@'],
-    [/\bBearer[^\S\r\n\u2028\u2029]+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [redacted]'],
-    [/\bBasic[^\S\r\n\u2028\u2029]+[A-Za-z0-9+/]+={0,2}/gi, 'Basic [redacted]'],
+    [/\bBearer[^\S\r\n\u2028\u2029]+[A-Za-z0-9._~+/=%-]+/gi, 'Bearer [redacted]'],
+    [/\bBasic[^\S\r\n\u2028\u2029]+[A-Za-z0-9+/%]+={0,2}/gi, 'Basic [redacted]'],
     [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*/g, '[redacted-jwt]'],
     // Indented header continuations belong to the cookie, but JavaScript stack frames do not.
     [/\b(cookie|set-cookie)[^\S\r\n\u2028\u2029]*[:=][^\r\n\u2028\u2029]*(?:(?:\r\n|[\r\n\u2028\u2029])[ \t]+(?![ \t]|at[ \t])[^\r\n\u2028\u2029]*)*/gi, '$1: [redacted]'],

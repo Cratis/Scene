@@ -79,6 +79,7 @@ describe('when redacting URL-encoded credentials and addresses', () => {
         { form: 'a double encoded key=value field', text: `next=%252Fcallback%253Fclient_secret%253D${token}`, secret: token },
         { form: 'an encoded email address', text: 'redirect=%2Fprofile%3Femail%3Dexample.person%40example.com', secret: 'example.person' },
         { form: 'an encoded run that is not valid UTF-8', text: `token%3D${token}%FF`, secret: token },
+        { form: 'an encoded Bearer value with an encoded plus', text: `Bearer demo%2B${token}`, secret: token },
         { form: 'a value with an encoded ampersand', text: `?token=demo%26${token}&page=2`, secret: token },
         { form: 'user info with an encoded slash', text: `https://example:pa%2F${token}@host/`, secret: token },
         { form: 'an encoded email address followed by bytes that are not valid UTF-8', text: 'a%40b.%E4%B8%AD%E5%9B%BD%FF', secret: 'a@b' },
@@ -89,6 +90,10 @@ describe('when redacting URL-encoded credentials and addresses', () => {
             it('should remove the value', () => redactSecrets(text).should.not.contain(secret));
         });
     });
+});
+
+describe('when a home folder is followed by an encoded separator', () => {
+    it('should keep the rest of the path', () => redactSecrets(`C:/Users/${user}%2Fapp.js`).should.equal('C:/Users/[user]/app.js'));
 });
 
 describe('when a key is followed by a suffix', () => {
