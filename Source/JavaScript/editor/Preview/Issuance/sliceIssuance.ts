@@ -114,7 +114,10 @@ export interface ButtonTarget {
 // The outlets of actions of the screens a slice owns - the only ones the board can open in the editor - each once per screen. A button added to one of them, naming a
 // slice, is a hook that issues that slice.
 export function buttonTargetsOf(scene: PreviewScene): ButtonTarget[] {
-    const source = { layouts: scene.layouts, screenTemplates: scene.screenTemplates, screens: scene.screens, ...(scene.navigation ? { navigation: scene.navigation } : {}) };
+    const source = {
+        layouts: scene.layouts, screenTemplates: scene.screenTemplates, dialogTemplates: scene.dialogTemplates, screens: scene.screens,
+        ...(scene.navigation ? { navigation: scene.navigation } : {}),
+    };
     const targets: ButtonTarget[] = [];
     for (const screen of scene.screens) {
         if (!screen.owner) continue;
@@ -140,7 +143,10 @@ export function sliceIssuanceOf(scene: PreviewScene): Map<string, SliceIssuance>
         fits: [...(slice.fits ?? [])],
         issuedFrom: [],
     }]));
-    const source = { layouts: scene.layouts, screenTemplates: scene.screenTemplates, screens: scene.screens, ...(scene.navigation ? { navigation: scene.navigation } : {}) };
+    const source = {
+        layouts: scene.layouts, screenTemplates: scene.screenTemplates, dialogTemplates: scene.dialogTemplates, screens: scene.screens,
+        ...(scene.navigation ? { navigation: scene.navigation } : {}),
+    };
 
     for (const screen of scene.screens) {
         const { chain, contributors } = outletChainOf(source, screen.name);

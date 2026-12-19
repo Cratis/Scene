@@ -61,7 +61,8 @@ public class when_building_the_chain_of_a_screen : Specification
         source["screenTemplates"].Deserialize<List<ScreenTemplate>>(_read),
         source["screens"].Deserialize<List<Screen>>(_read),
         source["navigation"].Deserialize<NavigationModel>(_read),
-        source["levels"].Deserialize<List<OutletLevel>>(_read));
+        source["levels"].Deserialize<List<OutletLevel>>(_read),
+        source["dialogTemplates"].Deserialize<List<DialogTemplate>>(_read));
 
     static string Camel(string name) => char.ToLowerInvariant(name[0]) + name[1..];
 
