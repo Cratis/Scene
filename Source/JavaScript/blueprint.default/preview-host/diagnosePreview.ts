@@ -109,7 +109,7 @@ export function diagnosePreview(input: PreviewDiagnosisInput): PreviewDiagnosis 
     }
 
     if (input.navigation) {
-        for (const diagnostic of diagnoseNavigationOutlets(index, input.navigation)) {
+        for (const diagnostic of diagnoseNavigationOutlets(index, input.navigation, { screens: input.document.screens })) {
             problems.push(make(PreviewProblemCode.NavigationInvalid, PreviewProblemSeverity.Warning, diagnostic.message, diagnostic.entry));
         }
     }
