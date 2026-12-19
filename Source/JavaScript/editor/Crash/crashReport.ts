@@ -22,6 +22,15 @@ export interface CrashContext {
 /** Where the report is filed. */
 export const crashReportIssuesUrl = 'https://github.com/Cratis/StudioIssues/issues/new';
 
+// Any thrown value as text; some values (an object without a prototype, a throwing toString) cannot be converted.
+function textOf(value: unknown): string {
+    try {
+        return String(value);
+    } catch {
+        return `a thrown ${typeof value}`;
+    }
+}
+
 const horizontalSpace = String.raw`[^\S\r\n\u2028\u2029]*`;
 const keyBoundary = String.raw`(?<![\w.-])`;
 const credentialKey = 'token|secret|password|passwd|pwd|passphrase|api[ _-]?key|private[ _-]?key|connection[ _-]?string|credentials';
@@ -104,31 +113,34 @@ const providerKey = new RegExp(String.raw`\b(?:${[
     String.raw`ATATT3[A-Za-z0-9_=-]{20,}`,
     String.raw`PMAK-[a-f0-9]{24}-[a-f0-9]{34}`,
     String.raw`lin_api_[A-Za-z0-9]{40}`,
-].join('|')})(?![\w-])`, 'g');
+].join('|')})`, 'g');
 
 // Home folders with any run of separators (JSON-escaped backslashes, doubled slashes), on a drive or a network share (`\\server\homes$\name`).
 // A name followed by a separator may contain spaces; a name at the end of the path stops at the first character a path name cannot end with.
-const homeFolder = /([\\/]+(?:users|homes?)\$?[\\/]+|[\\/]+profiles\$[\\/]+)(?:[^\\/:\r\n\u2028\u2029"'<>]+(?=[\\/])|[^\\/:\s"'<>()[\]{},;&?#]+)/gi;
+// Matching starts only at the beginning of a separator run, so a long run of separators is scanned once.
+const homeFolder = /(?<![\\/])([\\/]+(?:users|homes?)\$?[\\/]+|(?<![\\/])[\\/]+profiles\$[\\/]+)(?:[^\\/:\r\n\u2028\u2029"'<>]+(?=[\\/])|[^\\/:\s"'<>()[\]{},;&?#]+)/gi;
 
-// A per-user hidden share: `\\server\name$`.
-const hiddenUserShare = /((?:\\{2}|\\{4})[^\\/\s"']+\\+)[^\\/\s"'$]+(?=\$)/g;
+// A per-user hidden share: `\\server\name$` or `//server/name$`.
+const hiddenUserShare = /((?<![\\/])(?:\\{2}|\\{4}|\/\/)[^\\/\s"']+[\\/]+)[^\\/\s"'$]+(?=\$)/g;
 
 const percentEncoded = /(?:%[0-9A-Fa-f]{2})+/g;
 
-// Decodes percent-encoded runs (twice at most, for double encoding), so encoded credentials, addresses and paths are redacted too. A run that is not
-// valid UTF-8 keeps its non-ASCII bytes encoded.
+const utf8 = new TextDecoder();
+
+// Decodes each percent-encoded run; bytes that are not valid UTF-8 become replacement characters instead of stopping the rest of the run from decoding.
 function percentDecoded(text: string): string {
-    let current = text;
-    for (let round = 0; round < 2 && /%[0-9A-Fa-f]{2}/.test(current); round++) {
-        current = current.replace(percentEncoded, run => {
-            try {
-                return decodeURIComponent(run);
-            } catch {
-                return run.replace(/%([0-7][0-9A-Fa-f])/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
-            }
-        });
-    }
-    return current;
+    return text.replace(percentEncoded, run => {
+        try {
+            return decodeURIComponent(run);
+        } catch {
+            return utf8.decode(Uint8Array.from(run.slice(1).split('%'), hex => parseInt(hex, 16)));
+        }
+    });
+}
+
+function redactOnce(text: string): string {
+    const redacted = redactCredentialFields(text.replace(privateKeyPem, '[redacted-pem]'));
+    return redactions.reduce((current, [pattern, replacement]) => current.replace(pattern, replacement), redacted);
 }
 
 const redactions: readonly [RegExp, string][] = [
@@ -146,15 +158,19 @@ const redactions: readonly [RegExp, string][] = [
 ];
 
 /**
- * Redacts recognized credentials, email addresses and home-directory user names from technical details. Percent-encoded runs are decoded first, so
- * the encoded forms are redacted as well.
+ * Redacts recognized credentials, email addresses and home-directory user names from technical details. The text is redacted as it is, then
+ * percent-decoded and redacted again, twice at most (for double encoding): redacting before decoding keeps a value whose encoded delimiters would
+ * otherwise split it, and redacting after decoding catches the encoded forms.
  *
  * @param text Any text.
  * @returns The text with the secrets replaced.
  */
 export function redactSecrets(text: string): string {
-    const redacted = redactCredentialFields(percentDecoded(text).replace(privateKeyPem, '[redacted-pem]'));
-    return redactions.reduce((current, [pattern, replacement]) => current.replace(pattern, replacement), redacted);
+    let current = redactOnce(text);
+    for (let round = 0; round < 2 && /%[0-9A-Fa-f]{2}/.test(current); round++) {
+        current = redactOnce(percentDecoded(current));
+    }
+    return current;
 }
 
 /**
@@ -203,7 +219,7 @@ const environmentNow = (): CrashEnvironment => ({
  * @returns The text that is copied by "Report this error".
  */
 export function describeCrash(error: unknown, context: CrashContext, componentStack?: string | null, environment: CrashEnvironment = environmentNow()): string {
-    const failure = error instanceof Error ? error : new Error(String(error));
+    const failure = error instanceof Error ? error : new Error(textOf(error));
     const component = context.component ?? componentOfStack(componentStack);
     const lines = [
         `Studio crash report`,
@@ -303,6 +319,10 @@ export function crashReportUrl(error: unknown, context: CrashContext, componentS
  * @returns The console line.
  */
 export function crashLogMessage(error: unknown, surface: string): string {
-    const failure = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-    return `Crash caught by the boundary of ${surface}: ${redactSecrets(failure)}`;
+    try {
+        const failure = error instanceof Error ? `${error.name}: ${error.message}` : textOf(error);
+        return `Crash caught by the boundary of ${surface}: ${redactSecrets(failure)}`;
+    } catch {
+        return `Crash caught by the boundary of ${surface}.`;
+    }
 }

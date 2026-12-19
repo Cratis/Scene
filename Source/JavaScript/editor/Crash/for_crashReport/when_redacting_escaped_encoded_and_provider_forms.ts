@@ -20,6 +20,8 @@ const homeFolders = [
     { form: 'a network-share users folder', text: `\\\\fileserver\\Users\\${user}\\app.js` },
     { form: 'a network-share homes folder', text: `//fileserver/homes/${user}/app.js` },
     { form: 'a hidden per-user share', text: `\\\\fileserver\\${user}$\\app.js` },
+    { form: 'a hidden per-user share with forward slashes', text: `//fileserver/${user}$/app.js` },
+    { form: 'a URL-encoded name with a space at the end of the path', text: `C:/Users/${user}%20Smith` },
     { form: 'a quoted path that ends with the user name', text: `{"home":"/home/${user}","ok":true}` },
 ];
 
@@ -77,6 +79,9 @@ describe('when redacting URL-encoded credentials and addresses', () => {
         { form: 'a double encoded key=value field', text: `next=%252Fcallback%253Fclient_secret%253D${token}`, secret: token },
         { form: 'an encoded email address', text: 'redirect=%2Fprofile%3Femail%3Dexample.person%40example.com', secret: 'example.person' },
         { form: 'an encoded run that is not valid UTF-8', text: `token%3D${token}%FF`, secret: token },
+        { form: 'a value with an encoded ampersand', text: `?token=demo%26${token}&page=2`, secret: token },
+        { form: 'user info with an encoded slash', text: `https://example:pa%2F${token}@host/`, secret: token },
+        { form: 'an encoded email address followed by bytes that are not valid UTF-8', text: 'a%40b.%E4%B8%AD%E5%9B%BD%FF', secret: 'a@b' },
     ];
 
     forms.forEach(({ form, text, secret }) => {
@@ -84,6 +89,25 @@ describe('when redacting URL-encoded credentials and addresses', () => {
             it('should remove the value', () => redactSecrets(text).should.not.contain(secret));
         });
     });
+});
+
+describe('when a key is followed by a suffix', () => {
+    const key = sample('gh' + 'p_', alphanumeric, 36);
+
+    it('should still replace the key', () => redactSecrets(`${key}-prod`).should.equal('[redacted-key]-prod'));
+});
+
+describe('when redacting a long run of separators', () => {
+    const started = performance.now();
+    redactSecrets('/'.repeat(32768) + 'x');
+
+    it('should finish quickly', () => (performance.now() - started).should.be.below(500));
+});
+
+describe('when describing a thrown value that cannot be converted to text', () => {
+    const message = crashLogMessage(Object.create(null), 'The preview');
+
+    it('should still name the surface', () => message.should.contain('The preview'));
 });
 
 describe('when describing a crash for the console', () => {
