@@ -3,7 +3,7 @@
 
 import { cleanup, render } from '@testing-library/react';
 import { afterEach } from 'vitest';
-import { DestinationKind, NavigationRegionKind } from '@cratis/scene.model';
+import { DestinationKind, NavigationRegionKind, OutletItemKind, OutletKind, type NavigationModel } from '@cratis/scene.model';
 import { ApplicationStructureIndex, effectiveNavigation } from '@cratis/scene.engine';
 import { createMemorySceneHistory } from '../navigation/createMemorySceneHistory';
 import { SceneNavigationHost } from '../navigation/SceneNavigationHost';
@@ -42,6 +42,32 @@ describe('when deriving the destination of a navigation item', () => {
         const destinations = navigationDestinations(index, navigation);
         destinations.map(destination => destination.screen).sort().should.deep.equal(
             ['dashboard.overview', 'sales.customers', 'sales.orders', 'sales.orders.returns', 'support.kb', 'support.tickets']);
+    });
+
+    it('should keep the same destinations when the sidebar outlet is renamed', () => {
+        const renamed = {
+            ...navigation,
+            application: { ...navigation.application, outlets: navigation.application.outlets?.map(outlet =>
+                outlet.name === NavigationRegionKind.Sidebar ? { ...outlet, name: 'workspace' } : outlet) },
+            modules: navigation.modules.map(module => ({ ...module, refinements: module.refinements?.map(refinement =>
+                refinement.outlet === NavigationRegionKind.Sidebar ? { ...refinement, outlet: 'workspace' } : refinement) })),
+        };
+
+        navigationDestinations(index, renamed).map(destination => destination.screen).sort().should.deep.equal(
+            ['dashboard.overview', 'sales.customers', 'sales.orders', 'sales.orders.returns', 'support.kb', 'support.tickets']);
+    });
+
+    it('should keep the target slot of an item from a custom outlet', () => {
+        const withWorkspace: NavigationModel = {
+            ...navigation,
+            application: { ...navigation.application, outlets: [...(navigation.application.outlets ?? []), {
+                name: 'workspace', kind: OutletKind.Navigation, defaults: [
+                    { kind: OutletItemKind.Navigation, id: 'kb', title: 'Knowledge base', target: { module: 'support', feature: 'kb' }, slot: 'panel' },
+                ],
+            }] },
+        };
+
+        navigationDestinations(index, withWorkspace).some(destination => destination.screen === 'support.kb' && destination.slot === 'panel').should.equal(true);
     });
 
     it('should not change what is active outside the slot an item renders into', () =>

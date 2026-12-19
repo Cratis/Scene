@@ -3,8 +3,7 @@
 
 import { PackageKind, type SceneDocument, type SceneElement } from '@cratis/scene.model';
 import type { EffectiveShell, TemplateLibrary, TemplateSource } from '@cratis/scene.engine';
-import { LayoutName, composeHostedScreen, defaultApplicationChrome, effectiveShellOf, externalComponent, type ApplicationDocument, type CompositionOptions } from '@cratis/scene.blueprint.default';
-import { ComponentName } from '@cratis/scene.blueprint.default';
+import { LayoutName, composeHostedScreen, effectiveShellOf, externalComponent, type ApplicationDocument, type CompositionOptions } from '@cratis/scene.blueprint.default';
 import type { ScreenEditorRuntime } from '../Runtime/screenEditorRuntime';
 import { screenName } from '../Document/studioScreen';
 
@@ -50,7 +49,6 @@ function applicationOf(runtime: ScreenEditorRuntime, document: SceneDocument, co
         profile: runtime.compositionProfile,
         catalog: runtime.packages,
         templateLibrary: shellLibraryOf(runtime, document),
-        chrome: (_, shell) => shell === ComponentName.FullPageShell ? {} : defaultApplicationChrome(),
     };
 
     return { application, options };

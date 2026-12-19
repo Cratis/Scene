@@ -16,7 +16,7 @@ import { resolveElementComponentNames } from '../gallery/resolveElementNames';
 import { galleryScreenTemplates } from '../gallery/screens';
 import { LayoutName, SlotName, defaultLayouts, shellComponentForLayout } from '../layouts';
 import { ApplicationDocument, completeDocument } from './ApplicationDocument';
-import { defaultApplicationChrome, isOwnApplicationLayout, shellChromePlacement, type ShellChromePlacement } from './defaultApplicationChrome';
+import { defaultApplicationChrome, shellChromePlacement, type ShellChromePlacement } from './defaultApplicationChrome';
 import { previewTemplateComponent } from './PreviewTemplate';
 import { blueprintPackageCatalog, previewProfile } from './previewProfile';
 
@@ -31,6 +31,8 @@ export interface CompositionOptions {
     /**
      * The chrome the shell is given in its slots - topbar, sidebar, menu, breadcrumb, footer. Absent, the shell shows the
      * application's navigation regions (`defaultApplicationChrome`). A full-page shell gets none of it unless the host says so.
+     * The placement names the shell's slots and the navigation outlets that own a slot. When `placement.ownLayout` is
+     * true, a host following the placement draws each outlet's region in `outlet.slot`.
      */
     chrome?(screen: Screen, shell: string, placement?: ShellChromePlacement): Record<string, SceneElement[]>;
 
@@ -315,7 +317,7 @@ function chromeForShell(screen: Screen, effective: EffectiveShell, shell: string
     const placement = shellChromePlacement(effective, options.navigationOutlets);
     if (options.chrome) return options.chrome(screen, shell, placement);
     if (shell === ComponentName.FullPageShell) return {};
-    return defaultApplicationChrome(options.logo, options.identity, isOwnApplicationLayout(effective) ? placement : undefined);
+    return defaultApplicationChrome(options.logo, options.identity, placement.ownLayout ? placement : undefined);
 }
 
 /**

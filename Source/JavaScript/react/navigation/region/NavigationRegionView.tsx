@@ -18,7 +18,7 @@ import { navigationItemActive } from './navigationItemActive';
 import { defaultScreenFor, navigationItemDestination } from './navigationItemDestination';
 
 export interface NavigationRegionViewProps {
-    /** Which region to show. */
+    /** The name of the outlet of navigation to show: `topbar`, `sidebar`, or any outlet of navigation the application or its layout declares. */
     region: string;
 
     /**
