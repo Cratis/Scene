@@ -1,12 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Layout, NavigationModel, Screen, ScreenTemplate } from '@cratis/scene.model';
+import { DialogTemplate, Layout, NavigationModel, Screen, ScreenTemplate } from '@cratis/scene.model';
 import { OutletLevel } from './OutletLevel';
 
 /**
  * What the chain of outlet levels of a screen is built from. A Scene document is one (it has `layouts`,
- * `screenTemplates` and `screens`); a host adds the navigation model and the levels of its modules and features.
+ * `screenTemplates`, `dialogTemplates` and `screens`); a host adds the navigation model and the levels of its modules and features.
  */
 export interface OutletChainSource {
     /** The layouts; the screen's layout is a level. */
@@ -26,4 +26,7 @@ export interface OutletChainSource {
      * whose name is in the screen's `path` joins the chain there; any other contributes.
      */
     levels?: OutletLevel[];
+
+    /** The dialog templates; one supplies the template level when no screen template has the screen's template name. */
+    dialogTemplates?: DialogTemplate[];
 }

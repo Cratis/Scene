@@ -6,14 +6,16 @@ import { OutletChain } from './OutletChain';
 import { OutletChainSource } from './OutletChainSource';
 import { OutletLevel } from './OutletLevel';
 import { OutletLevelKind } from './OutletLevelKind';
+import { dialogTemplateOutlets } from './dialogTemplateOutlets';
 
 /**
  * Builds the chain of outlet levels a screen's outlets resolve through, so no host assembles it itself. The chain is, from
- * the top down: the application level of the navigation model, the screen's layout, its screen template, a level for each
+ * the top down: the application level of the navigation model, the screen's layout, its template, a level for each
  * module and feature of the screen's `path` (the first a module, the rest features; a module's navigation refinements and
  * contributions and the host's level of that name join it), and the screen with its outlet contributions. Every other
  * screen's outlet contributions, every other module's navigation contributions and every host level not on the path
- * contribute. Pass the result to `effectiveOutlet(chain, outlet, contributors)`.
+ * contribute. The template level uses a screen template if its name matches, otherwise a dialog template of that name
+ * with its dialog outlets. Pass the result to `effectiveOutlet(chain, outlet, contributors)`.
  * The C# engine's `OutletChains.Of` builds the same chain; both are asserted against `outlet-resolution-fixtures.json`.
  * @param source The document, navigation model and host levels to build from.
  * @param screen The name of the screen.
@@ -29,8 +31,8 @@ export function outletChainOf(source: OutletChainSource, screen: string): Outlet
     const layout = (source.layouts ?? []).find(candidate => candidate.name === target.layout);
     if (layout !== undefined) chain.push(withOutlets({ kind: OutletLevelKind.Layout, name: layout.name }, layout.outlets));
 
-    const template = target.screenTemplate === undefined ? undefined : (source.screenTemplates ?? []).find(candidate => candidate.name === target.screenTemplate);
-    if (template !== undefined) chain.push(withOutlets({ kind: OutletLevelKind.Template, name: template.name }, template.outlets));
+    const template = templateLevelOf(source, target.screenTemplate);
+    if (template !== undefined) chain.push(template);
 
     const path = target.path ?? [];
     path.forEach((name, index) => {
@@ -56,6 +58,15 @@ export function outletChainOf(source: OutletChainSource, screen: string): Outlet
     ];
 
     return { chain, contributors };
+}
+
+function templateLevelOf(source: OutletChainSource, name: string | undefined): OutletLevel | undefined {
+    if (name === undefined) return undefined;
+    const template = source.screenTemplates?.find(candidate => candidate.name === name);
+    if (template !== undefined) return withOutlets({ kind: OutletLevelKind.Template, name }, template.outlets);
+
+    const dialog = source.dialogTemplates?.find(candidate => candidate.name === name);
+    return dialog === undefined ? undefined : { kind: OutletLevelKind.Template, name, outlets: dialogTemplateOutlets(dialog) };
 }
 
 function withOutlets(level: OutletLevel, outlets: OutletLevel['outlets']): OutletLevel {

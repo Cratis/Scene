@@ -773,6 +773,113 @@
       ]
     },
     {
+      "name": "a screen whose template is a dialog inherits its standard actions and declared outlet defaults",
+      "source": {
+        "layouts": [{ "name": "AppShell", "slots": [{ "name": "content" }] }],
+        "dialogTemplates": [{
+          "name": "EditDrawer",
+          "slots": [{ "name": "body" }],
+          "outlets": [{ "name": "tabs", "kind": "tabs", "slot": "body", "defaults": [{ "kind": "tab", "id": "details", "title": "Details", "shows": "Catalog.Products.Details" }] }]
+        }],
+        "screens": [{ "name": "EditProduct", "layout": "AppShell", "screenTemplate": "EditDrawer", "slotContent": {}, "forms": [], "contributions": [], "path": ["Catalog"] }]
+      },
+      "screen": "EditProduct",
+      "expected": {
+        "chain": [
+          "layout|AppShell|outlets:-|refinements:-|contributions:-",
+          "template|EditDrawer|outlets:actions,tabs|refinements:-|contributions:-",
+          "module|Catalog|outlets:-|refinements:-|contributions:-",
+          "screen|EditProduct|outlets:-|refinements:-|contributions:-"
+        ],
+        "contributors": []
+      },
+      "resolve": [
+        {
+          "outlet": "actions",
+          "expected": {
+            "kind": "actions",
+            "declaredBy": "EditDrawer",
+            "mode": "inherits",
+            "summary": "EditDrawer",
+            "items": ["cancel|button|EditDrawer|template|default|locked", "submit|button|EditDrawer|template|default|locked"],
+            "removed": [],
+            "diagnostics": []
+          }
+        },
+        {
+          "outlet": "tabs",
+          "expected": {
+            "kind": "tabs",
+            "declaredBy": "EditDrawer",
+            "mode": "inherits",
+            "summary": "EditDrawer",
+            "items": ["details|tab|EditDrawer|template|default|locked"],
+            "removed": [],
+            "diagnostics": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "a screen template wins over a dialog template with the same name",
+      "source": {
+        "screenTemplates": [{ "name": "Editor", "slots": [], "outlets": [{ "name": "toolbar", "kind": "actions", "defaults": [{ "kind": "button", "id": "refresh", "title": "Refresh" }] }] }],
+        "dialogTemplates": [{ "name": "Editor", "slots": [] }],
+        "screens": [{ "name": "EditProduct", "layout": "AppShell", "screenTemplate": "Editor", "slotContent": {}, "forms": [], "contributions": [] }]
+      },
+      "screen": "EditProduct",
+      "expected": {
+        "chain": [
+          "template|Editor|outlets:toolbar|refinements:-|contributions:-",
+          "screen|EditProduct|outlets:-|refinements:-|contributions:-"
+        ],
+        "contributors": []
+      },
+      "resolve": [
+        {
+          "outlet": "toolbar",
+          "expected": {
+            "kind": "actions",
+            "declaredBy": "Editor",
+            "mode": "inherits",
+            "summary": "Editor",
+            "items": ["refresh|button|Editor|template|default|locked"],
+            "removed": [],
+            "diagnostics": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "a screen inherits its dialog template's custom actions instead of the standard ones",
+      "source": {
+        "dialogTemplates": [{ "name": "WizardDialog", "slots": [], "outlets": [{ "name": "actions", "kind": "actions", "defaults": [{ "kind": "button", "id": "next", "title": "Next", "builtIn": "submit" }] }] }],
+        "screens": [{ "name": "EditProduct", "layout": "AppShell", "screenTemplate": "WizardDialog", "slotContent": {}, "forms": [], "contributions": [] }]
+      },
+      "screen": "EditProduct",
+      "expected": {
+        "chain": [
+          "template|WizardDialog|outlets:actions|refinements:-|contributions:-",
+          "screen|EditProduct|outlets:-|refinements:-|contributions:-"
+        ],
+        "contributors": []
+      },
+      "resolve": [
+        {
+          "outlet": "actions",
+          "expected": {
+            "kind": "actions",
+            "declaredBy": "WizardDialog",
+            "mode": "inherits",
+            "summary": "WizardDialog",
+            "items": ["next|button|WizardDialog|template|default|locked"],
+            "removed": [],
+            "diagnostics": []
+          }
+        }
+      ]
+    },
+    {
       "name": "a screen the document does not have has no chain",
       "source": { "screens": [] },
       "screen": "Missing",
