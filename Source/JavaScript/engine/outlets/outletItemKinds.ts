@@ -30,8 +30,29 @@ const itemNames: Record<OutletItemKind, string> = {
     [OutletItemKind.Navigation]: 'navigation item',
 };
 
+// .NET mirrors these required fields; the shared edit corpus enforces parity.
+const requiredFields: Record<OutletItemKind, readonly string[]> = {
+    [OutletItemKind.Button]: ['title'],
+    [OutletItemKind.MenuEntry]: ['title'],
+    [OutletItemKind.Separator]: [],
+    [OutletItemKind.Group]: ['title'],
+    [OutletItemKind.Filter]: ['title'],
+    [OutletItemKind.Tab]: ['title', 'shows'],
+    [OutletItemKind.Stat]: ['title'],
+    [OutletItemKind.Navigation]: ['title'],
+};
+
 /** The item kinds a group of actions holds. */
 export const groupItemKinds: OutletItemKind[] = [OutletItemKind.Button, OutletItemKind.MenuEntry, OutletItemKind.Separator];
+
+/**
+ * The text fields an item kind requires in addition to its id.
+ * @param kind The item kind.
+ * @returns The required fields, in validation order.
+ */
+export function requiredOutletItemFields(kind: OutletItemKind): readonly string[] {
+    return requiredFields[kind];
+}
 
 /**
  * The item kinds an outlet of the given kind takes.

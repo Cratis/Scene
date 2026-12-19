@@ -87,7 +87,13 @@ const homeItem = { id: 'home', values: { label: 'Home', destination: { screen: '
 documents.dialogs = {
     layouts: [{ ...frameOfShell(), outlets: [{ name: 'toolbar', kind: 'actions', defaults: [{ kind: 'button', id: 'save', title: 'Save' }] }] }],
     screenTemplates: [
-        { name: 'Module', fitsSlot: 'content', slots: [{ name: 'body' }], outlets: [{ name: 'toolbar', kind: 'actions', defaults: [] }] },
+        {
+            name: 'Module', fitsSlot: 'content', slots: [{ name: 'body' }],
+            outlets: [
+                { name: 'toolbar', kind: 'actions', defaults: [] },
+                { name: 'sections', kind: 'tabs', slot: 'body', defaults: [] },
+            ],
+        },
     ],
     dialogTemplates: [
         {
@@ -480,6 +486,20 @@ add('refuses to nest a group within an outlet action group', 'dialogs', dialogSc
     { kind: 'group', id: 'more', title: 'More', items: [{ kind: 'group', id: 'extra', title: 'Extra', items: [] }] },
 ]));
 add('refuses duplicate ids in an outlet', 'dialogs', dialogScope, defaults('Confirm', 'actions', [button('ok', 'OK'), button('ok', 'Accept')]));
+add('refuses a button without a title', 'dialogs', dialogScope, defaults('Confirm', 'actions', [{ kind: 'button', id: 'ok' }]));
+add('sets a button with an empty title', 'dialogs', dialogScope, defaults('Confirm', 'actions', [button('ok', '')]));
+add('refuses a button whose title is a number', 'dialogs', dialogScope, defaults('Confirm', 'actions', [button('ok', 5)]));
+add('refuses a menu entry without a title in a group', 'dialogs', moduleScope, defaults('Module', 'toolbar', [
+    { kind: 'group', id: 'more', title: 'More', items: [{ kind: 'menuEntry', id: 'archive' }] },
+]));
+add('refuses a group without a title', 'dialogs', moduleScope, defaults('Module', 'toolbar', [{ kind: 'group', id: 'more', items: [] }]));
+add('refuses a tab without the screen it shows', 'dialogs', moduleScope, defaults('Module', 'sections', [{ kind: 'tab', id: 'pricing', title: 'Pricing' }]));
+add('sets a tab with a title and the screen it shows', 'dialogs', moduleScope, defaults('Module', 'sections', [{ kind: 'tab', id: 'pricing', title: 'Pricing', shows: 'Pricing' }]));
+add('refuses an outlet item without an id', 'dialogs', dialogScope, defaults('Confirm', 'actions', [{ kind: 'button', title: 'OK' }]));
+add('refuses an outlet item with an empty id', 'dialogs', dialogScope, defaults('Confirm', 'actions', [button('', 'OK')]));
+add('refuses an outlet item with a numeric id', 'dialogs', dialogScope, defaults('Confirm', 'actions', [button(1, 'OK')]));
+add('refuses numeric ids before checking for duplicates', 'dialogs', dialogScope, defaults('Confirm', 'actions', [button(1, 'OK'), button(1, 'Accept')]));
+add('refuses a numeric id beside a text id', 'dialogs', dialogScope, defaults('Confirm', 'actions', [button('1', 'OK'), button(1, 'Accept')]));
 add('sets a value exposed by the dialog template the screen is drawn from', 'dialogs', deleteScope, { kind: 'setInstanceValue', component: 'question', path: 'text', value: 'Delete it?' });
 add('inserts a node in an empty slot offered by the dialog template', 'dialogs', deleteScope, insert(
     slotNodeId(screenNodeId('Delete'), 'actions'), { element: component('note', 'test:text', { text: 'Cannot be undone' }) }));

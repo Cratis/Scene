@@ -84,6 +84,8 @@ export interface OutletStrings {
         removeOutlet: string;
         removeDefault: string;
         newOutletName: string;
+        emptyName?: string;
+        duplicateName?: (name: string) => string;
         routed: string;
         primary: string;
         optional: string;
@@ -159,6 +161,8 @@ export const defaultOutletStrings: OutletStrings = {
         removeOutlet: 'Remove outlet',
         removeDefault: 'Remove',
         newOutletName: 'outlet',
+        emptyName: 'An outlet needs a name.',
+        duplicateName: name => `An outlet named ${name} already exists.`,
         routed: 'routed',
         primary: 'primary',
         optional: 'optional',

@@ -17,6 +17,7 @@ import type { DropRegion } from '../DropRegions/DropRegion';
 import type { LayoutItem } from '../Layouts/LayoutItem';
 import type { OutletEditingLevel } from '../Outlets/outletDocument';
 import type { ScreenEditorButtonToAdd } from './ScreenEditorHost';
+import type { SlotChange } from '../Inspector/slotNames';
 
 // The state and operations the editing surface, the inspector and the window controls share.
 // How big the surface drew an element, in the surface's pixels; nothing for one it has not drawn.
@@ -108,7 +109,7 @@ export interface ScreenEditorController {
     canRemove: (elementId: string) => boolean;
     setProperty: (property: NodeInspection['properties'][number], value: unknown) => void;
     setScreenForms: (forms: Form[], label: string) => void;
-    setScreenTemplateSlots: (templateName: string, slots: Slot[], label: string) => void;
+    setScreenTemplateSlots: (templateName: string, slots: Slot[], label: string, change?: SlotChange) => void;
     setScreenTemplateMetadata: (templateName: string, metadata: TemplateMetadata | undefined, label: string) => void;
     setDialogTemplates: (templates: DialogTemplate[], label: string) => void;
     setCollectionItemDestination: (componentId: string, path: string, itemId: string, destination: DestinationReference | undefined, label: string) => void;

@@ -8,6 +8,7 @@ import { screenName } from '../Document/studioScreen';
 import { changeDocumentInSession, type ScreenEditSession } from '../Session/EditSession';
 import { updateElementInDocument } from '../Document/updateElementInDocument';
 import type { ScreenEditorEnvironment } from './ScreenEditorHost';
+import { withSlotChange, type SlotChange } from '../Inspector/slotNames';
 
 export const useDocumentSetters = (commit: (change: (current: ScreenEditSession) => ScreenEditSession) => unknown, environment: ScreenEditorEnvironment) => {
     const setScreenForms = useCallback((forms: Form[], label: string) => {
@@ -22,9 +23,9 @@ export const useDocumentSetters = (commit: (change: (current: ScreenEditSession)
         return { applied: true };
     }, [commit]);
 
-    const setScreenTemplateSlots = useCallback((templateName: string, slots: Slot[], label: string) => {
+    const setScreenTemplateSlots = useCallback((templateName: string, slots: Slot[], label: string, change?: SlotChange) => {
         commit(current => {
-            const screenTemplates = current.document.screenTemplates.map(template => template.name === templateName ? { ...template, slots } : template);
+            const screenTemplates = current.document.screenTemplates.map(template => template.name === templateName ? withSlotChange({ ...template, slots }, change) : template);
             return changeDocumentInSession(current, { ...current.document, screenTemplates }, label);
         });
     }, [commit]);

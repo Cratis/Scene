@@ -6,7 +6,7 @@ using Cratis.Scene.Model.Outlets;
 namespace Cratis.Scene.Engine.Outlets;
 
 /// <summary>
-/// Which item kinds each outlet kind takes, and how messages name them.
+/// Which item kinds each outlet kind takes, what each item kind requires, and how messages name them.
 /// </summary>
 public static class OutletItemKinds
 {
@@ -44,6 +44,28 @@ public static class OutletItemKinds
         [OutletItemKind.Stat] = "stat",
         [OutletItemKind.Navigation] = "navigation item",
     };
+
+    /// <summary>
+    /// The fields each item kind requires. The TypeScript engine mirrors them and the shared edit corpus enforces parity.
+    /// </summary>
+    static readonly Dictionary<OutletItemKind, IReadOnlyList<string>> _requiredFields = new()
+    {
+        [OutletItemKind.Button] = ["title"],
+        [OutletItemKind.MenuEntry] = ["title"],
+        [OutletItemKind.Separator] = [],
+        [OutletItemKind.Group] = ["title"],
+        [OutletItemKind.Filter] = ["title"],
+        [OutletItemKind.Tab] = ["title", "shows"],
+        [OutletItemKind.Stat] = ["title"],
+        [OutletItemKind.Navigation] = ["title"],
+    };
+
+    /// <summary>
+    /// The text fields an item kind requires in addition to its id.
+    /// </summary>
+    /// <param name="kind">The item kind.</param>
+    /// <returns>The required fields, in validation order.</returns>
+    public static IReadOnlyList<string> RequiredFields(OutletItemKind kind) => _requiredFields[kind];
 
     /// <summary>
     /// The item kinds an outlet of the given kind takes.
