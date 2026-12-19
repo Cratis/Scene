@@ -28,6 +28,7 @@ in the [binding registry](binding-registry.md); an unresolved one renders a plac
 | `dataTable` | `DataTableForQuery` | **`query`** (binding), `emptyMessage`, `dataKey`, `globalFilterFields`, `clientFiltering`, `className` | `content` |
 | `table` | `DataTableForQuery` | Same as `dataTable` | `content` |
 | `observableDataTable` | `DataTableForObservableQuery` | Same as `dataTable` | `content` |
+| `singleResult` | Private single-result runtime | **`query`** (binding), `enabled`, `queryArguments`, `resultField` | — |
 
 Columns come from the `content` slot. `table` is the same component as `dataTable` under the bare name — see
 [naming and shadowing](naming-and-shadowing.md). `observableDataTable` is a separate name because the
@@ -167,6 +168,34 @@ dropped.
 
 `filterPanel` renders its own toggle button as well as the panel, because `FilterPanel` is a portal anchored
 to a button and cannot be placed on its own. `label` names that button and defaults to `Filters`.
+
+## Display
+
+| Name | Wraps | Properties | Slots |
+|---|---|---|---|
+| `tag` | `Tag` | `value`, `severity` (`secondary`, `success`, `info`, `warn`, `danger`, `contrast`; `warning` and `error` are accepted spellings), `rounded`, `icon` | — |
+| `avatar` | `Avatar` | `label`, `image`, `icon`, `size` (`normal`, `large`, `xlarge`), `shape` (`square`, `circle`) | — |
+| `message` | `Message` | `text`, `severity` (`info`, `success`, `warn`, `error`, `secondary`, `contrast`; `warning` and `danger` are accepted spellings) | — |
+| `progressBar` | `ProgressBar` | `value`, `label`, `showValue` | — |
+
+`avatar` is `square` unless a screen says `circle`. The label or icon shows while an `image` loads or if it
+fails. `progressBar` is indeterminate when there is no `value`, and `label` is its accessible name, defaulting
+to `Progress`. An unknown `message` severity renders as `info`.
+
+## Inputs
+
+Standalone controls that need no command context, unlike the [field types](#field-types).
+
+| Name | Wraps | Properties | Slots |
+|---|---|---|---|
+| `inputText` | `TextInput` | `value`, `placeholder`, `ariaLabel`, `disabled`, `readOnly`, `invalid` | — |
+| `inputTextarea` | `TextArea` | `value`, `placeholder`, `rows` (default 4), `cols`, `ariaLabel`, `disabled` | — |
+| `checkbox` | `Checkbox` | `label`, `checked`, `ariaLabel`, `disabled` | — |
+| `inputNumber` | `NumberInput` | `value`, `placeholder`, `min`, `max`, `step`, `locale`, `minFractionDigits`, `maxFractionDigits`, `showButtons`, `ariaLabel`, `disabled` | — |
+| `calendar` | `DatePickerInput` | `value` (ISO date), `placeholder`, `dateFormat`, `showIcon`, `showTime`, `ariaLabel`, `disabled` | — |
+
+These names are also declared by the PrimeReact package, so with this package ranked later they resolve here.
+See [naming and shadowing](naming-and-shadowing.md).
 
 ## Toolbar
 

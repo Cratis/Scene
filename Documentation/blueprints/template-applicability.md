@@ -45,7 +45,7 @@ Every template carries a category. `describeTemplateCatalog` (C# `TemplateCatalo
 - an **error** in `problems` when the template ships in a `Blueprint` package: `Template 'X' declares no category` (diagnostic code `templateCategoryMissing`, `templateCategoryMissingCode`), which makes the entry incompatible;
 - a **warning** in `warnings` when the template is an own template (any other package kind). Studio prompts for the category when it creates one.
 
-An unknown category string is accepted and preserved. Both shipped blueprints categorise every template - `Foundation / <type>` for the structural templates in `blueprint.default` and `Business / <domain>` in `blueprint.components` - and their specs fail on a missing category.
+An unknown category string is accepted and preserved. Every shipped blueprint categorises its templates - `Foundation / <type>` for the structural templates in `blueprint.default`, `Business / <domain>` in `blueprint.components` and in the domain blueprints (for example `Business / Vendors`) - and the specs of the default and components blueprints fail on a missing category.
 
 ## Slice kinds
 

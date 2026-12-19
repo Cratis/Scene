@@ -16,15 +16,17 @@ query or command class.
 
 ## What is in the box
 
-Abstract names across seven families:
+Abstract names across nine families:
 
 | Family | Names | What they wrap |
 |---|---|---|
 | Pages | `page`, `dataPage`, `formElement` | `Page`, `DataPage`, `FormElement` |
-| Data | `dataTable`, `table`, `observableDataTable` | `DataTableForQuery`, `DataTableForObservableQuery` |
+| Data | `dataTable`, `table`, `observableDataTable`, `singleResult` | `DataTableForQuery`, `DataTableForObservableQuery`, a read-only single-model view |
 | Forms | `commandForm`, `queryInputForm` and twelve field types | `AutoCommandForm`, command fields, and an opt-in string-input query form |
 | Dialogs | `dialog`, `confirmationDialog`, `busyIndicatorDialog`, `commandDialog`, `stepperCommandDialog` | `Dialogs` and `CommandDialog` |
 | Common | `icon`, `tooltip`, `dropdown`, `errorBoundary` | `IconDisplay`, `Tooltip`, `Dropdown`, `ErrorBoundary` |
+| Display | `tag`, `avatar`, `message`, `progressBar` | `Tag`, `Avatar`, `Message`, `ProgressBar` |
+| Inputs | `inputText`, `inputTextarea`, `checkbox`, `inputNumber`, `calendar` | `TextInput`, `TextArea`, `Checkbox`, `NumberInput`, `DatePickerInput` |
 | Editors | `objectContentEditor`, `objectNavigationalBar`, `schemaEditor`, `timeMachine`, `filterPanel` | The editing and inspection surfaces |
 | Toolbar | `toolbar`, `toolbarButton`, `toolbarGroup`, `toolbarSeparator` | The `Toolbar` family |
 
