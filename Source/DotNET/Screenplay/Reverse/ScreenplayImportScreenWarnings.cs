@@ -156,8 +156,28 @@ public static class ScreenplayImportScreenWarnings
                 .Select(entry => Diagnostic.Warning(
                     ScreenplayImportDiagnosticCodes.ScreenConstructNotCarried,
                     $"module {module.Name}, form {entry.Form.Name}: its {string.Join(", ", entry.Parts)} {(entry.Parts.Count == 1 ? "was" : "were")} not added to the screen document.",
-                    entry.Form.Location))
+                    entry.Form.Location)),
+            .. typedScreens.SelectMany(screen => ForDuplicateAnchors(module.Name, screen, forms.Select(form => form.For).ToHashSet(StringComparer.Ordinal)))
         ];
+    }
+
+    /// <summary>
+    /// A bare `action C` folds into the form for C on import, and the export adds it back only when no other action names C, so
+    /// a fuller `action C` on the same screen leaves the bare anchor behind.
+    /// </summary>
+    static IEnumerable<Diagnostic> ForDuplicateAnchors(string module, ScreenSyntax screen, HashSet<string> formCommands)
+    {
+        var template = screen.Directives.OfType<ScreenTemplateReferenceSyntax>().FirstOrDefault();
+        var directives = template?.Slots.SelectMany(slot => slot.Directives) ?? screen.Directives;
+
+        return directives.OfType<ScreenActionSyntax>()
+            .Where(action => formCommands.Contains(action.Command))
+            .GroupBy(action => action.Command, StringComparer.Ordinal)
+            .Where(group => group.Any(SceneElementImport.IsBareAnchor) && group.Any(action => !SceneElementImport.IsBareAnchor(action)))
+            .Select(group => Diagnostic.Warning(
+                ScreenplayImportDiagnosticCodes.ScreenConstructNotCarried,
+                $"module {module}, screen {screen.Name}: action {group.Key} - its bare anchor beside a fuller action for the same command is not written back, because the form for {group.Key} already stands for it.",
+                group.First(SceneElementImport.IsBareAnchor).Location));
     }
 
     static IEnumerable<ScreenActionSyntax> ActionsIn(IEnumerable<ScreenDirectiveSyntax> directives, bool topLevel)
@@ -199,22 +219,27 @@ public static class ScreenplayImportScreenWarnings
         }
     }
 
+    /// <summary>
+    /// What a module without typed screens declares and no screen document exists to carry. A module with typed screens reports
+    /// nothing here on purpose: its screen and dialog template details, unreached forms, contributions and behaviors, and the
+    /// uncarried directives and contributions of its screens, travel in the native member of the screen documents (see
+    /// SceneNative and SceneDeclarationSet), so nothing is left behind. ForNavigation still names the action and submit parts
+    /// that are dropped when typed screens exist.
+    /// </summary>
     static IEnumerable<Diagnostic> ForModule(ModuleSyntax module)
     {
-        var typedScreens = TypedScreensOf(module).ToArray();
-        if (typedScreens.Length > 0)
+        if (HasTypedScreens(module))
         {
             return [];
         }
 
-        var reached = typedScreens.SelectMany(ReachedCommands).ToHashSet(StringComparer.Ordinal);
-        var unreachedForms = (module.Forms ?? []).Where(form => !SceneDocumentCarrier.IsCarrier(form) && !reached.Contains(form.For)).ToArray();
+        var unreachedForms = (module.Forms ?? []).Where(form => !SceneDocumentCarrier.IsCarrier(form)).ToArray();
         var dialogTemplates = module.DialogTemplates ?? [];
 
         List<string> declarations =
         [
-            .. typedScreens.Length == 0 && module.ScreenTemplates.Any() ? new[] { "screen templates" } : [],
-            .. typedScreens.Length == 0 && dialogTemplates.Any() ? new[] { "dialog templates" } : [],
+            .. module.ScreenTemplates.Any() ? new[] { "screen templates" } : [],
+            .. dialogTemplates.Any() ? new[] { "dialog templates" } : [],
             .. module.Contributions?.Any() == true ? new[] { "contributions" } : [],
             .. module.Behaviors.Any() || module.UsedBehaviors.Any() ? new[] { "behaviors" } : []
         ];
@@ -235,8 +260,7 @@ public static class ScreenplayImportScreenWarnings
                 $"module {module.Name}: form {form.Name} for command {form.For} was not added to any screen document - no imported screen has an action for that command, and a form travels with the screen that uses it.",
                 form.Location)),
             .. module.ScreenTemplates.SelectMany(template => ForDeclaration($"module {module.Name}, screen template {template.Name}", template.Arrangement, template.Behaviors.Any() || template.UsedBehaviors.Any(), template.Exposes.Any(), template.Content, template.Location)),
-            .. dialogTemplates.SelectMany(template => ForDeclaration($"module {module.Name}, dialog template {template.Name}", template.Arrangement, template.Behaviors.Any() || template.UsedBehaviors.Any(), template.Exposes.Any(), template.Content, template.Location)),
-            .. typedScreens.SelectMany(screen => ForScreen(module.Name, screen))
+            .. dialogTemplates.SelectMany(template => ForDeclaration($"module {module.Name}, dialog template {template.Name}", template.Arrangement, template.Behaviors.Any() || template.UsedBehaviors.Any(), template.Exposes.Any(), template.Content, template.Location))
         ];
     }
 
@@ -261,25 +285,6 @@ public static class ScreenplayImportScreenWarnings
                     ScreenplayImportDiagnosticCodes.ScreenConstructNotCarried,
                     $"{owner}: {string.Join(", ", dropped)} declared here {(dropped.Count == 1 ? "was" : "were")} not added to the screen documents - a declaration keeps its slots, metadata, outlets, display text and slot content.",
                     location)
-            ];
-    }
-
-    static IEnumerable<Diagnostic> ForScreen(string module, ScreenSyntax screen)
-    {
-        var names = SceneScreenNames.ForScreenplay(SceneScreenNames.RoleOf(screen.Name), [screen.Name]);
-        var contributions = screen.Contributions
-            .Where(contribution => NotCarried(contribution.Directives, topLevel: false).Any() || SceneElementImport.ToElements(contribution.Directives, names).Count != 1)
-            .Select(contribution => $"a contribution to {contribution.ContributionPoint}");
-        var dropped = Described(NotCarried(screen.Directives, topLevel: true)).Concat(contributions).ToArray();
-
-        return dropped.Length == 0
-            ? []
-            :
-            [
-                Diagnostic.Warning(
-                    ScreenplayImportDiagnosticCodes.ScreenConstructNotCarried,
-                    $"module {module}, screen {screen.Name}: {string.Join(", ", dropped)} declared here {(dropped.Length == 1 ? "was" : "were")} not added to the screen document - a screen document is built from components, sections, actions, behaviors, one template reference and contributions of one component each.",
-                    screen.Location)
             ];
     }
 

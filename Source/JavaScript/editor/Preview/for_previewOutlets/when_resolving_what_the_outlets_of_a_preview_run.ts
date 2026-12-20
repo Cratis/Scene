@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { effectiveOutlet } from '@cratis/scene.engine';
 import { ScreenFit, SliceKind } from '@cratis/scene.model';
 import { actionSlicesOf, outletsValueOf, screenOfElement } from '../previewOutlets';
 import type { PreviewScene } from '../PreviewScene';
@@ -56,4 +57,17 @@ describe('when the page an outlet is on is found', () => {
         value.slots!.map(slot => slot.name).should.deep.equal(['content']);
     });
     it('should resolve nothing for an element that is on no page', () => (outletsValueOf(scene, 'elsewhere') === undefined).should.be.true);
+});
+
+describe('when a preview screen names a dialog template', () => {
+    const dialogScene: PreviewScene = {
+        ...scene,
+        dialogTemplates: [{ name: 'OrderDialog', slots: [{ name: 'content' }] }],
+        screens: [{ ...scene.screens[0], screenTemplate: 'OrderDialog' }],
+    };
+
+    it('should offer the dialog actions to an outlet on the screen', () => {
+        const { chain, contributors } = outletsValueOf(dialogScene, 'toolbar')!;
+        effectiveOutlet(chain, 'actions', contributors).items.map(({ item }) => item.id).should.deep.equal(['cancel', 'submit']);
+    });
 });

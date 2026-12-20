@@ -7,11 +7,12 @@ namespace Cratis.Scene.Engine.Outlets;
 
 /// <summary>
 /// Builds the chain of outlet levels a screen's outlets resolve through, so no host assembles it itself. The chain is, from
-/// the top down: the application level of the navigation model, the screen's layout, its screen template, a level for each
+/// the top down: the application level of the navigation model, the screen's layout, its template, a level for each
 /// module and feature of the screen's path (the first a module, the rest features; a module's navigation refinements and
 /// contributions and the host's level of that name join it), and the screen with its outlet contributions. Every other
 /// screen's outlet contributions, every other module's navigation contributions and every host level not on the path
-/// contribute. Pass the result to <see cref="EffectiveOutlets.Resolve"/>. The TypeScript engine's
+/// contribute. The template level uses a screen template if its name matches, otherwise a dialog template of that name
+/// with its dialog outlets. Pass the result to <see cref="EffectiveOutlets.Resolve"/>. The TypeScript engine's
 /// <c language="typescript">outletChainOf</c> builds the same chain; both are asserted against
 /// <c language="json">outlet-resolution-fixtures.json</c>.
 /// </summary>
@@ -34,8 +35,8 @@ public static class OutletChains
         var layout = (source.Layouts ?? []).FirstOrDefault(candidate => candidate.Name == target.Layout);
         if (layout is not null) chain.Add(new(OutletLevelKind.Layout, layout.Name, layout.Outlets));
 
-        var template = target.ScreenTemplate is null ? null : (source.ScreenTemplates ?? []).FirstOrDefault(candidate => candidate.Name == target.ScreenTemplate);
-        if (template is not null) chain.Add(new(OutletLevelKind.Template, template.Name, template.Outlets));
+        var template = TemplateLevelOf(source, target.ScreenTemplate);
+        if (template is not null) chain.Add(template);
 
         var path = target.Path;
         for (var index = 0; index < path.Count; index++)
@@ -61,6 +62,16 @@ public static class OutletChains
         contributors.AddRange((source.Levels ?? []).Where(candidate => !path.Contains(candidate.Name)));
 
         return new(chain, contributors);
+    }
+
+    static OutletLevel? TemplateLevelOf(OutletChainSource source, string? name)
+    {
+        if (name is null) return null;
+        var template = source.ScreenTemplates?.FirstOrDefault(candidate => candidate.Name == name);
+        if (template is not null) return new(OutletLevelKind.Template, name, template.Outlets);
+
+        var dialog = source.DialogTemplates?.FirstOrDefault(candidate => candidate.Name == name);
+        return dialog is null ? null : new(OutletLevelKind.Template, name, DialogTemplateOutlets.Of(dialog));
     }
 
     static OutletLevel Merged(OutletLevelKind kind, string name, List<OutletLevel> parts)

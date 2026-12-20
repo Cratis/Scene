@@ -110,6 +110,22 @@ Authored slot content replaces that slot's seeded template content rather than a
 
 The specs run the corpus application through both paths and compare what they render.
 
+## An application's own layout
+
+When the shell draws an application's own layout from its arrangement, each [outlet of navigation](outlets.md) declared
+with `in <slot>` draws its region in that slot. The logo goes in the first region. An outlet named `topbar` draws a topbar;
+any other name draws a vertical list. The breadcrumb appears only if the layout declares a slot named `breadcrumb`.
+The default chrome does not draw a footer or topbar end content, such as locale and theme switchers. To add those controls,
+declare your own slot and outlet and supply the content.
+
+Applications [converted from Screenplay](../architecture/screenplay-bridge.md) store their layout's navigation outlets on
+`navigation.application.outlets`. If the layout places no navigation outlet and has no `topbar` or `sidebar` slot to fall back
+to, the preview reports a `navigationInvalid` warning (`PreviewProblemCode.NavigationInvalid`).
+
+A host supplying `CompositionOptions.chrome(screen, shell, placement)` gets the shell's slots and the outlets assigned to them.
+When `placement.ownLayout` is `true`, draw each outlet's region in its `outlet.slot`. The blueprint shells handle their own
+topbar and sidebar placement.
+
 ## The shell comes from the root template
 
 `composeApplicationScreen` (which Stage and the preview host both compose through) no longer decides the shell itself. It asks the

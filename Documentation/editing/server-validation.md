@@ -44,9 +44,12 @@ holds. They are the other templates in the chain, never the one being edited.
 | A template re-exposes only what an outer owner exposed | `reExposureBroken` |
 | A template never re-exposes more operations or fields than its owner granted | `exposureWidensOwner` |
 | The scope is in the document, and the document is a Scene document | `unknownScope`, `documentUnreadable` |
+| What an instance contributes and what a template exposes have the shape of a contribution and a list of exposed properties | `invalidEdit` |
+| The document's slots have the slot shape | `invalidSlotShape` |
 
 The codes are the camel-cased names of the matching `DiagnosticCode` members of `@cratis/scene.model`, so an
-editor and a server give the same reason for the same refusal.
+editor and a server give the same reason for the same refusal. `invalidSlotShape` is the exception: the server
+reports it for a document whose slots are not in the slot shape, and it has no `DiagnosticCode` twin.
 
 ## Only changes are judged
 

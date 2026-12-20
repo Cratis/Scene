@@ -9,8 +9,17 @@ import { SlotName, shellComponentForLayout } from '../layouts';
 
 /** Where the effective shell can draw chrome and which navigation outlets have a declared home. */
 export interface ShellChromePlacement {
+    /** The slots the shell declares. */
     slots: readonly string[];
+
+    /** The navigation outlets placed in slots the shell declares. */
     navigationOutlets: readonly (Outlet & { slot: string })[];
+
+    /**
+     * True when the shell is an application's own layout drawn from its arrangement, so its outlets decide where
+     * navigation goes. The blueprint's shells draw their topbar and sidebar themselves.
+     */
+    ownLayout?: boolean;
 }
 
 /** An own layout rendered outside the default blueprint's known shell components. */
@@ -18,13 +27,19 @@ export function isOwnApplicationLayout(shell: EffectiveShell): boolean {
     return shell.kind === ShellKind.Layout && shell.source === ShellSource.Own && shellComponentForLayout(shell.name) === undefined;
 }
 
+/**
+ * Describes the shell's slots and which navigation outlets have a home in them.
+ * @param shell The effective shell of the screen.
+ * @param applicationOutlets The application's outlets, used when the shell declares no navigation outlets itself.
+ * @returns The placement available to the host's chrome.
+ */
 export function shellChromePlacement(shell: EffectiveShell, applicationOutlets: readonly Outlet[] = []): ShellChromePlacement {
     const declared = (shell.template.outlets ?? []).filter(outlet => outlet.kind === OutletKind.Navigation);
     // The forward converter stores a layout's navigation declarations on the application navigation model.
     const outlets = declared.length > 0 ? declared : applicationOutlets;
     const navigationOutlets = outlets.filter((outlet): outlet is Outlet & { slot: string } =>
         outlet.kind === OutletKind.Navigation && outlet.slot !== undefined && shell.slots.includes(outlet.slot));
-    return { slots: shell.slots, navigationOutlets };
+    return { slots: shell.slots, navigationOutlets, ownLayout: isOwnApplicationLayout(shell) };
 }
 
 /**

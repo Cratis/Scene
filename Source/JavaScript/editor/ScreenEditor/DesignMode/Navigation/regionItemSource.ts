@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { NavigationRegionKind, OutletItemKind, OutletMode, PropertyValueType, ValueSource, type ApplicationStructure, type InspectedProperty, type NavigationModel, type OutletNavigationItem } from '@cratis/scene.model';
+import { NavigationRegionKind, OutletItemKind, OutletMode, PropertyValueType, ValueSource, type ApplicationStructure, type InspectedProperty, type NavigationModel, type OutletNavigationItem, type Screen } from '@cratis/scene.model';
 import { NavigationEditKind, addNavigationItem, diagnoseNavigationOutlets, effectiveNavigation, switchOutletMode, type EffectiveNavItem, type NavigationEditPlan } from '@cratis/scene.engine';
 import { inheritedReasonRule } from '../designModeRules';
 import { DesignModeItemSourceKind, designModeActions, type DesignModeChoice, type DesignModeItem, type DesignModeItemSource, type DesignModePlan, type DesignModeRejection } from '../designModeTypes';
@@ -19,6 +19,9 @@ export interface RegionSourceInputs {
 
     // The slots of the layout an item may render into, for Scene's `navSlotUnknown` finding.
     slots: readonly string[];
+
+    // The application's screens, for Scene's findings on an item whose screen is missing, does not fit a page or is ambiguous; none when unknown.
+    screens?: readonly Screen[];
     startingLabel: string;
     strings: RegionStrings;
 }
@@ -59,10 +62,10 @@ export function targetLabel(structure: ApplicationStructure, target: { module?: 
 // `switchOutletMode`/`addNavigationItem` plan the edits that change the mode (NAV3-NAV6), `diagnoseNavigationOutlets` says what is wrong. What the editor adds is
 // the plain list operations on the items a level owns, as `setOutletItems` edits.
 export function createRegionItemSource(inputs: RegionSourceInputs): DesignModeItemSource {
-    const { region, module, navigation, structure, newId, slots, startingLabel, strings } = inputs;
+    const { region, module, navigation, structure, newId, slots, screens, startingLabel, strings } = inputs;
     const effective = effectiveNavigation(structure, navigation, module, region);
     const own = ownItemsOf(navigation, module, region);
-    const problems = diagnoseNavigationOutlets(structure, navigation, { slots: [...slots] });
+    const problems = diagnoseNavigationOutlets(structure, navigation, { slots: [...slots], ...(screens ? { screens: [...screens] } : {}) });
     const entry = (id: string) => `${module ?? 'application'}:${region}:${id}`;
 
     const items: DesignModeItem[] = [];

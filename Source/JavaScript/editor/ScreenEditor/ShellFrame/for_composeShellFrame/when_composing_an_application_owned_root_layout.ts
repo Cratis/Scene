@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Layout, SlotRole, TemplateReferenceSource } from '@cratis/scene.model';
+import { Layout, OutletKind, SlotRole, TemplateReferenceSource, type ExternalComponent } from '@cratis/scene.model';
 import { column, previewTemplateComponent, row, slotLeaf } from '@cratis/scene.blueprint.default';
 import { createPanel } from '../../Document/createPanel';
 import { createScreenDocument } from '../../Document/studioScreen';
@@ -17,11 +17,12 @@ const find = (node: unknown, id: string): boolean => {
 };
 const unresolved = (element: { componentName?: string }): string | undefined => element.componentName;
 
-function frameOf(name: string, placesMain: boolean) {
+function frameOf(name: string, placesMain: boolean, placesNavigation = false) {
     const workbench: Layout = {
         name,
         slots: [{ name: 'header' }, { name: 'nav', role: SlotRole.Pane }, { name: 'main', role: SlotRole.Page, routed: true, primary: true }, { name: 'content' }],
         arrangement: { root: column([slotLeaf('header'), row([slotLeaf('nav'), ...(placesMain ? [slotLeaf('main', { grow: 1 })] : [])])]) },
+        ...(placesNavigation ? { outlets: [{ name: 'sidebar', kind: OutletKind.Navigation, slot: 'nav', defaults: [] }] } : {}),
     };
     const document = { ...createScreenDocument(createPanel(LayoutItem.Stack, 'root', 'Root', [])), layouts: [workbench] };
     const compositionProfile = { ...base.compositionProfile, root: { template: { source: TemplateReferenceSource.Own, id: name } } };
@@ -33,6 +34,12 @@ describe('when composing an application-owned root layout around a screen', () =
 
     it('should draw the layout through its flow arrangement', () => (unresolved(frame.element as never) !== 'Workbench').should.be.true);
     it('should leave the place for the screen in the primary slot', () => find(frame.element, shellContentId).should.be.true);
+});
+
+describe('when an application-owned root layout places a navigation outlet', () => {
+    const frame = frameOf('Workbench', true, true);
+
+    it('should draw the navigation in the slot the outlet names', () => find((frame.element as ExternalComponent).slots.nav, 'navigation-sidebar').should.be.true);
 });
 
 describe('when the flow of an application-owned root layout does not place the primary slot', () => {

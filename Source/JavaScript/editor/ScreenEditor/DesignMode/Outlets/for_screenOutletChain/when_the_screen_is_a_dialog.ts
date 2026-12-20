@@ -24,6 +24,20 @@ describe('when the screen template already declares an outlet called actions', (
     it('should leave the outlet to the template that declares it', () => chain.filter(level => (level.outlets ?? []).some(outlet => outlet.name === 'actions')).map(level => level.name).should.deep.equal(['ListPage']));
 });
 
+describe('when the screen names a dialog template', () => {
+    const template = { name: 'OrderDialog', slots: [], outlets: [{ name: 'footer', kind: OutletKind.Actions, defaults: [] }] };
+    const document = orderDialogDocument({
+        dialogTemplates: [template],
+        screens: [{ ...orderDialogDocument().screens[0], screenTemplate: template.name }],
+    });
+
+    it.each([false, true])('should declare each dialog outlet once (opened in the same dialog: %s)', openedInDialog => {
+        const { chain } = screenOutletChain({ document, screen, ...(openedInDialog ? { dialogTemplate: template } : {}) });
+        chain.flatMap(level => (level.outlets ?? []).map(outlet => outlet.name))
+            .filter(name => name === 'actions' || name === 'footer').should.deep.equal(['actions', 'footer']);
+    });
+});
+
 describe('when the screen is not a dialog', () => {
     const { chain } = screenOutletChain({ document: catalogDocument(), screen });
     it('should have no dialog template in its chain', () => chain.some(level => level.name === 'FormDialog').should.be.false);

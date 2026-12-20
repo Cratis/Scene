@@ -69,7 +69,8 @@ export function outletsValueOf(scene: PreviewScene, elementId: string, scope: Pr
     const screen = screenOfElement(scene.screens, elementId);
     if (!screen) return undefined;
     const { chain, contributors } = outletChainOf({
-        layouts: scene.layouts, screenTemplates: scene.screenTemplates, screens: scene.screens, ...(scene.navigation ? { navigation: scene.navigation } : {}),
+        layouts: scene.layouts, screenTemplates: scene.screenTemplates, dialogTemplates: scene.dialogTemplates, screens: scene.screens,
+        ...(scene.navigation ? { navigation: scene.navigation } : {}),
     }, screen.name);
     if (chain.length === 0) return undefined;
     return { chain, contributors, slices: actionSlicesOf(scene, scope.authorizations), slots: slotsOfScreen(scene, screen), ...(scope.persona ? { persona: scope.persona } : {}) };

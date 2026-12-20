@@ -35,6 +35,7 @@ export function screenOutletChain({ document, screen, path, templates, layouts, 
     const { chain: resolved, contributors } = outletChainOf({
         layouts: byName(document.layouts, layouts),
         screenTemplates: byName(document.screenTemplates, templates),
+        dialogTemplates: document.dialogTemplates,
         screens,
         navigation: navigationOf(document),
         levels: levels.filter(level => level.kind !== OutletLevelKind.Screen),

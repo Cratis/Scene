@@ -200,7 +200,7 @@ PrimeReact versions and lets a host override the look without editing your rules
 Everything above is a *foundation* blueprint: it brings a shell and the shapes every application has. A **domain blueprint** is the other
 kind - a CRM, a project tracker, a ticketing desk - and it brings no shell at all. It depends on the foundation set, reuses its layouts, slots,
 components and themes, and adds what is particular to the domain: templates, a **ready-to-use screen set**, **sample-data packs** and
-**thumbnails**. All seven start from the same scaffold and are held to the same definition of done.
+**thumbnails**. Every domain blueprint starts from the same scaffold and are held to the same definition of done.
 
 [The CRM blueprint](crm-blueprint.md) is the worked example of everything below.
 

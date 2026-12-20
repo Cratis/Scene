@@ -4,7 +4,8 @@
 import { FilterControl, OutletItemKind, OutletKind, OutletSubject, type Outlet, type OutletItem, type Slot } from '@cratis/scene.model';
 import { outletItemKinds } from '@cratis/scene.engine';
 import { addActionOf } from '../DesignMode/Outlets/outletDesignModes';
-import type { OutletStrings } from '../DesignMode/Outlets/OutletStrings';
+import { defaultOutletStrings, type OutletStrings } from '../DesignMode/Outlets/OutletStrings';
+import { outletNameProblem } from './slotNames';
 
 export interface OutletListEditorProps {
     outlets: readonly Outlet[];
@@ -22,6 +23,23 @@ export const OutletListEditor = ({ outlets, slots, disabled, strings, newId, onC
     const update = (index: number, outlet: Outlet) => onChange(outlets.map((candidate, candidateIndex) => candidateIndex === index ? cleanOutlet(outlet) : candidate));
     const remove = (index: number) => onChange(outlets.filter((_, candidateIndex) => candidateIndex !== index));
     const add = () => onChange([...outlets, { name: nextOutletName(outlets, text.newOutletName), kind: OutletKind.Actions, defaults: [] }]);
+    const nameMessage = (index: number, name: string) => {
+        switch (outletNameProblem(outlets, index, name)) {
+            case 'empty': return text.emptyName ?? defaultOutletStrings.template.emptyName!;
+            case 'duplicate': return (text.duplicateName ?? defaultOutletStrings.template.duplicateName!)(name);
+            default: return '';
+        }
+    };
+    // A rename commits when the field is left; a refused name puts the stored one back.
+    const commitName = (index: number, input: { value: string; setCustomValidity: (message: string) => void }) => {
+        if (input.value === outlets[index].name) return;
+        if (outletNameProblem(outlets, index, input.value)) {
+            input.value = outlets[index].name;
+            input.setCustomValidity('');
+            return;
+        }
+        update(index, { ...outlets[index], name: input.value });
+    };
     const changeDefault = (index: number, itemId: string, change: Record<string, unknown>) => {
         const outlet = outlets[index];
         update(index, { ...outlet, defaults: outlet.defaults.map(item => item.id === itemId ? { ...item, ...change } as OutletItem : item) });
@@ -37,7 +55,14 @@ export const OutletListEditor = ({ outlets, slots, disabled, strings, newId, onC
                         <legend>{strings.frameName(outlet.name, strings.kinds[outlet.kind] ?? outlet.kind)}</legend>
                         <label>
                             <span>{text.name}</span>
-                            <input value={outlet.name} onChange={event => update(index, { ...outlet, name: event.target.value })} />
+                            <input
+                                key={outlet.name}
+                                defaultValue={outlet.name}
+                                aria-invalid={outletNameProblem(outlets, index, outlet.name) ? true : undefined}
+                                onChange={event => event.target.setCustomValidity(nameMessage(index, event.target.value))}
+                                onBlur={event => commitName(index, event.target)}
+                                onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }}
+                            />
                         </label>
                         <label>
                             <span>{text.kind}</span>

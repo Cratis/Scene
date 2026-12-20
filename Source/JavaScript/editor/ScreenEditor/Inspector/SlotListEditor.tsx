@@ -2,7 +2,9 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { SlotRole, type Slot } from '@cratis/scene.model';
+import { defaultScreenEditorStrings } from '../Defaults/defaultScreenEditorStrings';
 import type { ScreenEditorStrings } from './ScreenEditorStrings';
+import { slotNameProblem, type SlotChange, type SlotNameProblem } from './slotNames';
 
 export interface SlotListEditorProps {
     slots: readonly Slot[];
@@ -12,14 +14,37 @@ export interface SlotListEditorProps {
     hint: string;
     disabled: boolean;
     strings: ScreenEditorStrings['properties']['slots'];
-    onChange: (slots: Slot[]) => void;
+    // `change` says which slot was renamed or removed, so what refers to it by name can follow.
+    onChange: (slots: Slot[], change?: SlotChange) => void;
 }
 
 // The regions of a template a screen and its navigation fill: each slot's name, what kind of region it is, whether it is part of the address,
 // and whether the template still makes sense when nothing fills it (Scene 5, StudioIssues#1328).
 export const SlotListEditor = ({ slots, primarySlot, hint, disabled, strings, onChange }: SlotListEditorProps) => {
     const update = (index: number, slot: Slot) => onChange(slots.map((candidate, candidateIndex) => candidateIndex === index ? cleanSlot(slot) : candidate));
-    const remove = (index: number) => onChange(slots.filter((_, candidateIndex) => candidateIndex !== index));
+    const remove = (index: number) => onChange(slots.filter((_, candidateIndex) => candidateIndex !== index), { kind: 'removed', name: slots[index].name });
+    const fallback = defaultScreenEditorStrings.properties.slots;
+    const messageOf = (problem: SlotNameProblem | undefined, name: string) => {
+        switch (problem) {
+            case 'empty': return strings.emptyName ?? fallback.emptyName!;
+            case 'duplicate': return (strings.duplicateName ?? fallback.duplicateName!)(name);
+            case 'reserved': return (strings.reservedName ?? fallback.reservedName!)(name);
+            default: return '';
+        }
+    };
+    const check = (index: number, input: { value: string; setCustomValidity: (message: string) => void }) =>
+        input.setCustomValidity(messageOf(slotNameProblem(slots, index, input.value, primarySlot), input.value));
+    // A rename commits when the field is left, so typing through a name that is not allowed yet is fine; a refused name puts the stored one back.
+    const commitName = (index: number, input: { value: string; setCustomValidity: (message: string) => void }) => {
+        const from = slots[index].name;
+        if (input.value === from) return;
+        if (slotNameProblem(slots, index, input.value, primarySlot)) {
+            input.value = from;
+            input.setCustomValidity('');
+            return;
+        }
+        onChange(slots.map((candidate, candidateIndex) => candidateIndex === index ? { ...candidate, name: input.value } : candidate), { kind: 'renamed', from, to: input.value });
+    };
     const move = (fromIndex: number, toIndex: number) => onChange(moveSlot(slots, fromIndex, toIndex));
     const add = () => onChange([...slots, { name: nextSlotName(slots, strings.newSlotName) }]);
 
@@ -34,7 +59,15 @@ export const SlotListEditor = ({ slots, primarySlot, hint, disabled, strings, on
                         <legend>{slot.name || strings.unnamed}</legend>
                         <label>
                             <span>{strings.name}</span>
-                            <input value={slot.name} disabled={isPrimary} onChange={event => update(index, { ...slot, name: event.target.value })} />
+                            <input
+                                key={slot.name}
+                                defaultValue={slot.name}
+                                disabled={isPrimary}
+                                aria-invalid={slotNameProblem(slots, index, slot.name, primarySlot) ? true : undefined}
+                                onChange={event => check(index, event.target)}
+                                onBlur={event => commitName(index, event.target)}
+                                onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }}
+                            />
                         </label>
                         <label>
                             <span>{strings.role}</span>

@@ -4,7 +4,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { CrashPanel } from './CrashPanel';
 import type { CrashStrings } from './CrashStrings';
-import type { CrashContext } from './crashReport';
+import { crashLogMessage, type CrashContext } from './crashReport';
 
 export interface CrashBoundaryProps {
     /** What is guarded - shown in the panel and written into the report. */
@@ -52,7 +52,7 @@ export class CrashBoundary extends Component<CrashBoundaryProps, CrashBoundarySt
     }
 
     componentDidCatch(error: Error, info: ErrorInfo): void {
-        console.error(`Crash caught by the boundary of ${this.props.context.surface}:`, error, info.componentStack);
+        console.error(crashLogMessage(error, this.props.context.surface));
         this.setState({ componentStack: info.componentStack });
         this.props.onCrash?.(error, info.componentStack);
     }

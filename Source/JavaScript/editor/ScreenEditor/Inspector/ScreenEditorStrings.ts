@@ -199,6 +199,9 @@ export interface ScreenEditorStrings {
             moveDown: string;
             unnamed: string;
             newSlotName: string;
+            emptyName?: string;
+            duplicateName?: (name: string) => string;
+            reservedName?: (name: string) => string;
         };
         destination: {
             label: string;
