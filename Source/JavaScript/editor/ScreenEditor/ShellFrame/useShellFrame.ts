@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { DestinationReference, SceneDocument } from '@cratis/scene.model';
+import type { NavigationDocument } from '../DesignMode/Navigation/navigationDocument';
 import { DialogPresentation, dialogFrameOf, dialogTemplateFrameOf, type DialogFrameDescription } from '../Templates/dialogPresentation';
 import { blueprintDialogTemplatesOf, pageTemplateNamesOf } from '../Templates/displayedFits';
 import type { ScreenEditorRuntime } from '../Runtime/screenEditorRuntime';
@@ -42,11 +43,11 @@ export interface ShellState {
 const nothing = (): void => undefined;
 
 // The shell around the screen being edited (StudioIssues#721): resolved by the engine's own function, composed by Scene's, shown or hidden by
-// the author's remembered choice. The composed tree is kept until the profile, the packages or the templates change, so an edit of the screen
-// does not recompose the shell (the performance guard of the issue).
+// the author's remembered choice. The composed tree is kept until the profile, the packages, the templates or the navigation change, so an edit of the
+// screen does not recompose the shell (the performance guard of the issue).
 export function useShellFrame(document: SceneDocument, runtime: ScreenEditorRuntime, authoringTemplate: string | undefined, preference: ShellPreference = defaultPreference, hasTemplate = false, opensOverPage = false): ShellState {
-    const { layouts, screenTemplates, dialogTemplates } = document;
-    const shape = useMemo(() => ({ layouts, screenTemplates, dialogTemplates }) as SceneDocument, [layouts, screenTemplates, dialogTemplates]);
+    const { layouts, screenTemplates, dialogTemplates, navigation } = document as NavigationDocument;
+    const shape = useMemo(() => ({ layouts, screenTemplates, dialogTemplates, navigation }) as NavigationDocument, [layouts, screenTemplates, dialogTemplates, navigation]);
     const name = useMemo(() => effectiveShellFor(runtime, shape).name, [runtime, shape]);
     const knownDialogTemplates = useMemo(() => blueprintDialogTemplatesOf(runtime.bundles), [runtime.bundles]);
     const pageTemplateNames = useMemo(() => pageTemplateNamesOf(undefined, runtime.bundles), [runtime.bundles]);
