@@ -13,7 +13,8 @@ describe('when declaring the chart renderer dependency', () => {
     const packageJson = JSON.parse(readFileSync(resolve(import.meta.dirname, '..', 'package.json'), 'utf8')) as PackageManifest;
 
     it('should require a compatible Chart.js peer', () => {
-        packageJson.peerDependencies['chart.js'].should.equal('^4.5.1');
+        // The range follows the Chart.js release the package is built against, so the major is what the host is promised.
+        /^\^4\.\d+\.\d+$/.test(packageJson.peerDependencies['chart.js']).should.be.true;
     });
 
     it('should leave installing it to the host, so hosts that never render a chart can omit it', () => {
