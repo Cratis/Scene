@@ -11,5 +11,10 @@ permissions:
 jobs:
   update:
     uses: Cratis/Workflows/.github/workflows/update-packages.yml@main
+    with:
+      # The Lucide bundle (catalog.json, manifest version and icon count) is generated from lucide-static, and a spec
+      # fails when lucide-react drifts from the manifest. Bump both together and run generate-lucide-catalog deliberately.
+      # TypeScript stays excluded as in the shared default.
+      npm-package-exclusions: typescript,lucide-react,lucide-static
     secrets:
       PAT_WORKFLOWS: ${{ secrets.PAT_WORKFLOWS }}
