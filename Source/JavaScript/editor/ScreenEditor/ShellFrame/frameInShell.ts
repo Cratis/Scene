@@ -4,6 +4,7 @@
 import { PackageKind, type SceneDocument, type SceneElement } from '@cratis/scene.model';
 import type { EffectiveShell, TemplateLibrary, TemplateSource } from '@cratis/scene.engine';
 import { LayoutName, composeHostedScreen, effectiveShellOf, externalComponent, type ApplicationDocument, type CompositionOptions } from '@cratis/scene.blueprint.default';
+import { navigationOf } from '../DesignMode/Navigation/navigationDocument';
 import type { ScreenEditorRuntime } from '../Runtime/screenEditorRuntime';
 import { screenName } from '../Document/studioScreen';
 
@@ -30,7 +31,7 @@ export const shellContentId = 'studio-shell-content';
 
 export interface ShellFrame {
     // The shell, composed with an empty place where the screen goes - the screen replaces `shellContentId`. It only changes when the
-    // profile, the templates or the packages do, not with every edit of the screen.
+    // profile, the templates, the packages or the navigation do, not with every edit of the screen.
     element: SceneElement;
 
     // What the engine resolved the shell to - the one function every host asks (spec 5.4).
@@ -49,6 +50,7 @@ function applicationOf(runtime: ScreenEditorRuntime, document: SceneDocument, co
         profile: runtime.compositionProfile,
         catalog: runtime.packages,
         templateLibrary: shellLibraryOf(runtime, document),
+        navigationOutlets: navigationOf(document).application.outlets,
     };
 
     return { application, options };
