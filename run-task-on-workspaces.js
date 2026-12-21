@@ -190,11 +190,13 @@ for (const workspaceName of workspaceOrder) {
 
             console.log(`Workspace '${workspaceName}' at '${workspaceRelativeLocation}'`);
 
-            const result = spawn('yarn', [task], { cwd: workspaceAbsoluteLocation });
+            // The default 1 MiB buffer kills a chatty task (a long vitest listing) and the failure then goes unreported.
+            const result = spawn('yarn', [task], { cwd: workspaceAbsoluteLocation, maxBuffer: 512 * 1024 * 1024 });
             console.log(result.stdout.toString());
             if (result.status !== 0) {
-                console.log(`Error running task '${task}' on workspace '${workspaceName}'`);
-                console.log(result.stderr.toString());
+                // Write the diagnosis as one small synchronous write before exiting, so a pipe that is still draining cannot swallow it.
+                const reason = result.error ? `${result.error.message} (signal ${result.signal ?? 'none'})` : `exit status ${result.status}, signal ${result.signal ?? 'none'}`;
+                fs.writeSync(2, `Error running task '${task}' on workspace '${workspaceName}': ${reason}\n${tailOf(result.stderr, 60)}\n`);
                 process.exit(1);
                 return;
             }
