@@ -67,16 +67,16 @@
         "@cratis/scene.react": "1.0.0"
     },
     "devDependencies": {
-        "@cratis/arc": "25.18.0",
-        "@cratis/arc.react": "25.18.0",
-        "@cratis/components": "4.85.5",
+        "@cratis/arc": "25.75.1",
+        "@cratis/arc.react": "25.75.1",
+        "@cratis/components": "4.86.0",
         "@cratis/scene.engine": "1.0.0",
         "@cratis/scene.model": "1.0.0",
         "@cratis/scene.react": "1.0.0",
         "@storybook/addon-links": "^10.6.2",
         "@storybook/react": "^10.6.2",
         "@storybook/react-vite": "^10.6.2",
-        "primeicons": "8.0.2",
+        "primeicons": "8.1.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "storybook": "^10.6.2"
@@ -84,7 +84,7 @@
     "peerDependencies": {
         "@cratis/arc": ">=22.19.1 <26",
         "@cratis/arc.react": ">=22.19.1 <26",
-        "@cratis/components": "^4.85.5",
+        "@cratis/components": "^4.86.0",
         "@cratis/fundamentals": "^7.19.2",
         "react": "^19.0.0",
         "react-dom": "^19.0.0"
