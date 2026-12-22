@@ -126,7 +126,7 @@ const localInstallDependencies = Object.fromEntries(
 // part way (the process exits with nothing printed after the biggest package), so only the end of the output - where the outcome is - is shown.
 function tailOf(output, lines = 40) {
     const all = (output?.toString() ?? '').split('\n');
-    return all.length <= lines ? all.join('\n') : `... ${all.length - lines} earlier line(s) of npm output not shown\n${all.slice(-lines).join('\n')}`;
+    return all.length <= lines ? all.join('\n') : `... ${all.length - lines} earlier line(s) of output not shown\n${all.slice(-lines).join('\n')}`;
 }
 
 for (const workspaceName of workspaceOrder) {
@@ -192,7 +192,7 @@ for (const workspaceName of workspaceOrder) {
 
             // The default 1 MiB buffer kills a chatty task (a long vitest listing) and the failure then goes unreported.
             const result = spawn('yarn', [task], { cwd: workspaceAbsoluteLocation, maxBuffer: 512 * 1024 * 1024 });
-            console.log(result.stdout.toString());
+            console.log(tailOf(result.stdout, 200));
             if (result.status !== 0) {
                 // Write the diagnosis as one small synchronous write before exiting, so a pipe that is still draining cannot swallow it.
                 const reason = result.error ? `${result.error.message} (signal ${result.signal ?? 'none'})` : `exit status ${result.status}, signal ${result.signal ?? 'none'}`;
