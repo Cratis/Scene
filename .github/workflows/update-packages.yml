@@ -14,8 +14,8 @@ jobs:
     with:
       # The Lucide bundle (catalog.json, manifest version and icon count) is generated from lucide-static, and a spec
       # fails when lucide-react drifts from the manifest. Bump both together and run generate-lucide-catalog deliberately.
-      # Adopt glob 15, rollup 5 and Storybook 11 one at a time to isolate the reported editor CI failure.
+      # Adopt rollup 5 and Storybook 11 one at a time to isolate the reported editor CI failure.
       # TypeScript stays excluded as in the shared default.
-      npm-package-exclusions: typescript,lucide-react,lucide-static,glob,rollup,storybook,@storybook/addon-links,@storybook/react,@storybook/react-vite
+      npm-package-exclusions: typescript,lucide-react,lucide-static,rollup,storybook,@storybook/addon-links,@storybook/react,@storybook/react-vite
     secrets:
       PAT_WORKFLOWS: ${{ secrets.PAT_WORKFLOWS }}
