@@ -293,12 +293,22 @@ function titled(elements: SceneElement[], header: SceneElement, title: string): 
 }
 
 /** The screen's content with its declared title: on a page header when there is one, otherwise as a title above everything. */
-function withScreenTitle(content: SceneElement[], chain: ScreenTemplate[], screen: Screen): SceneElement[] {
+function withScreenTitle(content: SceneElement[], chain: ScreenTemplate[], screen: Screen): { content: SceneElement[]; heading?: string } {
     const title = screen.title;
-    if (!title?.trim()) return content;
+    if (!title?.trim()) {
+        if (!screen.titleFrom) return { content };
+
+        const heading = chain.length > 0
+            ? headerForTitle(chain, screen)
+            : content.find(element => (element as Partial<ExternalComponent>).componentName === 'core:title') ?? content.find(isPageHeader);
+        return { content, heading: heading?.id };
+    }
 
     const header = chain.length === 0 ? undefined : headerForTitle(chain, screen);
-    return header ? titled(content, header, title) : [externalComponent(`title-${screen.name}`, 'core:title', { text: title }), ...content];
+    if (header) return { content: titled(content, header, title), heading: header.id };
+
+    const heading = externalComponent(`title-${screen.name}`, 'core:title', { text: title });
+    return { content: [heading, ...content], heading: heading.id };
 }
 
 /**
@@ -308,12 +318,12 @@ function withScreenTitle(content: SceneElement[], chain: ScreenTemplate[], scree
  * The innermost template takes the screen's own slot content; each template outside it holds the one inside in the slot it
  * declared (`fitsSlot`), so the chain's arrangements all apply.
  */
-export function screenContent(application: ApplicationDocument, screen: Screen, options: CompositionOptions = {}): { content: SceneElement[]; templates: string[]; slot: string } {
+export function screenContent(application: ApplicationDocument, screen: Screen, options: CompositionOptions = {}): { content: SceneElement[]; templates: string[]; slot: string; heading?: string } {
     const form = options.form ?? defaultForm;
     const forms = screen.forms.map(candidate => form(screen.name, candidate));
     const chain = templateChainOf(application, screen, options);
     if (chain.length === 0) {
-        return { content: withScreenTitle([...Object.values(screen.slotContent).flat(), ...forms], chain, screen), templates: [], slot: effectiveShellOf(application, screen, options).primarySlot };
+        return { ...withScreenTitle([...Object.values(screen.slotContent).flat(), ...forms], chain, screen), templates: [], slot: effectiveShellOf(application, screen, options).primarySlot };
     }
 
     let inner: SceneElement | undefined;
@@ -326,7 +336,7 @@ export function screenContent(application: ApplicationDocument, screen: Screen, 
         inner = externalComponent(`template-${screen.name}-${template.name}`, previewTemplateComponent, { arrangement: template.arrangement }, inDeclaredOrder(template, slots));
     }
 
-    return { content: withScreenTitle([inner!], chain, screen), templates: chain.map(template => template.name), slot: layoutSlotOf(effectiveShellOf(application, screen, options), chain[0]) };
+    return { ...withScreenTitle([inner!], chain, screen), templates: chain.map(template => template.name), slot: layoutSlotOf(effectiveShellOf(application, screen, options), chain[0]) };
 }
 
 function slotName(template: ScreenTemplate): string {
@@ -406,9 +416,14 @@ export function hostedShellSlots(shell: EffectiveShell, options: CompositionOpti
  * every screen in, with the same name resolution.
  */
 export function composeSlotScreen(application: ApplicationDocument, screen: Screen, options: CompositionOptions = {}): SceneElement {
-    const { content } = screenContent(application, screen, options);
+    return composeSlotScreenWithHeading(application, screen, options).element;
+}
+
+/** The composed slot screen and the heading eligible for its loaded title. */
+export function composeSlotScreenWithHeading(application: ApplicationDocument, screen: Screen, options: CompositionOptions): { element: SceneElement; heading?: string } {
+    const { content, heading } = screenContent(application, screen, options);
     const element = content.length === 1 ? content[0] : { id: `slot-${screen.name}`, children: content } as unknown as SceneElement;
-    return finish(element, profileOf(application, options), previewCatalog(options), options);
+    return { element: finish(element, profileOf(application, options), previewCatalog(options), options), heading };
 }
 
 /**
