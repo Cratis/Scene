@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Text.Json.Serialization;
 using Cratis.Scene.Model.ContributionPoints;
 using Cratis.Scene.Model.Elements;
 using Cratis.Scene.Model.Forms;
@@ -44,8 +45,15 @@ public record Screen(
     public IReadOnlyList<Behavior> Behaviors { get; init; } = [];
 
     /// <summary>
+    /// Gets the heading the screen declares beside its template. It may be a <c language="csharp">$strings.</c> reference, and is the
+    /// fallback while <see cref="TitleFrom"/> has no data. <see langword="null"/> when the screen declares none there.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Title { get; init; }
+
+    /// <summary>
     /// Gets where the screen's heading and breadcrumb title come from: a property of a query the screen already loads.
-    /// <see langword="null"/> when the screen's name is its title.
+    /// <see langword="null"/> when the title is not taken from data.
     /// </summary>
     public ScreenTitleBinding? TitleFrom { get; init; }
 

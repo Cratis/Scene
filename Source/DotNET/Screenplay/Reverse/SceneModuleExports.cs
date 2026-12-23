@@ -66,6 +66,11 @@ public static class SceneModuleExports
                 reopened.Remove(SceneNavigation.Member);
             }
 
+            if (original is JsonObject written)
+            {
+                SceneNative.LiftTitles(written, reopened);
+            }
+
             if (SceneDocumentCanonicalForm.FirstDifference(original, reopened) is { } difference)
             {
                 exports[key] = SceneDocumentScreenplayBridge.Carry(

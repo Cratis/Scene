@@ -315,6 +315,7 @@
     ],
     "Screen": [
       "name",
+      "title",
       "titleFrom",
       "layout",
       "slotContent",

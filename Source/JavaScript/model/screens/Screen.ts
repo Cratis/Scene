@@ -23,6 +23,11 @@ export interface Screen {
      */
     name: string;
 
+    /**
+     * The heading the screen declares beside its template; may be a `$strings.` reference. The fallback while {@link titleFrom} has no data.
+     */
+    title?: string;
+
     /** The `screenplay-ui/1` heading and breadcrumb binding, using a query this screen already loaded. */
     titleFrom?: ScreenTitleBinding;
 
@@ -89,4 +94,4 @@ export interface Screen {
     fits?: ScreenFit[];
 }
 
-export const ScreenPropertyNames: (keyof Screen)[] = ['name', 'titleFrom', 'layout', 'slotContent', 'forms', 'contributions', 'outletContributions', 'screenTemplate', 'behaviors', 'path', 'owner', 'fits'];
+export const ScreenPropertyNames: (keyof Screen)[] = ['name', 'title', 'titleFrom', 'layout', 'slotContent', 'forms', 'contributions', 'outletContributions', 'screenTemplate', 'behaviors', 'path', 'owner', 'fits'];

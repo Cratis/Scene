@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Text.Json.Nodes;
+using Cratis.Scene.Screenplay.Forward;
 using Cratis.Screenplay.Diagnostics;
 using Cratis.Screenplay.Syntax;
 
@@ -16,7 +17,7 @@ static class SceneScreens
     public const string ContentSlot = "content";
 
     static readonly string[] _rootMembers = ["layouts", "screenTemplates", "dialogTemplates", "screens", "exposures", "instanceContributions", SceneNavigation.Member, SceneOutletLevels.Member, SceneNative.Member];
-    static readonly string[] _screenMembers = ["name", "layout", "slotContent", "forms", "contributions", "screenTemplate", "behaviors", "fits", SceneNative.Member];
+    static readonly string[] _screenMembers = ["name", "layout", "slotContent", "forms", "contributions", "screenTemplate", "title", "titleFrom", "behaviors", "fits", SceneNative.Member];
 
     public static (IReadOnlyList<ScreenSyntax> Screens, IReadOnlyList<FormSyntax> Forms, SceneDeclarationSet Declarations) ToSyntax(string role, JsonObject root, SceneTransportGaps gaps, bool includeNative = true)
     {
@@ -125,7 +126,14 @@ static class SceneScreens
             var anchors = Anchors(converted.SelectMany(slot => slot.Directives)).ToArray();
             var filled = converted.Select((slot, index) => new ScreenSlotSyntax(slot.Key, [.. slot.Directives, .. index == 0 ? anchors : []], SourceLocation.Start)).ToArray();
             var (blueprint, version) = SceneNative.TemplateReferenceOf(screen, scope);
-            return [.. SceneNative.Weave([new ScreenTemplateReferenceSyntax(template, filled, SourceLocation.Start) { Blueprint = blueprint, Version = version }], SceneNative.ScreenTopLevel(screen), scope)];
+            var reference = new ScreenTemplateReferenceSyntax(template, filled, SourceLocation.Start) { Blueprint = blueprint, Version = version };
+            ScreenDirectiveSyntax[] topLevel = Title(screen, filled.SelectMany(slot => slot.Directives), owner, gaps) switch
+            {
+                null => [reference],
+                var title when SceneNative.TitleFollowsTemplate(screen, scope) => [reference, title],
+                var title => [title, reference]
+            };
+            return [.. SceneNative.Weave(topLevel, SceneNative.ScreenTopLevel(screen), scope)];
         }
 
         foreach (var slot in slots.Where(slot => slot.Key != ContentSlot))
@@ -134,7 +142,46 @@ static class SceneScreens
         }
 
         var content = SceneNative.Weave(SceneElements.ToDirectives(slots[ContentSlot], scope), SceneNative.ScreenSlotOf(screen, ContentSlot), scope).ToArray();
-        return [.. content, .. behaviors, .. Anchors(content)];
+        ScreenDirectiveSyntax[] heading = Title(screen, content, owner, gaps) is { } declared ? [declared] : [];
+        return [.. heading, .. content, .. behaviors, .. Anchors(content)];
+    }
+
+    /// <summary>
+    /// The screen's `title` and `titleFrom` members as a title directive; the binding names the read model of the one data directive with that query.
+    /// </summary>
+    static ScreenTitleSyntax? Title(JsonObject screen, IEnumerable<ScreenDirectiveSyntax> content, string owner, SceneTransportGaps gaps)
+    {
+        if (SceneJson.String(screen, "title") is not { } text)
+        {
+            if (screen["title"] is not null)
+            {
+                gaps.Member(owner, "title", "a title is text");
+            }
+
+            if (screen["titleFrom"] is not null)
+            {
+                gaps.Member(owner, "titleFrom", "Screenplay needs a title text beside the data it comes from");
+            }
+
+            return null;
+        }
+
+        var title = new ScreenTitleSyntax(text, SourceLocation.Start);
+        if (screen["titleFrom"] is null)
+        {
+            return title;
+        }
+
+        var binding = SceneJson.Object(screen, "titleFrom");
+        var query = SceneJson.String(binding, "data");
+        var sources = ScreenHeading.DataIn(content).Where(data => data.Query == query).ToArray();
+        if (SceneJson.String(binding, "property") is not { } property || sources is not [var source])
+        {
+            gaps.Member(owner, "titleFrom", "a title binds to a property of the one data directive with that query");
+            return title;
+        }
+
+        return title with { Binding = new UiBindingSyntax(UiBindingKind.DataContext, $"{source.Type.Name}.{property}", SourceLocation.Start) };
     }
 
     static JsonObject Screen(ScreenSyntax screen, IReadOnlyList<FormSyntax> moduleForms, SceneScreenNames names)
@@ -164,15 +211,36 @@ static class SceneScreens
         var slotNatives = template is null
             ? new Dictionary<string, JsonArray> { [ContentSlot] = SceneNative.Capture(Content(screen.Directives)) }
             : template.Slots.ToDictionary(slot => slot.Name, slot => SceneNative.Capture(Content(slot.Directives), names: names), StringComparer.Ordinal);
+
+        // The first title beside a template is a member of the screen, unless its binding cannot be said there; then all of it stays native.
+        var title = template is null ? null : screen.Directives.OfType<ScreenTitleSyntax>().FirstOrDefault();
+        var titleFrom = title is null ? null : ScreenHeading.BindingOf(title, template!);
+        if (title?.Binding is not null && titleFrom is null)
+        {
+            title = null;
+        }
+
         var topLevel = template is null
             ? []
-            : SceneNative.Capture(screen.Directives, directive => ReferenceEquals(directive, template));
+            : SceneNative.Capture(screen.Directives, directive => ReferenceEquals(directive, template) || ReferenceEquals(directive, title));
         SceneNative.AttachScreen(json, topLevel, slotNatives, SceneNative.CaptureContributions(screen.Contributions.Where(contribution => !SceneContributions.IsCarried(contribution))));
 
         if (template is not null)
         {
             json["screenTemplate"] = template.Name;
             SceneNative.AttachTemplateReference(json, template.Blueprint, template.Version);
+        }
+
+        if (title is not null)
+        {
+            json["title"] = title.Text;
+            if (titleFrom is not null)
+            {
+                json["titleFrom"] = new JsonObject { ["data"] = titleFrom.Data, ["property"] = titleFrom.Property };
+            }
+
+            var declared = screen.Directives.ToList();
+            SceneNative.AttachTitleOrder(json, declared.FindIndex(directive => ReferenceEquals(directive, title)) > declared.FindIndex(directive => ReferenceEquals(directive, template)));
         }
 
         var behaviors = SceneBehaviors.ToJson(SceneElementImport.Behaviors(screen.Directives), names);

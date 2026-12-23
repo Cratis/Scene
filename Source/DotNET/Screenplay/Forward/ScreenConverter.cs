@@ -87,7 +87,7 @@ public static class ScreenConverter
     /// <param name="behaviors">What a <c language="csharp">uses</c> clause resolves against.</param>
     /// <param name="inherited">The behaviors attached above the screen, which run before its own.</param>
     /// <returns>The converted <see cref="SceneScreens.Screen"/>.</returns>
-    /// <exception cref="UnsupportedScreenContent">Thrown when the screen mixes a top-level <c language="csharp">template</c> directive with other top-level directives.</exception>
+    /// <exception cref="UnsupportedScreenContent">Thrown when a directive other than one title stands beside a top-level <c language="csharp">template</c> directive.</exception>
     public static SceneScreens.Screen Convert(
         ScreenplaySyntax.ScreenSyntax screen,
         string layoutName,
@@ -108,7 +108,7 @@ public static class ScreenConverter
     /// <param name="inherited">The behaviors attached above the screen, which run before its own.</param>
     /// <param name="path">The modules and features, outermost first, the screen was declared in - its place in the application hierarchy.</param>
     /// <returns>The converted <see cref="SceneScreens.Screen"/>.</returns>
-    /// <exception cref="UnsupportedScreenContent">Thrown when the screen mixes a top-level <c language="csharp">template</c> directive with other top-level directives.</exception>
+    /// <exception cref="UnsupportedScreenContent">Thrown when a directive other than one title stands beside a top-level <c language="csharp">template</c> directive.</exception>
     public static SceneScreens.Screen Convert(
         ScreenplaySyntax.ScreenSyntax screen,
         string layoutName,
@@ -140,11 +140,11 @@ public static class ScreenConverter
         IReadOnlyList<string> path,
         ConversionDiagnostics? diagnostics)
     {
-        var references = screen.Directives.OfType<ScreenplaySyntax.ScreenTemplateReferenceSyntax>().Count();
-        if (diagnostics is not null && screen.File is null && (references > 1 || (references == 1 && screen.Directives.Count() > 1)))
+        if (diagnostics is not null && ScreenHeading.FirstUnsupported(screen) is { } unsupported)
         {
             var owner = string.Join('.', path.Append(screen.Name));
-            diagnostics.Report(new("STAGE-SCENE-SCREEN-001", DiagnosticSeverity.Error, "mixed screen template content", owner, screen.Location, $"Unsupported template composition was omitted from '{owner}'."));
+            var kind = ScreenHeading.KindOf(unsupported, diagnostics);
+            diagnostics.Report(new("STAGE-SCENE-SCREEN-001", DiagnosticSeverity.Error, "mixed screen template content", owner, unsupported.Location, $"Screen '{owner}' was omitted: its '{kind}' directive cannot stand beside its template."));
             return null;
         }
 
@@ -157,8 +157,12 @@ public static class ScreenConverter
         var own = (screen.Contributions ?? [])
             .Select((contribution, index) => ContributionConverter.Convert(contribution, $"{screen.Name}.contribution[{index}]", scope, path));
 
+        var (title, titleFrom) = ScreenHeading.Of(screen);
+
         return new SceneScreens.Screen(screen.Name, layoutName, slotContent, forms, [.. contributions, .. own], screenTemplate)
         {
+            Title = title,
+            TitleFrom = titleFrom,
             Behaviors = [.. inherited, .. attached],
             Path = [.. path],
             Fits = Fits(screen)
@@ -185,9 +189,9 @@ public static class ScreenConverter
         }
 
         var templateReferences = screen.Directives.OfType<ScreenplaySyntax.ScreenTemplateReferenceSyntax>().ToList();
-        if (templateReferences.Count > 1 || (templateReferences.Count == 1 && screen.Directives.Count() > 1))
+        if (ScreenHeading.FirstUnsupported(screen) is { } unsupported)
         {
-            throw new UnsupportedScreenContent(screen.Name);
+            throw new UnsupportedScreenContent(screen.Name, unsupported.Location);
         }
 
         if (templateReferences.Count == 1)
