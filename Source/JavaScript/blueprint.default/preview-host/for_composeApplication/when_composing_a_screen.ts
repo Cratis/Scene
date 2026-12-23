@@ -84,6 +84,19 @@ describe('when composing a screen', () => {
         });
     });
 
+    describe('and the screen fills the slots in another order than its template declares', () => {
+        const application = ordersApplication();
+        application.screenTemplates = [{ name: 'List', fitsSlot: 'content', slots: [{ name: 'header' }, { name: 'main' }, { name: 'footer' }] }];
+        const screen = {
+            ...application.screens[1],
+            screenTemplate: 'List',
+            slotContent: { extra: [element('extra', 'test:page')], main: [element('table', 'test:page')], header: [element('filters', 'test:page')] },
+        };
+
+        it('should place the declared slots in the order of the template and the others after them', () =>
+            slotNames(screenContent(application, screen).content[0]).should.deep.equal(['header', 'main', 'extra']));
+    });
+
     describe('and the screen names a template of the blueprint the document does not declare', () => {
         it('should compose it as the document would its own', () => {
             const application = ordersApplication();
