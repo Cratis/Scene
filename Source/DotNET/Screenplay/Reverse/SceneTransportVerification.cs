@@ -20,7 +20,7 @@ static class SceneTransportVerification
     static readonly ScreenplayPrinter _printer = new();
     static readonly ScreenplayCompiler _compiler = new();
 
-    public static bool Compiles(IReadOnlyList<ScreenSyntax> screens, IReadOnlyList<FormSyntax> forms, SceneDeclarationSet declarations, SceneTransportGaps gaps, IReadOnlyCollection<string>? foreignScreens) =>
+    public static bool CanReopen(IReadOnlyList<ScreenSyntax> screens, IReadOnlyList<FormSyntax> forms, SceneDeclarationSet declarations, SceneTransportGaps gaps, IReadOnlyCollection<string>? foreignScreens) =>
         Reopen(screens, forms, declarations, gaps, foreignScreens) is not null;
 
     public static void RoundTrip(string role, JsonObject source, IReadOnlyList<ScreenSyntax> screens, IReadOnlyList<FormSyntax> forms, SceneDeclarationSet declarations, SceneTransportGaps gaps, bool verbatim, IReadOnlyCollection<string>? foreignScreens)
@@ -42,6 +42,8 @@ static class SceneTransportVerification
         {
             document.Remove(SceneNative.Member);
         }
+
+        SceneNative.LiftTitles(withoutNavigation, document);
 
         if (SceneDocumentCanonicalForm.FirstDifference(withoutNavigation, document) is { } difference)
         {
@@ -105,6 +107,64 @@ static class SceneTransportVerification
             SourceLocation.Start));
     }
 
+    static bool IsBoundTitle(ScreenDirectiveSyntax directive) => directive is ScreenTitleSyntax { Binding: not null };
+
+    static bool HasBoundHeading(ScreenSyntax screen) =>
+        screen.Directives.OfType<ScreenTemplateReferenceSyntax>().Any() &&
+        screen.Directives.OfType<ScreenTitleSyntax>().ToArray() is [{ Binding: not null }];
+
+    static ScreenSyntax WithoutHeadingBinding(ScreenSyntax screen) => HasBoundHeading(screen)
+        ? screen with { Directives = [.. screen.Directives.Select(directive => directive is ScreenTitleSyntax { Binding: not null } title ? title with { Binding = null } : directive)] }
+        : screen;
+
+    /// <summary>
+    /// Pairs a parsed heading with the literal heading at the same position in the compiled screen. Only the parsed
+    /// heading is restored; all other directives and declarations come from the compiled transport.
+    /// </summary>
+    static ScreenSyntax[]? RestoreHeadings(IEnumerable<ScreenSyntax> compiled, IEnumerable<ScreenSyntax> parsed, IEnumerable<ScreenSyntax> original, SceneTransportGaps gaps)
+    {
+        var screens = compiled.ToArray();
+        var written = parsed.ToLookup(screen => screen.Name, StringComparer.Ordinal);
+        foreach (var screen in original.Where(HasBoundHeading))
+        {
+            var directives = screen.Directives.ToArray();
+            var position = Array.FindIndex(directives, IsBoundTitle);
+            var authored = (ScreenTitleSyntax)directives[position];
+            var targets = Enumerable.Range(0, screens.Length).Where(index => screens[index].Name == screen.Name).ToArray();
+            if (written[screen.Name].ToArray() is [var parsedScreen] && targets is [var target] &&
+                RestoreHeading(screens[target], parsedScreen.Directives.ElementAtOrDefault(position), position, authored) is { } restored)
+            {
+                screens[target] = restored;
+                continue;
+            }
+
+            gaps.Member($"screen '{screen.Name}'", "titleFrom", "the parsed heading could not be paired with the compiled screen");
+            return null;
+        }
+
+        return screens;
+    }
+
+    static ScreenSyntax? RestoreHeading(ScreenSyntax compiled, ScreenDirectiveSyntax? parsed, int position, ScreenTitleSyntax authored)
+    {
+        if (parsed is not ScreenTitleSyntax heading || !SameHeading(heading, authored))
+        {
+            return null;
+        }
+
+        var directives = compiled.Directives.ToArray();
+        if (directives.ElementAtOrDefault(position) is not ScreenTitleSyntax { Binding: null } literal || literal.Text != heading.Text)
+        {
+            return null;
+        }
+
+        directives[position] = heading;
+        return compiled with { Directives = directives };
+    }
+
+    static bool SameHeading(ScreenTitleSyntax parsed, ScreenTitleSyntax authored) =>
+        (parsed.Text, parsed.Binding?.Path, parsed.Binding?.BindingKind) == (authored.Text, authored.Binding?.Path, authored.Binding?.BindingKind);
+
     static (IEnumerable<ScreenSyntax> Screens, IEnumerable<FormSyntax> Forms, SceneDeclarationSet Declarations)? Reopen(IReadOnlyList<ScreenSyntax> screens, IReadOnlyList<FormSyntax> forms, SceneDeclarationSet declarations, SceneTransportGaps gaps, IReadOnlyCollection<string>? foreignScreens)
     {
         // A picker chooses from a query the application declares, so the skeleton declares the ones the forms choose from.
@@ -115,20 +175,68 @@ static class SceneTransportVerification
         // Declare foreign screens in a separate slice for resolution, without reopening them as part of the document.
         var stubs = (foreignScreens ?? []).Except(screens.Select(screen => screen.Name), StringComparer.Ordinal).Where(SceneJson.IsIdentifier)
             .Select(name => new ScreenSyntax(name, null, [], SourceLocation.Start)).ToArray();
-        var feature = new FeatureSyntax("Screens", [], stubs.Length == 0 ? [slice] : [slice, slice with { Name = "ForeignScreens", Screens = stubs, Queries = [] }], SourceLocation.Start);
+        var foreign = slice with { Name = "ForeignScreens", Screens = stubs, Queries = [] };
 
         // How the document's features refine outlets is proven where it is written: on features of that name, beside the one the screens are in.
-        var levels = declarations.FeatureOutlets.Select(level => new FeatureSyntax(level.Feature, [], [], SourceLocation.Start) { Outlets = level.Outlets });
-        var module = new ModuleSyntax(ModuleName, declarations.ScreenTemplates, [feature, .. levels], SourceLocation.Start, Forms: forms, DialogTemplates: declarations.DialogTemplates);
-        var application = new ApplicationSyntax([], [], [], [module, .. HookedModules(screens, declarations)], SourceLocation.Start, Layouts: declarations.Layouts.Count > 0 ? declarations.Layouts : null)
+        var levels = declarations.FeatureOutlets.Select(level => new FeatureSyntax(level.Feature, [], [], SourceLocation.Start) { Outlets = level.Outlets }).ToArray();
+        var hooked = HookedModules(screens, declarations).ToArray();
+        ApplicationSyntax Application(SliceSyntax transported)
         {
-            Exposures = declarations.Exposures,
-            InstanceContributions = declarations.Instances
-        };
+            var feature = new FeatureSyntax("Screens", [], stubs.Length == 0 ? [transported] : [transported, foreign], SourceLocation.Start);
+            var module = new ModuleSyntax(ModuleName, declarations.ScreenTemplates, [feature, .. levels], SourceLocation.Start, Forms: forms, DialogTemplates: declarations.DialogTemplates);
+            return new([], [], [], [module, .. hooked], SourceLocation.Start, Layouts: declarations.Layouts.Count > 0 ? declarations.Layouts : null)
+            {
+                Exposures = declarations.Exposures,
+                InstanceContributions = declarations.Instances
+            };
+        }
+
+        if (CompileTransport(screens, slice, Application, gaps) is not { } transport)
+        {
+            return null;
+        }
+
+        var (compiled, parsed) = transport;
+        var reopened = compiled.Modules.Single(candidate => string.Equals(candidate.Name, ModuleName, StringComparison.Ordinal));
+        var reopenedScreens = reopened.Features.Single(candidate => candidate.Slices.Any()).Slices.Single(candidate => candidate.Name == slice.Name).Screens;
+        if (parsed is not null)
+        {
+            var parsedScreens = parsed.Modules.Where(module => module.Name == ModuleName).SelectMany(module => module.Features)
+                .Where(feature => feature.Name == "Screens").SelectMany(feature => feature.Slices).Where(candidate => candidate.Name == slice.Name)
+                .SelectMany(candidate => candidate.Screens);
+            if (RestoreHeadings(reopenedScreens, parsedScreens, screens, gaps) is not { } restored)
+            {
+                return null;
+            }
+
+            reopenedScreens = restored;
+        }
+
+        return (reopenedScreens, reopened.Forms ?? [], SceneDeclarationSet.Of(compiled, reopened));
+    }
+
+    static (ApplicationSyntax Compiled, ApplicationSyntax? Parsed)? CompileTransport(IReadOnlyList<ScreenSyntax> screens, SliceSyntax slice, Func<SliceSyntax, ApplicationSyntax> application, SceneTransportGaps gaps)
+    {
         string source;
+        ApplicationSyntax? parsed = null;
         try
         {
-            source = _printer.Print(application);
+            source = _printer.Print(application(slice));
+            if (screens.Any(HasBoundHeading))
+            {
+                // The assembled host owns the title's read model and query. Prove the authored binding's syntax,
+                // then compile everything else without asking the standalone skeleton to validate that binding.
+                var parsing = _compiler.Parse(source);
+                if (parsing is not { Success: true, Value: { } syntax })
+                {
+                    var error = parsing.Diagnostics.FirstOrDefault(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+                    gaps.Add($"Scene document does not parse as typed Screenplay: {error?.Message ?? "the parser refused it"}.");
+                    return null;
+                }
+
+                parsed = syntax;
+                source = _printer.Print(application(slice with { Screens = [.. screens.Select(WithoutHeadingBinding)] }));
+            }
         }
         catch (UnsupportedSyntaxForPrinting unsupported)
         {
@@ -144,8 +252,6 @@ static class SceneTransportVerification
             return null;
         }
 
-        var reopened = compiled.Modules.Single(candidate => string.Equals(candidate.Name, ModuleName, StringComparison.Ordinal));
-        var reopenedScreens = reopened.Features.Single(candidate => candidate.Slices.Any()).Slices.Single(candidate => candidate.Name == slice.Name).Screens;
-        return (reopenedScreens, reopened.Forms ?? [], SceneDeclarationSet.Of(compiled, reopened));
+        return (compiled, parsed);
     }
 }

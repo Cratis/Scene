@@ -184,13 +184,13 @@ export function previewApplicationOf(scene: PreviewScene, runtime: ScreenEditorR
  *
  * @param screens The screens of the preview.
  * @param dialogTemplates The dialog templates the screens are drawn from.
- * @returns The screens, a dialog's header filled when it has a form and its header is empty.
+ * @returns The screens, a dialog's header filled when it has a form, its header is empty and it declares no title of its own.
  */
 export function withDialogTitles(screens: readonly Screen[], dialogTemplates: readonly Pick<ScreenTemplate, 'name' | 'slots'>[]): Screen[] {
     return screens.map(screen => {
         const template = dialogTemplates.find(candidate => candidate.name === screen.screenTemplate);
         const title = dialogTitleOf(screen);
-        if (!template || title === undefined || !template.slots.some(slot => slot.name === 'header') || (screen.slotContent.header ?? []).length > 0) return screen;
+        if (!template || title === undefined || screen.title?.trim() || !template.slots.some(slot => slot.name === 'header') || (screen.slotContent.header ?? []).length > 0) return screen;
         return { ...screen, slotContent: { ...screen.slotContent, header: [externalComponent(`dialog-title-${screen.name}`, ComponentName.PageHeader, { title })] } };
     });
 }

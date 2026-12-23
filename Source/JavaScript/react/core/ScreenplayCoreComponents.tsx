@@ -1,11 +1,10 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useContext } from 'react';
 import { resolveArgumentSource } from '@cratis/scene.engine';
 import type { ExternalComponent } from '@cratis/scene.model';
 import { RegisteredComponentProps, useRenderBindingScope } from '../renderer';
-import { ScreenTitleContext } from '../ScreenTitleContext';
+import { useScreenHeading } from '../ScreenTitleContext';
 import { CoreGuardedAction } from './CoreGuardedAction';
 
 function textProperty(properties: Record<string, unknown>, name: string, fallback = ''): string {
@@ -74,7 +73,7 @@ export function CoreNavigate({ element }: RegisteredComponentProps) {
 
 /** Renders a Screenplay title directive. */
 export function CoreTitle({ element }: RegisteredComponentProps) {
-    const screenTitle = useContext(ScreenTitleContext);
+    const screenTitle = useScreenHeading(element.id);
     return <h1 data-scene-id={element.id}>{screenTitle ?? textProperty(element.properties, 'text')}</h1>;
 }
 

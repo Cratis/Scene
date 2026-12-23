@@ -26,6 +26,11 @@ public static class SceneNative
     /// </summary>
     public const string Member = "native";
 
+    /// <summary>
+    /// The member that marks a title placed after its template.
+    /// </summary>
+    internal const string TitleAfterTemplateMember = "titleAfterTemplate";
+
     const string Placeholder = "Native";
     const string ApplicationMember = "application";
     const string ModuleMember = "module";
@@ -151,6 +156,44 @@ public static class SceneNative
             screen[Member] = native;
         }
     }
+
+    /// <summary>
+    /// A document written before titles were screen members keeps a title beside its template natively. It reads back as the
+    /// members, so the source is brought to that form before the two are compared.
+    /// </summary>
+    public static void LiftTitles(JsonObject source, JsonObject reopened)
+    {
+        if (source["screens"] is not JsonArray screens || reopened["screens"] is not JsonArray returned)
+        {
+            return;
+        }
+
+        foreach (var (screen, other) in screens.Zip(returned))
+        {
+            if (screen is JsonObject written && other is JsonObject read && written["title"] is null && read["title"] is not null)
+            {
+                LiftTitle(written, read);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A screen's title is printed before its template; only the other order is kept.
+    /// </summary>
+    public static void AttachTitleOrder(JsonObject screen, bool followsTemplate)
+    {
+        if (!followsTemplate)
+        {
+            return;
+        }
+
+        var native = screen[Member] as JsonObject ?? [];
+        native[TitleAfterTemplateMember] = true;
+        screen[Member] = native;
+    }
+
+    public static bool TitleFollowsTemplate(JsonObject screen, SceneElementScope scope) =>
+        scope.IncludeNative && SceneJson.Object(screen, Member)?[TitleAfterTemplateMember] is JsonValue value && value.TryGetValue<bool>(out var follows) && follows;
 
     /// <summary>
     /// The blueprint package and the version range a screen's template reference names: a Scene screen names its template and no
@@ -504,6 +547,58 @@ public static class SceneNative
         var indent = lines[header].Length - lines[header].TrimStart().Length;
         var body = lines.Skip(header + 1).TakeWhile(line => line.Trim().Length == 0 || line.Length - line.TrimStart().Length > indent).ToArray();
         return string.Join('\n', body.Select(line => line.Length >= indent + Indent ? line[(indent + Indent)..] : line.TrimStart()).ToArray()).TrimEnd();
+    }
+
+    static void LiftTitle(JsonObject screen, JsonObject reopened)
+    {
+        if (screen[Member] is not JsonObject native || native[ScreenSlot] is not JsonArray entries)
+        {
+            return;
+        }
+
+        foreach (var entry in entries.OfType<JsonObject>().ToArray())
+        {
+            if (ParseDirectives(SceneJson.String(entry, "text"))?.Item1 is not [ScreenTitleSyntax title] || title.Text != SceneJson.String(reopened, "title"))
+            {
+                continue;
+            }
+
+            screen["title"] = title.Text;
+            if (title.Binding is not null && reopened["titleFrom"] is { } binding)
+            {
+                screen["titleFrom"] = binding.DeepClone();
+            }
+
+            PromoteNativeTitle(screen, native, entries, entry);
+
+            return;
+        }
+    }
+
+    static void PromoteNativeTitle(JsonObject screen, JsonObject native, JsonArray entries, JsonObject title)
+    {
+        var titleAt = SceneJson.Integer(title["at"]) ?? 1;
+        var titleIndex = entries.IndexOf(title);
+        for (var index = 0; index < entries.Count; index++)
+        {
+            if (entries[index] is JsonObject entry && SceneJson.Integer(entry["at"]) is { } at &&
+                (at > titleAt || (at == titleAt && index > titleIndex)))
+            {
+                entry["at"] = at + 1;
+            }
+        }
+
+        entries.RemoveAt(titleIndex);
+        if (entries.Count == 0)
+        {
+            native.Remove(ScreenSlot);
+        }
+
+        AttachTitleOrder(screen, titleAt > 0);
+        if (native.Count == 0)
+        {
+            screen.Remove(Member);
+        }
     }
 
     /// <summary>

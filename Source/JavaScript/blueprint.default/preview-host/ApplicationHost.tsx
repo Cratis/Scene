@@ -6,13 +6,13 @@ import { BindingSourceKind, DialogTemplate, SceneElement, type EffectiveConfigur
 import { BindingResolver, BindingScope, ShellOrigin, ShellSource, resolveBindingExpression } from '@cratis/scene.engine';
 import {
     ComponentRegistry, NavigationActivationPolicy, NavigationActivationProvider, SceneElementView, SceneHistory, SceneNavigationContextValue, SceneNavigationModel, SceneNavigationModelProvider,
-    SceneNavigationProvider, SceneSlotContext, ScreenTitleContext, SliceDialogView, collectSlotOwners, createMemorySceneHistory, shellSlotOwner, navigationDestinations,
+    SceneNavigationProvider, SceneSlotContext, ScreenTitleContext, ScreenTitleHeadingContext, SliceDialogView, collectSlotOwners, createMemorySceneHistory, shellSlotOwner, navigationDestinations,
     sceneRoutesFrom, sliceDialogParameters, useRenderBindingScope, useSceneHistoryNavigation,
 } from '@cratis/scene.react';
 import { LayoutConfigProvider, LayoutConfigState, useLayoutConfig } from '../configuration';
 import { ApplicationDocument } from './ApplicationDocument';
 import { previewRegistry } from './PreviewTemplate';
-import { CompositionOptions, collectDestinations, composeDialog, composeSlotScreen, effectiveShellOf } from './composeApplication';
+import { CompositionOptions, collectDestinations, composeDialog, composeSlotScreenWithHeading, effectiveShellOf } from './composeApplication';
 import { composeHostedScreen } from './composeHostedScreen';
 
 export interface ApplicationHostProps {
@@ -108,9 +108,10 @@ export function ApplicationHost({ application, composition = {}, navigationModel
     const hostHistory = history ?? memoryHistory;
     const screens = application.screens;
 
-    const slotScreens = useMemo(
-        () => Object.fromEntries(screens.map(candidate => [candidate.name, composeSlotScreen(application, candidate, composition)])),
+    const placedScreens = useMemo(
+        () => Object.fromEntries(screens.map(candidate => [candidate.name, { binding: candidate.titleFrom, ...composeSlotScreenWithHeading(application, candidate, composition) }])),
         [application, composition, screens]);
+    const slotScreens = useMemo(() => Object.fromEntries(Object.entries(placedScreens).map(([name, { element }]) => [name, element])), [placedScreens]);
     const destinations = useMemo(
         () => [...collectDestinations(application), ...navigationDestinations(navigationModel.structure, navigationModel.navigation, navigationModel.screenFor)],
         [application, navigationModel]);
@@ -139,7 +140,13 @@ export function ApplicationHost({ application, composition = {}, navigationModel
 
     const screen = screens.find(candidate => candidate.name === navigation.primaryScreen) ?? screens.find(candidate => candidate.name === initialScreen) ?? screens[0];
     const composed = useMemo(() => screen ? composeHostedScreen(application, screen, hostedComposition, registry) : undefined, [application, hostedComposition, registry, screen]);
-    const slotContext = useMemo(() => ({ screens: slotScreens, registry }), [slotScreens, registry]);
+    const slotContext = useMemo(() => ({
+        screens: slotScreens,
+        registry,
+        scopeScreen: (name: string, content: ReactNode) => <PlacedScreenTitleScope {...placedScreens[name]} queryResults={queryResults}>
+            {content}
+        </PlacedScreenTitleScope>,
+    }), [slotScreens, registry, placedScreens, queryResults]);
 
     const dialogTemplate = navigation.currentDialog ? application.dialogTemplates?.find(candidate => candidate.name === navigation.currentDialog) : undefined;
     const sliceDialog = !dialogTemplate && navigation.currentDialog && sliceDialogParameters(navigation.currentDialogParameters) !== undefined;
@@ -151,11 +158,13 @@ export function ApplicationHost({ application, composition = {}, navigationModel
     const paintsCanvas = ownRoot?.origin === ShellOrigin.Root && ownRoot.source === ShellSource.Own;
     const primary = (
         <ScreenTitleScope binding={screen?.titleFrom} queryResults={queryResults}>
-            <div data-scene-slot='primary' data-scene-url={navigation.currentUrl} data-scene-screen={navigation.primaryScreen}>
-                {composed && <Drawn>{renderScreen
-                    ? () => renderScreen(composed.element, composed.configuration, navigation)
-                    : () => <SceneElementView element={composed.element} registry={registry} resolveBinding={resolveBinding} queryResults={queryResults} configuration={composed.configuration} />}</Drawn>}
-            </div>
+            <ScreenTitleHeadingContext.Provider value={composed?.heading}>
+                <div data-scene-slot='primary' data-scene-url={navigation.currentUrl} data-scene-screen={navigation.primaryScreen}>
+                    {composed && <Drawn>{renderScreen
+                        ? () => renderScreen(composed.element, composed.configuration, navigation)
+                        : () => <SceneElementView element={composed.element} registry={registry} resolveBinding={resolveBinding} queryResults={queryResults} configuration={composed.configuration} />}</Drawn>}
+                </div>
+            </ScreenTitleHeadingContext.Provider>
         </ScreenTitleScope>
     );
 
@@ -209,6 +218,14 @@ function ScreenTitleScope({ binding, queryResults, children }: { binding: Screen
     const scope = useRenderBindingScope();
     const results = binding && queryResults && Object.hasOwn(queryResults, binding.data) ? queryResults : scope.queryResults;
     return <ScreenTitleContext.Provider value={loadedScreenTitle(binding, results)}>{children}</ScreenTitleContext.Provider>;
+}
+
+function PlacedScreenTitleScope({ binding, heading, queryResults, children }: { binding?: Screen['titleFrom']; heading?: string; queryResults?: Record<string, unknown>; children: ReactNode }) {
+    // Read the host's results, not the primary screen's inherited render scope.
+    const title = heading === undefined ? undefined : loadedScreenTitle(binding, queryResults);
+    return <ScreenTitleContext.Provider value={title}>
+        <ScreenTitleHeadingContext.Provider value={heading}>{children}</ScreenTitleHeadingContext.Provider>
+    </ScreenTitleContext.Provider>;
 }
 
 function loadedScreenTitle(binding: Screen['titleFrom'], queryResults: Record<string, unknown> | undefined): string | undefined {

@@ -138,6 +138,25 @@ public static class ScreenDirectiveConverter
         ];
     }
 
+    internal static string Kind(ScreenplaySyntax.ScreenDirectiveSyntax directive, ConversionDiagnostics? diagnostics) =>
+        directive switch
+        {
+            ScreenplaySyntax.ScreenDataSyntax => "data",
+            ScreenplaySyntax.ScreenNeedSyntax => "data",
+            ScreenplaySyntax.ScreenActionSyntax => "action",
+            ScreenplaySyntax.ScreenGuardedActionSyntax => "guarded-action",
+            ScreenplaySyntax.ScreenSectionSyntax => "section",
+            ScreenplaySyntax.ScreenNavigateSyntax => "navigate",
+            ScreenplaySyntax.ScreenTitleSyntax => "title",
+            ScreenplaySyntax.ScreenTableSyntax => "table",
+            ScreenplaySyntax.ScreenSummarySyntax => "summary",
+            ScreenplaySyntax.ScreenToolbarSyntax => "toolbar",
+            ScreenplaySyntax.ScreenComponentSyntax => "component",
+            ScreenplaySyntax.ScreenCodeSyntax => "code",
+            ScreenplaySyntax.ScreenShowSyntax => "show",
+            _ => diagnostics is null ? throw new UnknownScreenDirective(directive.GetType().Name) : "unsupported",
+        };
+
     static SceneElements.ExternalComponent? Convert(ScreenplaySyntax.ScreenDirectiveSyntax directive, string id, BehaviorScope scope) =>
         directive switch
         {
@@ -518,23 +537,4 @@ public static class ScreenDirectiveConverter
             [ShowsByProperty] = show.By,
             [ShowsFromProperty] = show.Element,
         });
-
-    static string Kind(ScreenplaySyntax.ScreenDirectiveSyntax directive, ConversionDiagnostics? diagnostics) =>
-        directive switch
-        {
-            ScreenplaySyntax.ScreenDataSyntax => "data",
-            ScreenplaySyntax.ScreenNeedSyntax => "data",
-            ScreenplaySyntax.ScreenActionSyntax => "action",
-            ScreenplaySyntax.ScreenGuardedActionSyntax => "guarded-action",
-            ScreenplaySyntax.ScreenSectionSyntax => "section",
-            ScreenplaySyntax.ScreenNavigateSyntax => "navigate",
-            ScreenplaySyntax.ScreenTitleSyntax => "title",
-            ScreenplaySyntax.ScreenTableSyntax => "table",
-            ScreenplaySyntax.ScreenSummarySyntax => "summary",
-            ScreenplaySyntax.ScreenToolbarSyntax => "toolbar",
-            ScreenplaySyntax.ScreenComponentSyntax => "component",
-            ScreenplaySyntax.ScreenCodeSyntax => "code",
-            ScreenplaySyntax.ScreenShowSyntax => "show",
-            _ => diagnostics is null ? throw new UnknownScreenDirective(directive.GetType().Name) : "unsupported",
-        };
 }

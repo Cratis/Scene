@@ -66,8 +66,10 @@ export function CoreSlot({ element }: RegisteredComponentProps) {
 
     const closable = shape.closable || (shape.optional && (shape.role === SlotRole.Pane || shape.role === SlotRole.Panel));
     const close = () => (route ? router?.closeSlot(shape.name) : navigation?.closeSlot(shape.name));
-    const view = (shown: NonNullable<typeof screen>, registry: NonNullable<typeof slots>['registry']) =>
-        <SceneElementView element={shown} registry={registry} dataContext={navigation?.bindingScope.dataContext} queryResults={navigation?.bindingScope.queryResults} />;
+    const view = screen && slots && placed ? (
+        <SceneElementView element={screen} registry={slots.registry} dataContext={navigation?.bindingScope.dataContext} queryResults={navigation?.bindingScope.queryResults} />
+    ) : null;
+    const scoped = view && placed && slots?.scopeScreen ? slots.scopeScreen(placed, view) : view;
     const attributes = {
         'data-scene-slot': shape.name,
         'data-scene-slot-screen': placed,
@@ -80,9 +82,9 @@ export function CoreSlot({ element }: RegisteredComponentProps) {
         {closable && placed && <div className='scene-slot-bar'>
             <button type='button' className='scene-slot-close' aria-label='Close' onClick={close}>Close</button>
         </div>}
-        {screen && slots && (route
-            ? <SceneSlotRouteContext.Provider value={route.parameters}>{view(screen, slots.registry)}</SceneSlotRouteContext.Provider>
-            : view(screen, slots.registry))}
+        {route && view
+            ? <SceneSlotRouteContext.Provider value={route.parameters}>{scoped}</SceneSlotRouteContext.Provider>
+            : scoped}
     </>;
 
     return shape.role === SlotRole.Panel

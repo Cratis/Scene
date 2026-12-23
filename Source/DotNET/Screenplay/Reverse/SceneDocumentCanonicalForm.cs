@@ -50,6 +50,10 @@ public static class SceneDocumentCanonicalForm
         {
             json = SceneTemplates.WithRecursiveMarks(json);
         }
+        else if (owner == "screens")
+        {
+            json = WithoutUnusedTitleOrder(json);
+        }
 
         var defaults = SceneElementFrame.Defaults();
         var isBinding = SceneValues.IsBinding(json);
@@ -66,6 +70,18 @@ public static class SceneDocumentCanonicalForm
         }
 
         return result;
+    }
+
+    static JsonObject WithoutUnusedTitleOrder(JsonObject screen)
+    {
+        if (screen["title"] is not null || screen[SceneNative.Member] is not JsonObject native || !native.ContainsKey(SceneNative.TitleAfterTemplateMember))
+        {
+            return screen;
+        }
+
+        var copy = (JsonObject)screen.DeepClone();
+        copy[SceneNative.Member]!.AsObject().Remove(SceneNative.TitleAfterTemplateMember);
+        return copy;
     }
 
     static JsonNode? Member(string key, JsonNode? value, bool isBinding, string? owner) => key switch

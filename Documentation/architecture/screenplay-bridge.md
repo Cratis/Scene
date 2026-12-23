@@ -39,6 +39,10 @@ runtime cannot execute as `SceneApplication.RuntimeIssues`. A host decides what 
 
 Toolbar actions retain their explicit `parameter` bindings and `choose` declarations as optional members of the [outlet action](../blueprints/outlets.md#kinds-and-their-items). Screenplay still validates those declarations; the bridge transports them without filling in unbound command inputs.
 
+A screen can have one `title` beside one `template`. The bridge maps it to `Screen.Title` and maps
+`from data` to `Screen.TitleFrom`. A title inside a slot remains a `core:title` element. A second title,
+a second template or any other directive beside the template still prevents that screen from converting.
+
 ### What stays in the host
 
 The conversion is pure. What is not pure stays with the host that has the context for it:
@@ -163,6 +167,16 @@ meaning, and what a realization cannot recover is **reported as an explicit loss
 | --- | --- |
 | Screenplay → Scene → Screenplay | The design system, its theme, layouts, UI profiles, free screens, their shapes and what each adopting slice provides come back as printed-identical constructs. The screen of a role comes back as the same screen. |
 | Scene → Screenplay → Scene | A document edited by the engine - every document of the shared edit corpus, after every case's edits - comes back as the document the engine produced. A typed document comes back rebuilt from the Screenplay, not handed back verbatim. |
+
+A title beside a template comes back on the same side of the template, with its fallback text and any data binding.
+Older documents that kept the title as native Screenplay still read back. The bridge preserves the authored query reference and property path.
+In the [published Screenplay v65 vector](https://github.com/Cratis/Screenplay/blob/v7.27.0/Source/DotNET/Screenplay/Semantics/Serialization/Golden/full-esm-v65.json),
+`ProjectDetails` keeps `Project` as its fallback and identifies the binding by the semantic `GetProject` query ID and the `name` property.
+That ID belongs to the compiled contract, not to the Scene document.
+
+`IsTyped` and a clean `ForStage()` projection show that the screen can travel as typed Screenplay, not that it can run.
+Standalone screen-text export reports transport warnings, such as an ambiguous on-screen data source or an unwritable property path.
+The compiler checks whether the property exists and reads a single item when the screen is built in its original host application.
 
 A round trip does not preserve where a screen sits on a board. The documents hold screens by role, so Screenplay → Scene → Screenplay
 puts them in the one slice of the application; the slices of the original board (and their queries and read models) belong to the host that has the board.

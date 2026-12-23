@@ -9,6 +9,10 @@ namespace Cratis.Scene.Screenplay.Reverse;
 /// <summary>
 /// One Scene document as typed Screenplay: the screens and the module forms it reads back as, the diagnostics naming what could not travel typed, and the declarations it brings.
 /// </summary>
+/// <param name="Screens">The exported screens.</param>
+/// <param name="Forms">The exported forms.</param>
+/// <param name="Diagnostics">The transport gaps found during export.</param>
+/// <param name="IsTyped">Whether the document has a typed projection, not whether the assembled host can run it.</param>
 public sealed record SceneDocumentScreenplayExport(
     IReadOnlyList<ScreenSyntax> Screens,
     IReadOnlyList<FormSyntax> Forms,
@@ -20,8 +24,8 @@ public sealed record SceneDocumentScreenplayExport(
     public SceneDeclarationSet Declarations { get; init; } = SceneDeclarationSet.Empty;
 
     /// <summary>
-    /// What a stage can render: the typed screens without the preservation carrier, and no screen at all for a document that
-    /// could only be carried. The diagnostics still name everything that was left out.
+    /// The typed screens without the preservation carrier, and no screen at all for a document that could only be carried.
+    /// The diagnostics still name everything that was left out. A clean projection proves transport, not runtime admission.
     /// </summary>
     public SceneDocumentScreenplayExport ForStage() => new(
         [.. Screens
@@ -94,6 +98,8 @@ public static class SceneDocumentScreenplayBridge
 
     /// <summary>
     /// Exports a Scene document with references to screens declared elsewhere in the application.
+    /// A clean typed export proves transport. The compiler validates title bindings against the real queries and read models
+    /// when the screens are assembled in their original host application.
     /// </summary>
     /// <param name="screenName">The role name used to name this document's screens.</param>
     /// <param name="actorId">The actor identifier used if the document needs to be preserved.</param>
@@ -129,20 +135,22 @@ public static class SceneDocumentScreenplayBridge
 
         if (!gaps.Any)
         {
-            var (nativeScreens, nativeForms, nativeDeclarations) = SceneScreens.ToSyntax(role, root, new SceneTransportGaps());
-            return new(nativeScreens, nativeForms, [], true) { Declarations = nativeDeclarations };
+            var (nativeScreens, nativeForms, nativeDeclarations) = SceneScreens.ToSyntax(role, root, new SceneTransportGaps(), templateTitleGaps: gaps);
+            return gaps.Any
+                ? Carried(nativeScreens, nativeForms, actorId, document, gaps) with { Declarations = nativeDeclarations }
+                : new(nativeScreens, nativeForms, [], true) { Declarations = nativeDeclarations };
         }
 
-        // The typed part still reaches the stage when it compiles - with the document's declarations if they compile too.
-        if (SceneTransportVerification.Compiles(screens, forms, declarations, new SceneTransportGaps(), foreignScreens))
+        // The typed part still reaches the stage when it can be reopened, with the document's declarations if they reopen too.
+        if (SceneTransportVerification.CanReopen(screens, forms, declarations, new SceneTransportGaps(), foreignScreens))
         {
-            var (nativeScreens, nativeForms, nativeDeclarations) = SceneScreens.ToSyntax(role, root, new SceneTransportGaps());
+            var (nativeScreens, nativeForms, nativeDeclarations) = SceneScreens.ToSyntax(role, root, new SceneTransportGaps(), templateTitleGaps: gaps);
             return Carried(nativeScreens, nativeForms, actorId, document, gaps) with { Declarations = nativeDeclarations };
         }
 
-        if (SceneTransportVerification.Compiles(screens, forms, SceneDeclarationSet.Empty, new SceneTransportGaps(), foreignScreens))
+        if (SceneTransportVerification.CanReopen(screens, forms, SceneDeclarationSet.Empty, new SceneTransportGaps(), foreignScreens))
         {
-            var (nativeScreens, nativeForms, _) = SceneScreens.ToSyntax(role, root, new SceneTransportGaps());
+            var (nativeScreens, nativeForms, _) = SceneScreens.ToSyntax(role, root, new SceneTransportGaps(), templateTitleGaps: gaps);
             return Carried(nativeScreens, nativeForms, actorId, document, gaps);
         }
 
