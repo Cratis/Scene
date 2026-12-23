@@ -80,15 +80,15 @@
         "@primereact/headless": "11.2.0",
         "@primereact/ui": "11.2.0",
         "@primeuix/themes": "^3.0.1",
-        "@storybook/addon-links": "^10.6.2",
-        "@storybook/react": "^10.6.2",
-        "@storybook/react-vite": "^10.6.2",
+        "@storybook/addon-links": "^11.0.6",
+        "@storybook/react": "^11.0.6",
+        "@storybook/react-vite": "^11.0.6",
         "primeicons": "8.0.2",
         "primereact": "11.2.0",
         "react": "^19.3.1",
         "react-dom": "^19.3.1",
         "reflect-metadata": "0.2.2",
-        "storybook": "^10.6.2"
+        "storybook": "^11.0.6"
     },
     "peerDependencies": {
         "@cratis/arc": ">=20.3.1 <26",

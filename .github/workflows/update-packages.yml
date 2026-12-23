@@ -14,9 +14,8 @@ jobs:
     with:
       # The Lucide bundle (catalog.json, manifest version and icon count) is generated from lucide-static, and a spec
       # fails when lucide-react drifts from the manifest. Bump both together and run generate-lucide-catalog deliberately.
-      # The jsdom 31, glob 15, rollup 5 and Storybook 11 majors make the editor's `yarn ci` exit 1 right after a fully
-      # green vitest run; adopt them deliberately one at a time.
+      # Keep rollup 5 excluded until it meets the seven-day release age and passes editor CI.
       # TypeScript stays excluded as in the shared default.
-      npm-package-exclusions: typescript,lucide-react,lucide-static,jsdom,glob,rollup,storybook,@storybook/addon-links,@storybook/react,@storybook/react-vite
+      npm-package-exclusions: typescript,lucide-react,lucide-static,rollup
     secrets:
       PAT_WORKFLOWS: ${{ secrets.PAT_WORKFLOWS }}
