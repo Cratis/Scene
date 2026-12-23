@@ -173,6 +173,16 @@ function mergeSlots(...sources: (Record<string, SceneElement[]> | undefined)[]):
     return merged;
 }
 
+/**
+ * The slots in the order the template declares them. A screen can fill them in any order, and a template without an arrangement
+ * is drawn in the order it is given. Slots the template does not declare come last, in the order they were filled.
+ */
+function inDeclaredOrder(template: ScreenTemplate | DialogTemplate, slots: Record<string, SceneElement[]>): Record<string, SceneElement[]> {
+    const declared = template.slots.map(slot => slot.name).filter(name => name in slots);
+    const undeclared = Object.keys(slots).filter(name => !declared.includes(name));
+    return Object.fromEntries([...declared, ...undeclared].map(name => [name, slots[name]]));
+}
+
 /** The layout a screen names: the document's own, or one the blueprint provides. */
 export function findLayout(application: ApplicationDocument, name: string, options: CompositionOptions = {}): Layout | undefined {
     return application.layouts.find(candidate => candidate.name === name)
@@ -263,7 +273,7 @@ export function screenContent(application: ApplicationDocument, screen: Screen, 
             ? mergeSlots(template.content, screen.slotContent)
             : mergeSlots(template.content, { [slotName(chain[index + 1])]: [inner!] });
         if (index === chain.length - 1 && forms.length > 0) slots.forms = [...(slots.forms ?? []), ...forms];
-        inner = externalComponent(`template-${screen.name}-${template.name}`, previewTemplateComponent, { arrangement: template.arrangement }, slots);
+        inner = externalComponent(`template-${screen.name}-${template.name}`, previewTemplateComponent, { arrangement: template.arrangement }, inDeclaredOrder(template, slots));
     }
 
     return { content: [inner!], templates: chain.map(template => template.name), slot: layoutSlotOf(effectiveShellOf(application, screen, options), chain[0]) };
@@ -307,7 +317,7 @@ export function composeApplicationScreen(application: ApplicationDocument, scree
     // An own root template that fills a slot itself - the storefront's topbar with its basket - says what is drawn there: the host's default chrome only seeds the slots the application's template leaves empty. A blueprint's root template content is placeholder seed, which the host's chrome replaces.
     const rootTemplate = effective.kind === ShellKind.ScreenTemplate ? effective.template as ScreenTemplate : undefined;
     const composed = rootTemplate !== undefined
-        ? externalComponent(`screen-${screen.name}`, previewTemplateComponent, { arrangement: rootTemplate.arrangement }, mergeSlots(...(effective.source === ShellSource.Own ? [chrome, rootTemplate.content] : [rootTemplate.content, chrome]), screenSlots))
+        ? externalComponent(`screen-${screen.name}`, previewTemplateComponent, { arrangement: rootTemplate.arrangement }, inDeclaredOrder(rootTemplate, mergeSlots(...(effective.source === ShellSource.Own ? [chrome, rootTemplate.content] : [rootTemplate.content, chrome]), screenSlots)))
         : externalComponent(`screen-${screen.name}`, shell, { screenName: screen.name }, { ...chrome, ...screenSlots });
 
     return { element: finish(composed, profile, previewCatalog(options), options), configuration: configurationOf(application, screen, options), templates };
@@ -356,7 +366,7 @@ export function composeSlotScreen(application: ApplicationDocument, screen: Scre
  * template wrote, names resolved - the same wrapper a screen's template gets.
  */
 export function composeDialog(application: ApplicationDocument, template: DialogTemplate, options: CompositionOptions = {}): SceneElement {
-    const element = externalComponent(`dialog-${template.name}`, previewTemplateComponent, { arrangement: template.arrangement }, template.content ?? {});
+    const element = externalComponent(`dialog-${template.name}`, previewTemplateComponent, { arrangement: template.arrangement }, inDeclaredOrder(template, template.content ?? {}));
     return finish(element, profileOf(application, options), previewCatalog(options), options);
 }
 
