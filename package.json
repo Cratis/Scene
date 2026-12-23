@@ -8,7 +8,7 @@
         "!**/obj/**"
     ],
     "engines": {
-        "node": ">=23.0.0"
+        "node": "^24.15.0 || >=26.0.0"
     },
     "scripts": {
         "g:clean": "cd $INIT_CWD && tsc -b --clean",
