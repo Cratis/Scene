@@ -20,48 +20,61 @@ const navigationWithSideSlot: NavigationModel = {
 describe('when previewing a title in a placed screen', () => {
     afterEach(cleanup);
 
-    it.each([
+    describe.each([
         { bound: true, loaded: true, expected: 'Reset your password' },
         { bound: true, loaded: false, expected: 'Article' },
         { bound: false, loaded: true, expected: 'Article' },
-    ])('should show "$expected" when bound is $bound and loaded is $loaded', ({ bound, loaded, expected }) => {
-        const application = ordersApplication();
-        application.screens = application.screens.map(candidate => {
-            if (candidate.name === 'support.tickets') return {
-                ...candidate,
-                title: 'Tickets',
-                titleFrom: { data: 'FindTicket', property: 'subject' },
-                slotContent: { content: [
-                    element('ticket-data', 'core:data', { typeName: 'Ticket', query: 'FindTicket', isCollection: false }),
-                    element('side', 'core:slot', { name: 'side' }),
-                ] },
+    ])('when bound is $bound and loaded is $loaded', ({ bound, loaded, expected }) => {
+        beforeEach(() => {
+            const application = ordersApplication();
+            application.screens = application.screens.map(candidate => {
+                if (candidate.name === 'support.tickets') return {
+                    ...candidate,
+                    title: 'Tickets',
+                    titleFrom: { data: 'FindTicket', property: 'subject' },
+                    slotContent: { content: [
+                        element('ticket-data', 'core:data', { typeName: 'Ticket', query: 'FindTicket', isCollection: false }),
+                        element('side', 'core:slot', { name: 'side' }),
+                    ] },
+                };
+                if (candidate.name === 'support.kb') return {
+                    ...candidate,
+                    title: 'Article',
+                    ...(bound ? { titleFrom: { data: 'FindArticle', property: 'name' } } : {}),
+                    slotContent: { content: [
+                        element('article-section', 'core:title', { text: 'Related articles' }),
+                        element('article-data', 'core:data', { typeName: 'Article', query: 'FindArticle', isCollection: false }),
+                    ] },
+                };
+                return candidate;
+            });
+            const pack: SampleDataPack = {
+                id: 'nordic-smb', title: 'Support', owner: 'own', locale: 'en-GB',
+                sets: [
+                    { shape: 'Ticket', rows: [{ subject: 'Printer offline' }] },
+                    ...(loaded ? [{ shape: 'Article', rows: [{ name: 'Reset your password' }] }] : []),
+                ],
             };
-            if (candidate.name === 'support.kb') return {
-                ...candidate,
-                title: 'Article',
-                ...(bound ? { titleFrom: { data: 'FindArticle', property: 'name' } } : {}),
-                slotContent: { content: [
-                    element('article-section', 'core:title', { text: 'Related articles' }),
-                    element('article-data', 'core:data', { typeName: 'Article', query: 'FindArticle', isCollection: false }),
-                ] },
-            };
-            return candidate;
+            render(withPrime(<ScenePreviewHost document={application} target={{ module: 'support' }} structure={structure}
+                navigation={navigationWithSideSlot} registry={registry} sampleData={{ packs: [pack] }} />));
         });
-        const pack: SampleDataPack = {
-            id: 'nordic-smb', title: 'Support', owner: 'own', locale: 'en-GB',
-            sets: [
-                { shape: 'Ticket', rows: [{ subject: 'Printer offline' }] },
-                ...(loaded ? [{ shape: 'Article', rows: [{ name: 'Reset your password' }] }] : []),
-            ],
-        };
-        render(withPrime(<ScenePreviewHost document={application} target={{ module: 'support' }} structure={structure}
-            navigation={navigationWithSideSlot} registry={registry} sampleData={{ packs: [pack] }} />));
 
-        fireEvent.click(within(screen.getByRole('navigation', { name: 'Sidebar' })).getByText('Knowledge base'));
+        describe('and the placed screen is opened from the sidebar', () => {
+            beforeEach(() => {
+                fireEvent.click(within(screen.getByRole('navigation', { name: 'Sidebar' })).getByText('Knowledge base'));
+            });
 
-        expect(screen.getByRole('heading', { name: 'Printer offline' })).toBeTruthy();
-        expect(screen.getByRole('heading', { name: expected })).toBeTruthy();
-        expect(screen.getByRole('heading', { name: 'Related articles' })).toBeTruthy();
-        expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText('Printer offline')).toBeTruthy();
+            it('should keep the parent heading', () =>
+                expect(screen.getByRole('heading', { name: 'Printer offline' })).toBeTruthy());
+
+            it(`should show the placed screen heading "${expected}"`, () =>
+                expect(screen.getByRole('heading', { name: expected })).toBeTruthy());
+
+            it('should keep the authored section heading', () =>
+                expect(screen.getByRole('heading', { name: 'Related articles' })).toBeTruthy());
+
+            it('should keep the parent breadcrumb', () =>
+                expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText('Printer offline')).toBeTruthy());
+        });
     });
 });

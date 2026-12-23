@@ -65,11 +65,25 @@ static class ScreenHeading
             return null;
         }
 
-        var sources = DataIn(template.Slots.SelectMany(slot => slot.Directives))
-            .Where(data => binding.Path.StartsWith(data.Type.Name + ".", StringComparison.Ordinal))
-            .ToArray();
+        var sources = TitleSources(binding.Path, [template]).ToArray();
         return sources is [var source] ? new(source.Query, binding.Path[(source.Type.Name.Length + 1)..]) : null;
     }
+
+    /// <summary>
+    /// The data visible to a screen title in Screenplay: through templates, their slots and sections, not component slots.
+    /// </summary>
+    public static IEnumerable<ScreenDataSyntax> TitleDataIn(IEnumerable<ScreenDirectiveSyntax> directives) =>
+        directives.SelectMany(directive => directive switch
+        {
+            ScreenDataSyntax data => [data],
+            ScreenTemplateReferenceSyntax template => TitleDataIn(template.Slots),
+            ScreenSlotSyntax slot => TitleDataIn(slot.Directives),
+            ScreenSectionSyntax section => TitleDataIn(section.Directives),
+            _ => []
+        });
+
+    public static IEnumerable<ScreenDataSyntax> TitleSources(string path, IEnumerable<ScreenDirectiveSyntax> directives) =>
+        TitleDataIn(directives).Where(data => path.StartsWith(data.Type.Name + ".", StringComparison.Ordinal));
 
     /// <summary>
     /// The data directives among the given ones, through sections and component slots.

@@ -19,7 +19,7 @@ static class SceneScreens
     static readonly string[] _rootMembers = ["layouts", "screenTemplates", "dialogTemplates", "screens", "exposures", "instanceContributions", SceneNavigation.Member, SceneOutletLevels.Member, SceneNative.Member];
     static readonly string[] _screenMembers = ["name", "layout", "slotContent", "forms", "contributions", "screenTemplate", "title", "titleFrom", "behaviors", "fits", SceneNative.Member];
 
-    public static (IReadOnlyList<ScreenSyntax> Screens, IReadOnlyList<FormSyntax> Forms, SceneDeclarationSet Declarations) ToSyntax(string role, JsonObject root, SceneTransportGaps gaps, bool includeNative = true)
+    public static (IReadOnlyList<ScreenSyntax> Screens, IReadOnlyList<FormSyntax> Forms, SceneDeclarationSet Declarations) ToSyntax(string role, JsonObject root, SceneTransportGaps gaps, bool includeNative = true, SceneTransportGaps? templateTitleGaps = null)
     {
         DocumentGaps(role, root, gaps);
         var screens = SceneJson.Array(root, "screens").OfType<JsonObject>().ToArray();
@@ -42,7 +42,7 @@ static class SceneScreens
             var screenForms = SceneForms.WithPlacedCommandForms(screen, authoredForms);
             forms.AddRange(screenForms);
             var scope = new SceneElementScope(names, gaps, includeNative);
-            result.Add(new ScreenSyntax(names.ToScreenplay(sceneName), null, Directives(screen, screenForms, scope), SourceLocation.Start)
+            result.Add(new ScreenSyntax(names.ToScreenplay(sceneName), null, Directives(screen, screenForms, scope, templateTitleGaps ?? gaps), SourceLocation.Start)
             {
                 Contributions = [.. SceneContributions.ToSyntax(screen, $"screen '{sceneName}'", scope), .. SceneNative.Contributions(screen, scope)],
                 Outlets = levels.ScreenOutlets(sceneName),
@@ -96,7 +96,7 @@ static class SceneScreens
         return document;
     }
 
-    static List<ScreenDirectiveSyntax> Directives(JsonObject screen, IReadOnlyList<FormSyntax> forms, SceneElementScope scope)
+    static List<ScreenDirectiveSyntax> Directives(JsonObject screen, IReadOnlyList<FormSyntax> forms, SceneElementScope scope, SceneTransportGaps templateTitleGaps)
     {
         var owner = $"screen '{SceneJson.String(screen, "name")}'";
         var gaps = scope.Gaps;
@@ -127,13 +127,7 @@ static class SceneScreens
             var filled = converted.Select((slot, index) => new ScreenSlotSyntax(slot.Key, [.. slot.Directives, .. index == 0 ? anchors : []], SourceLocation.Start)).ToArray();
             var (blueprint, version) = SceneNative.TemplateReferenceOf(screen, scope);
             var reference = new ScreenTemplateReferenceSyntax(template, filled, SourceLocation.Start) { Blueprint = blueprint, Version = version };
-            ScreenDirectiveSyntax[] topLevel = Title(screen, filled.SelectMany(slot => slot.Directives), owner, gaps) switch
-            {
-                null => [reference],
-                var title when SceneNative.TitleFollowsTemplate(screen, scope) => [reference, title],
-                var title => [title, reference]
-            };
-            return [.. SceneNative.Weave(topLevel, SceneNative.ScreenTopLevel(screen), scope)];
+            return TemplateHeading(screen, reference, owner, scope, templateTitleGaps);
         }
 
         foreach (var slot in slots.Where(slot => slot.Key != ContentSlot))
@@ -142,14 +136,51 @@ static class SceneScreens
         }
 
         var content = SceneNative.Weave(SceneElements.ToDirectives(slots[ContentSlot], scope), SceneNative.ScreenSlotOf(screen, ContentSlot), scope).ToArray();
-        ScreenDirectiveSyntax[] heading = Title(screen, content, owner, gaps) is { } declared ? [declared] : [];
+        ScreenDirectiveSyntax[] heading = Title(screen, ScreenHeading.DataIn(content), owner, gaps) is { } declared ? [declared] : [];
         return [.. heading, .. content, .. behaviors, .. Anchors(content)];
+    }
+
+    static List<ScreenDirectiveSyntax> TemplateHeading(JsonObject screen, ScreenTemplateReferenceSyntax reference, string owner, SceneElementScope scope, SceneTransportGaps gaps)
+    {
+        var title = Title(screen, ScreenHeading.TitleDataIn([reference]), owner, gaps);
+        ScreenDirectiveSyntax[] topLevel = title switch
+        {
+            null => [reference],
+            _ when SceneNative.TitleFollowsTemplate(screen, scope) => [reference, title],
+            _ => [title, reference]
+        };
+        var woven = SceneNative.Weave(topLevel, SceneNative.ScreenTopLevel(screen), scope);
+        if (title is not { Binding: { } binding })
+        {
+            return [.. woven];
+        }
+
+        var property = SceneJson.String(SceneJson.Object(screen, "titleFrom"), "property");
+        var gap = TemplateBindingGap(property, binding.Path, woven);
+        if (gap is null)
+        {
+            return [.. woven];
+        }
+
+        gaps.Member(owner, "titleFrom", gap);
+        return [.. woven.Select(directive => ReferenceEquals(directive, title) ? title with { Binding = null } : directive)];
+    }
+
+    static string? TemplateBindingGap(string? property, string path, IEnumerable<ScreenDirectiveSyntax> directives)
+    {
+        if (property is null || !SceneJson.IsPath(property) || property != property.TrimEnd())
+        {
+            return "the property path must be a dot-separated sequence of identifiers";
+        }
+
+        // The chosen source already matches the path; check for competitors, including native data beside the template.
+        return ScreenHeading.TitleSources(path, directives).Count() == 1 ? null : "a title binding must name exactly one data source on the screen";
     }
 
     /// <summary>
     /// The screen's `title` and `titleFrom` members as a title directive; the binding names the read model of the one data directive with that query.
     /// </summary>
-    static ScreenTitleSyntax? Title(JsonObject screen, IEnumerable<ScreenDirectiveSyntax> content, string owner, SceneTransportGaps gaps)
+    static ScreenTitleSyntax? Title(JsonObject screen, IEnumerable<ScreenDataSyntax> data, string owner, SceneTransportGaps gaps)
     {
         if (SceneJson.String(screen, "title") is not { } text)
         {
@@ -174,7 +205,7 @@ static class SceneScreens
 
         var binding = SceneJson.Object(screen, "titleFrom");
         var query = SceneJson.String(binding, "data");
-        var sources = ScreenHeading.DataIn(content).Where(data => data.Query == query).ToArray();
+        var sources = data.Where(source => string.Equals(source.Query, query, StringComparison.Ordinal)).ToArray();
         if (SceneJson.String(binding, "property") is not { } property || sources is not [var source])
         {
             gaps.Member(owner, "titleFrom", "a title binds to a property of the one data directive with that query");
