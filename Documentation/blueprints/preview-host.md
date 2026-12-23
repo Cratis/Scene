@@ -58,7 +58,7 @@ The preview has no design affordances and edits nothing. A toolbar button withou
 
 ## Navigation
 
-A heading uses the title from screen data when available, then the screen's declared title, then the existing heading.
+A heading uses the title from screen data when available, then the screen's declared title, then the existing heading. The breadcrumb uses the loaded title when available, but keeps its location label rather than using the declared fallback.
 
 Navigation keeps to an in-memory history (`createMemorySceneHistory`), so a preview never touches the address of the page that hosts it. Clicking an item resolves its target and renders it in the item's slot; going to another module swaps the shell's effective navigation, with inherit, extend and override applied by `effectiveNavigation` - the host does not re-implement it. An item the host's `isVisible` hides is hidden, not disabled.
 

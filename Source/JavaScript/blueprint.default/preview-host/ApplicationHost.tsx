@@ -158,11 +158,13 @@ export function ApplicationHost({ application, composition = {}, navigationModel
     const paintsCanvas = ownRoot?.origin === ShellOrigin.Root && ownRoot.source === ShellSource.Own;
     const primary = (
         <ScreenTitleScope binding={screen?.titleFrom} queryResults={queryResults}>
-            <div data-scene-slot='primary' data-scene-url={navigation.currentUrl} data-scene-screen={navigation.primaryScreen}>
-                {composed && <Drawn>{renderScreen
-                    ? () => renderScreen(composed.element, composed.configuration, navigation)
-                    : () => <SceneElementView element={composed.element} registry={registry} resolveBinding={resolveBinding} queryResults={queryResults} configuration={composed.configuration} />}</Drawn>}
-            </div>
+            <ScreenTitleHeadingContext.Provider value={composed?.heading}>
+                <div data-scene-slot='primary' data-scene-url={navigation.currentUrl} data-scene-screen={navigation.primaryScreen}>
+                    {composed && <Drawn>{renderScreen
+                        ? () => renderScreen(composed.element, composed.configuration, navigation)
+                        : () => <SceneElementView element={composed.element} registry={registry} resolveBinding={resolveBinding} queryResults={queryResults} configuration={composed.configuration} />}</Drawn>}
+                </div>
+            </ScreenTitleHeadingContext.Provider>
         </ScreenTitleScope>
     );
 

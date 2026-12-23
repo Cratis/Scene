@@ -26,6 +26,11 @@ public static class SceneNative
     /// </summary>
     public const string Member = "native";
 
+    /// <summary>
+    /// The member that marks a title placed after its template.
+    /// </summary>
+    internal const string TitleAfterTemplateMember = "titleAfterTemplate";
+
     const string Placeholder = "Native";
     const string ApplicationMember = "application";
     const string ModuleMember = "module";
@@ -34,7 +39,6 @@ public static class SceneNative
     const string ContributionsMember = "contributions";
     const string ScreenSlot = "$screen";
     const string TemplateMember = "template";
-    const string TitleAfterTemplateMember = "titleAfterTemplate";
     const string VerbatimNamesMember = "verbatimNames";
     const int Indent = 2;
 

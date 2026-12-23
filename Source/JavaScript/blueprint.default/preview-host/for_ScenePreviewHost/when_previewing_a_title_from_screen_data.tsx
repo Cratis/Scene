@@ -38,4 +38,34 @@ describe('when previewing a title from screen data', () => {
         const breadcrumb = title === declared ? 'Orders' : title;
         expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText(breadcrumb)).toBeTruthy();
     });
+
+    describe.each([
+        { rows: [{ customer: { name: 'Fjordline AS' } }], heading: 'Fjordline AS', crumb: 'Fjordline AS' },
+        { rows: [], heading: 'Declared', crumb: 'Orders' },
+    ])('with a title beside a template and a heading of "$heading"', ({ rows, heading, crumb }) => {
+        beforeEach(() => {
+            const application = ordersApplication();
+            application.screenTemplates = [{ name: 'OrderPage', fitsSlot: 'content', slots: [{ name: 'content' }], content: {} }];
+            application.screens = application.screens.map(candidate => candidate.name === 'sales.orders' ? {
+                ...candidate,
+                screenTemplate: 'OrderPage',
+                title: 'Declared',
+                titleFrom: { data: 'FindOrder', property: 'customer.name' },
+                slotContent: { content: [
+                    element('inside-title', 'core:title', { text: 'Inside' }),
+                    element('order-data', 'core:data', { typeName: 'Order', query: 'FindOrder', isCollection: false }),
+                ] },
+            } : candidate);
+            const pack: SampleDataPack = {
+                id: 'nordic-smb', title: 'Orders', owner: 'own', locale: 'en-GB', sets: [{ shape: 'Order', rows }],
+            };
+            render(withPrime(<ScenePreviewHost document={application} target={{ module: 'sales' }}
+                structure={structure} navigation={navigation} registry={registry} sampleData={{ packs: [pack] }} />));
+        });
+
+        it('should show the screen heading', () => expect(screen.getByRole('heading', { name: heading })).toBeTruthy());
+        it('should keep the title inside the template', () => expect(screen.getByRole('heading', { name: 'Inside' })).toBeTruthy());
+        it('should use the loaded title, not the declared fallback, in the breadcrumb', () =>
+            expect(within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText(crumb)).toBeTruthy());
+    });
 });

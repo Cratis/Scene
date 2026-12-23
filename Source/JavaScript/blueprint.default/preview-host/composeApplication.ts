@@ -95,6 +95,9 @@ export interface ComposedScreen {
 
     /** The templates around the screen, outermost first. */
     templates: string[];
+
+    /** The heading element ID for a title declared beside a screen template, if one was composed. */
+    heading?: string;
 }
 
 function previewCatalog(options: CompositionOptions): PackageCatalog {
@@ -360,11 +363,11 @@ function finish(element: SceneElement, profile: UiProfile, catalog: PackageCatal
  * @param application The document and profiles.
  * @param screen The screen to compose.
  * @param options What the host decides.
- * @returns The element to render, the configuration its templates resolved, and the templates around the screen.
+ * @returns The element to render, the configuration its templates resolved, the templates around the screen, and the declared template heading if present.
  */
 export function composeApplicationScreen(application: ApplicationDocument, screen: Screen, options: CompositionOptions = {}): ComposedScreen {
     const profile = profileOf(application, options);
-    const { content, templates, slot } = screenContent(application, screen, options);
+    const { content, templates, slot, heading } = screenContent(application, screen, options);
 
     const effective = effectiveShellOf(application, screen, options);
     const shell = shellComponentOf(effective, screen, profile.root !== undefined);
@@ -380,7 +383,17 @@ export function composeApplicationScreen(application: ApplicationDocument, scree
         ? externalComponent(`screen-${screen.name}`, previewTemplateComponent, { arrangement: rootTemplate.arrangement }, inDeclaredOrder(rootTemplate, mergeSlots(...(effective.source === ShellSource.Own ? [chrome, rootTemplate.content] : [rootTemplate.content, chrome]), screenSlots)))
         : externalComponent(`screen-${screen.name}`, shell, { screenName: screen.name }, { ...chrome, ...screenSlots });
 
-    return { element: finish(composed, profile, previewCatalog(options), options), configuration: configurationOf(application, screen, options), templates };
+    return {
+        element: finish(composed, profile, previewCatalog(options), options),
+        configuration: configurationOf(application, screen, options),
+        templates,
+        ...primaryHeading(screen, templates, heading),
+    };
+}
+
+/** Only a title declared beside a template opts the primary screen into scoped headings. */
+function primaryHeading(screen: Screen, templates: string[], heading?: string): Pick<ComposedScreen, 'heading'> {
+    return templates.length > 0 && screen.title?.trim() && heading !== undefined ? { heading } : {};
 }
 
 function chromeForShell(screen: Screen, effective: EffectiveShell, shell: string, options: CompositionOptions): Record<string, SceneElement[]> {

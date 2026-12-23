@@ -27,9 +27,11 @@ describe('when previewing a title in a placed screen', () => {
     ])('when bound is $bound and loaded is $loaded', ({ bound, loaded, expected }) => {
         beforeEach(() => {
             const application = ordersApplication();
+            application.screenTemplates = [{ name: 'TicketPage', fitsSlot: 'content', slots: [{ name: 'content' }], content: {} }];
             application.screens = application.screens.map(candidate => {
                 if (candidate.name === 'support.tickets') return {
                     ...candidate,
+                    screenTemplate: 'TicketPage',
                     title: 'Tickets',
                     titleFrom: { data: 'FindTicket', property: 'subject' },
                     slotContent: { content: [
