@@ -12,6 +12,8 @@
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="Cratis.AI" />
+        <!-- Referenced directly so that consumers of this package also get the fixed version. -->
+        <PackageReference Include="YamlDotNet" />
         <ProjectReference Include="../Design/Design.csproj" />
         <ProjectReference Include="../Screenplay/Screenplay.csproj" />
     </ItemGroup>
