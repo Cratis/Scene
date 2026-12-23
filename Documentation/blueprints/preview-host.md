@@ -58,6 +58,8 @@ The preview has no design affordances and edits nothing. A toolbar button withou
 
 ## Navigation
 
+A heading uses the title from screen data when available, then the screen's declared title, then the existing heading.
+
 Navigation keeps to an in-memory history (`createMemorySceneHistory`), so a preview never touches the address of the page that hosts it. Clicking an item resolves its target and renders it in the item's slot; going to another module swaps the shell's effective navigation, with inherit, extend and override applied by `effectiveNavigation` - the host does not re-implement it. An item the host's `isVisible` hides is hidden, not disabled.
 
 **Every navigating control goes through the navigation context** (spec N1): the region items of the topbar and sidebar, `menuItem`, the `breadcrumb` crumbs, the `logo` and the entries of the `userMenu`. A click renders the target in its slot and records it in the history; the control that leads to the screen on the page is the current one (`aria-current="page"`), derived from the history location - not from a property the document has to keep in step. Outside a host (a Storybook story, a static render) the same controls stay ordinary hash links and `isActive` states what is current.

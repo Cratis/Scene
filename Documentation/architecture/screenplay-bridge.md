@@ -39,6 +39,10 @@ runtime cannot execute as `SceneApplication.RuntimeIssues`. A host decides what 
 
 Toolbar actions retain their explicit `parameter` bindings and `choose` declarations as optional members of the [outlet action](../blueprints/outlets.md#kinds-and-their-items). Screenplay still validates those declarations; the bridge transports them without filling in unbound command inputs.
 
+A screen can have one `title` beside one `template`. The bridge maps it to `Screen.Title` and maps
+`from data` to `Screen.TitleFrom`. A title inside a slot remains a `core:title` element. A second title,
+a second template or any other directive beside the template still prevents that screen from converting.
+
 ### What stays in the host
 
 The conversion is pure. What is not pure stays with the host that has the context for it:
@@ -163,6 +167,9 @@ meaning, and what a realization cannot recover is **reported as an explicit loss
 | --- | --- |
 | Screenplay → Scene → Screenplay | The design system, its theme, layouts, UI profiles, free screens, their shapes and what each adopting slice provides come back as printed-identical constructs. The screen of a role comes back as the same screen. |
 | Scene → Screenplay → Scene | A document edited by the engine - every document of the shared edit corpus, after every case's edits - comes back as the document the engine produced. A typed document comes back rebuilt from the Screenplay, not handed back verbatim. |
+
+A title beside a template comes back on the same side of the template, with its data binding if it has one.
+Older documents that kept the title as native Screenplay still read back.
 
 A round trip does not preserve where a screen sits on a board. The documents hold screens by role, so Screenplay → Scene → Screenplay
 puts them in the one slice of the application; the slices of the original board (and their queries and read models) belong to the host that has the board.

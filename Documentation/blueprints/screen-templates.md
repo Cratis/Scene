@@ -95,6 +95,12 @@ template it fills, or is null when the screen fills the layout's slots directly.
 what decides *where* it lands — so a screen never has to state its own position, and moving a template moves
 every screen based on it.
 
+A screen can declare one `title` beside its template. The title may be a `$strings.` reference. A title
+from screen data wins when it has a value; otherwise the declared title is shown. The preview puts it on
+the first surviving seeded page header, looking from the innermost template out, or on an untitled page
+header in the screen's own slots. If neither exists, it draws the title above the template. The editor
+shows the declared title before the screen's content.
+
 ## Dialog templates
 
 ```csharp

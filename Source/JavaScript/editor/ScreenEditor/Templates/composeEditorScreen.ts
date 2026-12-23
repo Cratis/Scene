@@ -5,6 +5,7 @@ import { EditingScopeKind, SceneNodeKind, type EditingScope, type Panel, type Sc
 import { resolveTemplateChain } from '@cratis/scene.engine';
 import { LayoutItem } from '../Layouts/LayoutItem';
 import { createPanel } from '../Document/createPanel';
+import { createExternalComponent } from '../Document/createExternalComponent';
 import { contentSlot, editingScope, screenName, templateKindOf } from '../Document/studioScreen';
 import { formStandIns, nativeStandIns, type FormStandInSource, type NativeEntry } from './nativeStandIns';
 import { dialogActionsChrome, dialogActionsOutletOf } from './dialogActionsChrome';
@@ -93,7 +94,7 @@ export function composeEditorScreen(document: SceneDocument, authoredTemplate?: 
     if (authoredTemplate === undefined || scope.kind === EditingScopeKind.Screen) {
         const slots = screen?.slotContent ?? {};
         const native = (screen as { native?: { slots?: Record<string, NativeEntry[]> } } | undefined)?.native?.slots ?? {};
-        roots.push(...(slots[contentSlot] ?? []), ...nativeStandIns(native[contentSlot], contentSlot));
+        roots.push(...titleStandIn(screen?.title), ...(slots[contentSlot] ?? []), ...nativeStandIns(native[contentSlot], contentSlot));
         for (const [slot, elements] of Object.entries(slots)) {
             if (slot !== contentSlot) roots.push(...elements, ...nativeStandIns(native[slot], slot));
         }
@@ -112,6 +113,11 @@ export function composeEditorScreen(document: SceneDocument, authoredTemplate?: 
     roots.push(...chrome);
 
     return { element: createPanel(LayoutItem.Stack, compositionId, 'Composition', roots), roots, own, chrome, templates, ...(entry ? { entry } : {}) };
+}
+
+// Like native content, a declared title is read-only because it is not an element in the document.
+function titleStandIn(title: string | undefined): SceneElement[] {
+    return title?.trim() ? [createExternalComponent('screen-title', 'Title', 'core:title', { text: title })] : [];
 }
 
 // What is drawn after the content and is not in the document: a screen that opens as a dialog draws its button row, and a dialog template being authored

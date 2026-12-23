@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import {
-    DestinationReference, DialogTemplate, EditingScopeKind, Form, Layout, PackageKind, SceneElement, Screen, ScreenTemplate, UiProfile,
+    DestinationReference, DialogTemplate, EditingScopeKind, ExternalComponent, Form, Layout, PackageKind, SceneElement, Screen, ScreenTemplate, UiProfile,
     type ApplicationLogo, type EffectiveConfiguration, type Outlet,
 } from '@cratis/scene.model';
 import {
@@ -251,6 +251,56 @@ export function templateChainOf(application: ApplicationDocument, screen: Screen
     return chain;
 }
 
+const isPageHeader = (element: SceneElement) => (element as Partial<ExternalComponent>).componentName === ComponentName.PageHeader;
+
+/** The elements and everything nested in their slots and children, in order. */
+function flatten(elements: SceneElement[]): SceneElement[] {
+    return elements.flatMap(element => {
+        const { slots, children } = element as { slots?: Record<string, SceneElement[]>; children?: SceneElement[] };
+        return [element, ...flatten(Object.values(slots ?? {}).flat()), ...flatten(children ?? [])];
+    });
+}
+
+/**
+ * The page header a screen's declared title is written on: one its templates seed and the screen does not replace, the innermost
+ * template first, otherwise one the screen put in a slot without a title.
+ */
+function headerForTitle(chain: ScreenTemplate[], screen: Screen): SceneElement | undefined {
+    const seeded = chain.map((template, index) => {
+        const replaced = index === chain.length - 1 ? Object.keys(screen.slotContent) : [slotName(chain[index + 1])];
+        return Object.entries(inDeclaredOrder(template, template.content ?? {})).filter(([slot]) => !replaced.includes(slot)).flatMap(([, elements]) => elements);
+    }).reverse();
+
+    return flatten(seeded.flat()).find(isPageHeader)
+        ?? flatten(Object.values(screen.slotContent).flat()).find(element => isPageHeader(element) && (element as ExternalComponent).properties?.title === undefined);
+}
+
+/** The tree with the title written on a copy of the header; nothing else is copied or changed. */
+function titled(elements: SceneElement[], header: SceneElement, title: string): SceneElement[] {
+    return elements.map(element => {
+        if (element === header) {
+            const component = element as ExternalComponent;
+            return { ...component, properties: { ...component.properties, title } } as SceneElement;
+        }
+
+        const { slots, children } = element as { slots?: Record<string, SceneElement[]>; children?: SceneElement[] };
+        return {
+            ...element,
+            ...(slots ? { slots: Object.fromEntries(Object.entries(slots).map(([name, content]) => [name, titled(content, header, title)])) } : {}),
+            ...(children ? { children: titled(children, header, title) } : {}),
+        } as SceneElement;
+    });
+}
+
+/** The screen's content with its declared title: on a page header when there is one, otherwise as a title above everything. */
+function withScreenTitle(content: SceneElement[], chain: ScreenTemplate[], screen: Screen): SceneElement[] {
+    const title = screen.title;
+    if (!title?.trim()) return content;
+
+    const header = chain.length === 0 ? undefined : headerForTitle(chain, screen);
+    return header ? titled(content, header, title) : [externalComponent(`title-${screen.name}`, 'core:title', { text: title }), ...content];
+}
+
 /**
  * What a screen puts in the shell's content slot: the screen - inside the template chain it names, when it names one - and the
  * forms it hosts. The same content fills the shell on the primary region and a nested slot.
@@ -263,7 +313,7 @@ export function screenContent(application: ApplicationDocument, screen: Screen, 
     const forms = screen.forms.map(candidate => form(screen.name, candidate));
     const chain = templateChainOf(application, screen, options);
     if (chain.length === 0) {
-        return { content: [...Object.values(screen.slotContent).flat(), ...forms], templates: [], slot: effectiveShellOf(application, screen, options).primarySlot };
+        return { content: withScreenTitle([...Object.values(screen.slotContent).flat(), ...forms], chain, screen), templates: [], slot: effectiveShellOf(application, screen, options).primarySlot };
     }
 
     let inner: SceneElement | undefined;
@@ -276,7 +326,7 @@ export function screenContent(application: ApplicationDocument, screen: Screen, 
         inner = externalComponent(`template-${screen.name}-${template.name}`, previewTemplateComponent, { arrangement: template.arrangement }, inDeclaredOrder(template, slots));
     }
 
-    return { content: [inner!], templates: chain.map(template => template.name), slot: layoutSlotOf(effectiveShellOf(application, screen, options), chain[0]) };
+    return { content: withScreenTitle([inner!], chain, screen), templates: chain.map(template => template.name), slot: layoutSlotOf(effectiveShellOf(application, screen, options), chain[0]) };
 }
 
 function slotName(template: ScreenTemplate): string {

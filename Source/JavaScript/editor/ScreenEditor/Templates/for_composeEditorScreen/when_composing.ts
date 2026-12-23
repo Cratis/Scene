@@ -80,3 +80,14 @@ describe('when composing a screen that keeps a table and a toolbar natively', ()
     it('should draw the native content beside the typed one of its slot, and the slots that hold only native content', () =>
         everyElementId(composeEditorScreen(document).roots).should.deep.equal(['list-title', 'native-header-0-0', 'native-list-0-0', 'native-list-0-0-column-0']));
 });
+
+describe('when composing a screen that declares a title beside its template', () => {
+    const base = createScreenDocument(createPanel(LayoutItem.Stack, 'screen-root', 'Screen', []));
+    const document = {
+        ...base,
+        screens: [{ name: screenName, layout: studioLayout.name, title: 'Orders', forms: [], slotContent: { content: [createExternalComponent('body', 'Body', 'core:text')] } }],
+    } as unknown as SceneDocument;
+
+    it('should draw the title ahead of the screen\'s own content', () =>
+        everyElementId(composeEditorScreen(document).own).should.deep.equal(['screen-title', 'body']));
+});

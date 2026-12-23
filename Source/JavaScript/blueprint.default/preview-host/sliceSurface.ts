@@ -121,9 +121,9 @@ export function withoutFormSubmits(screen: Screen): WithoutFormSubmits {
  * @param screen The screen a slice owns, drawn from a dialog template.
  * @param template The dialog template.
  * @param title The element that is the title.
- * @returns The screen with the title in its header slot, or the screen itself when the template has no header slot or the screen fills it.
+ * @returns The screen with the title in its header slot, or the screen itself when it declares a title, the template has no header slot or the screen fills it.
  */
 export function withDialogTitle(screen: Screen, template: ScreenTemplate | undefined, title: SceneElement): Screen {
     const hasHeader = template?.slots.some(slot => slot.name === 'header') === true;
-    return hasHeader && (screen.slotContent.header ?? []).length === 0 ? { ...screen, slotContent: { ...screen.slotContent, header: [title] } } : screen;
+    return hasHeader && !screen.title?.trim() && (screen.slotContent.header ?? []).length === 0 ? { ...screen, slotContent: { ...screen.slotContent, header: [title] } } : screen;
 }
