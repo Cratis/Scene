@@ -255,6 +255,7 @@ export function templateChainOf(application: ApplicationDocument, screen: Screen
 }
 
 const isPageHeader = (element: SceneElement) => (element as Partial<ExternalComponent>).componentName === ComponentName.PageHeader;
+const isTitle = (element: SceneElement) => (element as Partial<ExternalComponent>).componentName === 'core:title';
 
 /** The elements and everything nested in their slots and children, in order. */
 function flatten(elements: SceneElement[]): SceneElement[] {
@@ -303,8 +304,9 @@ function withScreenTitle(content: SceneElement[], chain: ScreenTemplate[], scree
 
         const heading = chain.length > 0
             ? headerForTitle(chain, screen)
-            : content.find(element => (element as Partial<ExternalComponent>).componentName === 'core:title') ?? content.find(isPageHeader);
-        return { content, heading: heading?.id };
+            : content.find(isTitle) ?? content.find(isPageHeader);
+        // Without a heading of its own the loaded title would replace every heading, so it takes the first one in the content.
+        return { content, heading: (heading ?? flatten(content).find(element => isTitle(element) || isPageHeader(element)))?.id };
     }
 
     const header = chain.length === 0 ? undefined : headerForTitle(chain, screen);
