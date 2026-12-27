@@ -6,7 +6,7 @@ import { BindingScope } from '@cratis/scene.engine';
 import { DestinationKind, DestinationReference } from '@cratis/scene.model';
 import { DialogResult } from './DialogResult';
 import { matchSceneRoute } from './matchSceneRoute';
-import { placeInSlot } from './placeInSlot';
+import { placeInSlot, reachableSlots } from './placeInSlot';
 import { placedParametersOf, placeParameters } from './placeParameters';
 import { resolveDestination } from './resolveDestination';
 import { SceneHistory } from './SceneHistory';
@@ -82,11 +82,13 @@ export function useSceneHistoryNavigation(
         if (state.slots?.[name] === undefined) return;
         const { [name]: _closed, ...remaining } = state.slots;
         const primary = state.primary ?? state.screen;
+        // Screens that were open inside the closed one leave the page with it.
+        const slots = reachableSlots(primary, remaining, slotOwners);
         // A route with parameters is no address without their values, which only the entry that opened the screen has.
         const own = routes.find(route => route.screen === primary && route.slot === undefined && !route.route.includes('{'));
         const { primaryParameters, primaryUrl } = placedParametersOf(state);
-        go(placeParameters(state, { screen: primary, primary, slots: remaining, url: primaryUrl ?? own?.route ?? primary, parameters: primaryParameters }));
-    }, [go, routes, state]);
+        go(placeParameters(state, { screen: primary, primary, slots, url: primaryUrl ?? own?.route ?? primary, parameters: primaryParameters }));
+    }, [go, routes, slotOwners, state]);
 
     const placed = useMemo(() => placedParametersOf(state), [state]);
 

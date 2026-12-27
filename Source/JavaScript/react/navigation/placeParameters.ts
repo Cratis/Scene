@@ -8,16 +8,18 @@ export type PlacedParameters = Required<Pick<SceneNavigationState, 'primaryParam
 
 /**
  * Reads whose parameters are whose from an entry. An entry stored before they were kept apart has one set only: it
- * belongs to the screen that entry opened, and nothing is known about the other screens on the page.
+ * belongs to the screen that entry opened, and nothing is known about the other screens on the page. Each field an entry
+ * does have is used as it is.
  */
 export function placedParametersOf(state: SceneNavigationState): PlacedParameters {
-    if (state.primaryParameters) {
-        return { primaryParameters: state.primaryParameters, primaryUrl: state.primaryUrl, slotParameters: state.slotParameters ?? {} };
-    }
-
-    return openedInSlot(state)
-        ? { primaryParameters: {}, primaryUrl: undefined, slotParameters: { [state.slot!]: state.parameters } }
-        : { primaryParameters: state.parameters, primaryUrl: state.url, slotParameters: {} };
+    const inSlot = openedInSlot(state);
+    const primaryUrl = state.primaryUrl ?? (inSlot ? undefined : state.url);
+    return {
+        primaryParameters: state.primaryParameters ?? (inSlot ? {} : state.parameters),
+        // Closing a slot used to store the route itself, which is no address while its placeholders are unfilled.
+        primaryUrl: primaryUrl?.includes('{') ? undefined : primaryUrl,
+        slotParameters: state.slotParameters ?? (inSlot ? { [state.slot!]: state.parameters } : {}),
+    };
 }
 
 /**

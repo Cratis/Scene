@@ -87,6 +87,14 @@ describe('when a page has parameters beside a slot', () => {
             read().should.deep.equal({ url: 'projects/P-1?tab=tasks', current: { projectId: 'P-1', tab: 'tasks' }, primary: { projectId: 'P-1', tab: 'tasks' }, slots: {} });
         });
 
+        it('should close the screen inside the slot with it', () => {
+            click('Open comment');
+            click('Close task');
+            read().slots.should.deep.equal({});
+            click('Open T-2');
+            read().slots.should.deep.equal({ detail: { taskId: 'T-2' } });
+        });
+
         it('should reopen the slot with its parameters on back', () => {
             click('Close task');
             click('Back');
@@ -139,6 +147,19 @@ describe('when a page has parameters beside a slot', () => {
         it('should give them to the slot that was opened', () => {
             show(storing({ screen: 'Task', primary: 'Project', slot: 'detail', slots: { detail: 'Task' }, url: 'tasks/T-1', parameters: { taskId: 'T-1' } }));
             read().should.deep.equal({ url: 'tasks/T-1', current: { taskId: 'T-1' }, primary: {}, slots: { detail: { taskId: 'T-1' } } });
+        });
+
+        it('should not return to a stored address with unfilled placeholders', () => {
+            show(storing({ screen: 'Project', primary: 'Project', slots: {}, url: 'projects/{projectId}', parameters: {} }));
+            click('Open T-1');
+            click('Close task');
+            read().url.should.equal('Project');
+        });
+
+        it('should use the fields it does have', () => {
+            show(storing({ screen: 'Task', primary: 'Project', slot: 'detail', slots: { detail: 'Task' }, url: 'tasks/T-1', parameters: { taskId: 'T-1' }, primaryUrl: 'projects/P-1' }));
+            click('Close task');
+            read().url.should.equal('projects/P-1');
         });
     });
 });
