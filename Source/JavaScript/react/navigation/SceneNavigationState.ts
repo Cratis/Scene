@@ -32,4 +32,13 @@ export interface SceneNavigationState {
 
     /** Route parameters, from the path template and the query string. */
     parameters: Record<string, string>;
+
+    /** The parameters of the screen in the primary region. Absent in an entry stored before they were kept apart from `parameters`. */
+    primaryParameters?: Record<string, string>;
+
+    /** The URL that opened the screen in the primary region, which closing a slot returns to. */
+    primaryUrl?: string;
+
+    /** The parameters each nested slot's screen was opened with, by slot name. */
+    slotParameters?: Record<string, Record<string, string>>;
 }

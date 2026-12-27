@@ -26,6 +26,18 @@ export interface SceneNavigationContextValue {
     /** The route parameters of the current entry - from the destination that opened it, or the deep link. */
     currentParameters: Record<string, string>;
 
+    /**
+     * The route parameters of the screen in the primary region, which opening or closing a screen in a nested slot leaves as
+     * they are. `SceneNavigationHost` always supplies them; absent, a host has only `currentParameters`.
+     */
+    primaryParameters?: Record<string, string>;
+
+    /**
+     * The route parameters each nested slot's screen was opened with, by slot name. A slot without an entry shows a screen
+     * whose parameters are not known, such as one placed only because another screen opened inside it.
+     */
+    slotParameters?: Record<string, Record<string, string>>;
+
     /** What the last dialog returned when it closed. */
     dialogResult?: DialogResult;
 
@@ -38,7 +50,7 @@ export interface SceneNavigationContextValue {
     closeDialog(result?: unknown): void;
 
     /**
-     * Closes the screen shown in a slot the shell declares (a side pane), keeping the primary screen: one history entry, so back
+     * Closes the screen shown in a slot the shell declares (a side pane), keeping the primary screen, its parameters and its address: one history entry, so back
      * reopens it. A slot that shows nothing is left as it is.
      */
     closeSlot(name: string): void;

@@ -42,16 +42,16 @@ export function placeInSlot(
         target = { screen: owner, slot: destinations.find(destination => destination.screen === owner && destination.slot)?.slot };
     }
 
-    return { primary: root, slots: reachable(root, placements, owners) };
+    return { primary: root, slots: reachableSlots(root, placements, owners) };
 }
 
 /** Whether a screen is the root or shown in a slot reachable from it. */
 function isOnPage(screen: string, root: string, placements: Record<string, string>, owners: Record<string, string>): boolean {
-    return screen === root || Object.values(reachable(root, placements, owners)).includes(screen);
+    return screen === root || Object.values(reachableSlots(root, placements, owners)).includes(screen);
 }
 
 /** Only the placements reachable from the root through the slots each placed screen declares. */
-function reachable(root: string, placements: Record<string, string>, owners: Record<string, string>): Record<string, string> {
+export function reachableSlots(root: string, placements: Record<string, string>, owners: Record<string, string>): Record<string, string> {
     const kept: Record<string, string> = {};
     const pending = [root];
     const seen = new Set<string>();
