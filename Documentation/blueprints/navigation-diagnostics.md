@@ -56,14 +56,15 @@ The engine constructs no URLs, so by default it compares only authored route ove
 A host served as a single file or from a path it does not control - a generated runtime, a webview - passes `createHashSceneHistory(window)` instead. Entries then live in the fragment, such as `index.html#/WorkItemDetails?workItemId=B`, the page path is kept, and a fragment changed by hand is followed as well.
 
 - **URL overrides and parameters.** A destination's `route` override, with its path and query parameters resolved from `routeParameterBindings`, is the URL written for the entry. `currentParameters` exposes the resolved values.
+- **Parameters beside a slot.** `currentParameters` belongs to the screen the last navigation opened. When that screen opened in a nested slot, `primaryParameters` still holds the values the primary screen was opened with, and `slotParameters` holds each slot's own by slot name. `closeSlot(name)` returns to the primary screen's address and values.
 - **Deep links.** On start, the host matches the current URL against its routes: every screen at its own name, plus each `destinations` entry at its route override or identity route. `{name}` segments become parameters, the query string adds the rest, and literal segments win over parameters. A URL that matches nothing falls back to `initialScreen` and is reported as `unresolvedUrl`.
-- **Refresh.** Each entry stores its screen, slot, parameters and open dialog, so a reload restores exactly that entry.
+- **Refresh.** Each entry stores its screens, slots, parameters and open dialog, so a reload restores exactly that entry.
 - **Back and forward.** The browser's buttons step through entries, and `back()` does the same from a screen.
 - **Dialogs.** A dialog destination opens as its own entry over the screen that opened it. `closeDialog(result)` returns to that screen and exposes the result as `dialogResult`; the browser's back button also closes the dialog.
 
 ### Reading the navigation context
 
-Everything above - `currentScreen`, `currentParameters`, `dialogResult`, `unresolvedUrl`, and the `navigate`,
+Everything above - `currentScreen`, `currentParameters`, `primaryParameters`, `slotParameters`, `dialogResult`, `unresolvedUrl`, and the `navigate`,
 `closeDialog`, `closeSlot` and `back` operations - is the `SceneNavigationContextValue` a component inside the host
 reads with a hook:
 

@@ -7,6 +7,7 @@ import { DestinationKind, DestinationReference } from '@cratis/scene.model';
 import { DialogResult } from './DialogResult';
 import { matchSceneRoute } from './matchSceneRoute';
 import { placeInSlot } from './placeInSlot';
+import { placedParametersOf, placeParameters } from './placeParameters';
 import { resolveDestination } from './resolveDestination';
 import { SceneHistory } from './SceneHistory';
 import { SceneNavigationContextValue } from './SceneNavigationContext';
@@ -31,7 +32,7 @@ export function useSceneHistoryNavigation(
         if (!match) return undefined;
         const start: SceneNavigationState = { screen: initialScreen, parameters: {} };
         const placement = placeInSlot(start, match.route.screen, match.route.slot, slotOwners, destinations);
-        return { screen: match.route.screen, url, slot: match.route.slot, parameters: match.parameters, ...placement };
+        return placeParameters(start, { screen: match.route.screen, url, slot: match.route.slot, parameters: match.parameters, ...placement });
     }, [destinations, initialScreen, slotOwners, routes]);
     const fallback = useMemo<SceneNavigationState>(() => ({ screen: initialScreen, url: initialScreen, parameters: {} }), [initialScreen]);
 
@@ -65,7 +66,7 @@ export function useSceneHistoryNavigation(
         } else if (resolution.kind !== DestinationKind.External) {
             const screen = destination.screen ?? destination.slice ?? state.screen;
             const placement = placeInSlot(state, screen, resolution.slot, slotOwners, destinations);
-            go({ screen, url: resolution.url, slot: resolution.slot, parameters: resolution.parameters, ...placement });
+            go(placeParameters(state, { screen, url: resolution.url, slot: resolution.slot, parameters: resolution.parameters, ...placement }));
         }
 
         return resolution;
@@ -81,9 +82,13 @@ export function useSceneHistoryNavigation(
         if (state.slots?.[name] === undefined) return;
         const { [name]: _closed, ...remaining } = state.slots;
         const primary = state.primary ?? state.screen;
-        const own = routes.find(route => route.screen === primary && route.slot === undefined);
-        go({ screen: primary, primary, slots: remaining, url: own?.route ?? primary, parameters: {} });
+        // A route with parameters is no address without their values, which only the entry that opened the screen has.
+        const own = routes.find(route => route.screen === primary && route.slot === undefined && !route.route.includes('{'));
+        const { primaryParameters, primaryUrl } = placedParametersOf(state);
+        go(placeParameters(state, { screen: primary, primary, slots: remaining, url: primaryUrl ?? own?.route ?? primary, parameters: primaryParameters }));
     }, [go, routes, state]);
+
+    const placed = useMemo(() => placedParametersOf(state), [state]);
 
     return useMemo(() => ({
         currentScreen: state.screen,
@@ -94,6 +99,8 @@ export function useSceneHistoryNavigation(
         currentDialog: state.dialog,
         currentDialogParameters: state.dialogParameters,
         currentParameters: state.parameters,
+        primaryParameters: placed.primaryParameters,
+        slotParameters: placed.slotParameters,
         dialogResult,
         unresolvedUrl,
         bindingScope,
@@ -101,5 +108,5 @@ export function useSceneHistoryNavigation(
         closeDialog,
         closeSlot,
         back: () => history.back(),
-    }), [bindingScope, closeDialog, closeSlot, dialogResult, history, navigate, state, unresolvedUrl]);
+    }), [bindingScope, closeDialog, closeSlot, dialogResult, history, navigate, placed, state, unresolvedUrl]);
 }
