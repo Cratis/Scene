@@ -26,6 +26,7 @@ function Page({ element, slots }: RegisteredComponentProps) {
     return <section>
         {Object.entries(opened).map(([label, destination]) => <button key={label} type='button' onClick={() => navigation.navigate(destination)}>{label}</button>)}
         <button type='button' onClick={() => navigation.closeSlot('detail')}>Close task</button>
+        <button type='button' onClick={() => { navigation.navigate(otherProject); navigation.navigate(task('T-1')); }}>Open P-2 with T-1</button>
         <button type='button' onClick={() => navigation.back()}>Back</button>
         <output>{JSON.stringify({ url: navigation.currentUrl, current: navigation.currentParameters, primary: navigation.primaryParameters, slots: navigation.slotParameters })}</output>
         {slots.content}
@@ -60,6 +61,13 @@ describe('when a page has parameters beside a slot', () => {
 
     it('should give one set of parameters to a page without open slots', () =>
         read().should.deep.equal({ url: 'projects/P-1?tab=tasks', current: { projectId: 'P-1', tab: 'tasks' }, primary: { projectId: 'P-1', tab: 'tasks' }, slots: {} }));
+
+    it('should open the slot beside a page opened in the same event handler', () => {
+        click('Open P-2 with T-1');
+        read().should.deep.equal({ url: 'tasks/T-1', current: { taskId: 'T-1' }, primary: { projectId: 'P-2' }, slots: { detail: { taskId: 'T-1' } } });
+        click('Close task');
+        read().url.should.equal('projects/P-2');
+    });
 
     describe('and a screen opens in the slot', () => {
         beforeEach(() => click('Open T-1'));

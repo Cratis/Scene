@@ -46,20 +46,27 @@ export function useSceneHistoryNavigation(
     // Back and forward restore the stored entry, or match a URL the host never wrote against the current routes.
     const restore = useRef((url: string | undefined, stored: SceneNavigationState | undefined) => stored ?? fromLocation(url) ?? fallback);
     restore.current = (url, stored) => stored ?? fromLocation(url) ?? fallback;
+    // The latest entry, which a second navigation in the same event handler has to build on before anything renders again.
+    const latest = useRef(state);
+    const show = useCallback((next: SceneNavigationState) => {
+        latest.current = next;
+        setState(next);
+    }, []);
     const initialState = useRef(state);
 
     // The current entry is written once, when a history is attached; later entries are written by navigate.
     useEffect(() => {
         history.replace(initialState.current);
-        return history.listen((url, stored) => setState(restore.current(url, stored)));
-    }, [history]);
+        return history.listen((url, stored) => show(restore.current(url, stored)));
+    }, [history, show]);
 
     const go = useCallback((next: SceneNavigationState) => {
         history.push(next);
-        setState(next);
-    }, [history]);
+        show(next);
+    }, [history, show]);
 
     const navigate = useCallback((destination: DestinationReference) => {
+        const state = latest.current;
         const resolution = resolveDestination(destination, bindingScope);
         if (resolution.kind === DestinationKind.Dialog) {
             if (resolution.dialog) go({ ...state, dialog: resolution.dialog, dialogParameters: resolution.parameters });
@@ -70,15 +77,17 @@ export function useSceneHistoryNavigation(
         }
 
         return resolution;
-    }, [bindingScope, destinations, go, slotOwners, state]);
+    }, [bindingScope, destinations, go, slotOwners]);
 
     const closeDialog = useCallback((result?: unknown) => {
-        if (!state.dialog) return;
-        setDialogResult({ dialog: state.dialog, result });
+        const { dialog } = latest.current;
+        if (!dialog) return;
+        setDialogResult({ dialog, result });
         history.back();
-    }, [history, state.dialog]);
+    }, [history]);
 
     const closeSlot = useCallback((name: string) => {
+        const state = latest.current;
         if (state.slots?.[name] === undefined) return;
         const { [name]: _closed, ...remaining } = state.slots;
         const primary = state.primary ?? state.screen;
@@ -88,7 +97,7 @@ export function useSceneHistoryNavigation(
         const own = routes.find(route => route.screen === primary && route.slot === undefined && !route.route.includes('{'));
         const { primaryParameters, primaryUrl } = placedParametersOf(state);
         go(placeParameters(state, { screen: primary, primary, slots, url: primaryUrl ?? own?.route ?? primary, parameters: primaryParameters }));
-    }, [go, routes, slotOwners, state]);
+    }, [go, routes, slotOwners]);
 
     const placed = useMemo(() => placedParametersOf(state), [state]);
 
