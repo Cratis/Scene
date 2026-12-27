@@ -80,11 +80,10 @@ export function useSceneHistoryNavigation(
     }, [bindingScope, destinations, go, slotOwners]);
 
     const closeDialog = useCallback((result?: unknown) => {
-        const { dialog } = latest.current;
-        if (!dialog) return;
-        setDialogResult({ dialog, result });
+        if (!state.dialog) return;
+        setDialogResult({ dialog: state.dialog, result });
         history.back();
-    }, [history]);
+    }, [history, state.dialog]);
 
     const closeSlot = useCallback((name: string) => {
         const state = latest.current;
@@ -96,7 +95,10 @@ export function useSceneHistoryNavigation(
         // A route with parameters is no address without their values, which only the entry that opened the screen has.
         const own = routes.find(route => route.screen === primary && route.slot === undefined && !route.route.includes('{'));
         const { primaryParameters, primaryUrl } = placedParametersOf(state);
-        go(placeParameters(state, { screen: primary, primary, slots, url: primaryUrl ?? own?.route ?? primary, parameters: primaryParameters }));
+        // An entry stored by an earlier version can hold the route itself as the address of the page.
+        const isTemplate = routes.some(({ route }) => route === primaryUrl && route.includes('{'));
+        const url = (isTemplate ? undefined : primaryUrl) ?? own?.route ?? primary;
+        go(placeParameters(state, { screen: primary, primary, slots, url, parameters: primaryParameters }));
     }, [go, routes, slotOwners]);
 
     const placed = useMemo(() => placedParametersOf(state), [state]);
