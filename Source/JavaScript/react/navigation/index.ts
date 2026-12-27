@@ -24,7 +24,7 @@ export * from './useSceneHistoryNavigation';
 export * from './CoreSlot';
 export * from './SceneSlotContext';
 export * from './collectSlotOwners';
-export * from './placeInSlot';
+export { placeInSlot } from './placeInSlot';
 export * from './region/SceneNavigationModel';
 export * from './region/SceneNavigationModelContext';
 export * from './region/NavigationRegionClassNames';

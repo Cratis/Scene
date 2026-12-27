@@ -156,6 +156,13 @@ describe('when a page has parameters beside a slot', () => {
             read().url.should.equal('Project');
         });
 
+        it('should return to a stored address with braces in its query', () => {
+            show(storing({ screen: 'Project', url: 'projects/P-1?filter={open}', parameters: { projectId: 'P-1', filter: '{open}' } }));
+            click('Open T-1');
+            click('Close task');
+            read().url.should.equal('projects/P-1?filter={open}');
+        });
+
         it('should use the fields it does have', () => {
             show(storing({ screen: 'Task', primary: 'Project', slot: 'detail', slots: { detail: 'Task' }, url: 'tasks/T-1', parameters: { taskId: 'T-1' }, primaryUrl: 'projects/P-1' }));
             click('Close task');

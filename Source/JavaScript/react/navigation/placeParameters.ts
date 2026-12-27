@@ -3,6 +3,9 @@
 
 import { SceneNavigationState } from './SceneNavigationState';
 
+/** A URL whose path still has a route placeholder. A brace in the query string is a value. */
+const unfilledPath = /^[^?]*\{[^{}/?]+\}/;
+
 /** Whose parameters are whose on a page: those of the primary region with its URL, and those of each nested slot. */
 export type PlacedParameters = Required<Pick<SceneNavigationState, 'primaryParameters' | 'slotParameters'>> & Pick<SceneNavigationState, 'primaryUrl'>;
 
@@ -17,7 +20,7 @@ export function placedParametersOf(state: SceneNavigationState): PlacedParameter
     return {
         primaryParameters: state.primaryParameters ?? (inSlot ? {} : state.parameters),
         // Closing a slot used to store the route itself, which is no address while its placeholders are unfilled.
-        primaryUrl: primaryUrl?.includes('{') ? undefined : primaryUrl,
+        primaryUrl: primaryUrl && unfilledPath.test(primaryUrl) ? undefined : primaryUrl,
         slotParameters: state.slotParameters ?? (inSlot ? { [state.slot!]: state.parameters } : {}),
     };
 }
